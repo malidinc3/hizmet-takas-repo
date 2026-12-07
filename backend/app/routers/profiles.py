@@ -1,0 +1,64 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, status
+
+from app.models.profile import Profile
+from app.schemas.profile import PrivateProfile, ProfileCreate, ProfileUpdate, PublicProfile
+from app.services.profile_repository import EmailAlreadyExists
+from app.services.profiles import ProfileNotFound, ProfileService
+
+router = APIRouter(prefix="/users", tags=["Profiles"])
+
+
+def get_profile_service(request: Request) -> ProfileService:
+    return request.app.state.profile_service
+
+
+def get_current_profile_id(request: Request) -> int:
+    demo_profile_id = request.app.state.demo_profile_id
+    if (
+        demo_profile_id is None
+        or request.client is None
+        or request.client.host not in {"127.0.0.1", "::1"}
+    ):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
+    return demo_profile_id
+
+
+ProfileServiceDep = Annotated[ProfileService, Depends(get_profile_service)]
+CurrentProfileId = Annotated[int, Depends(get_current_profile_id)]
+
+
+@router.post("", response_model=PrivateProfile, status_code=status.HTTP_201_CREATED)
+def create_profile(data: ProfileCreate, service: ProfileServiceDep) -> Profile:
+    try:
+        return service.create(data)
+    except EmailAlreadyExists as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already in use") from error
+
+
+@router.get("/me", response_model=PrivateProfile)
+def get_my_profile(profile_id: CurrentProfileId, service: ProfileServiceDep) -> Profile:
+    return _get_profile(profile_id, service)
+
+
+@router.patch("/me", response_model=PrivateProfile)
+def update_my_profile(
+    data: ProfileUpdate, profile_id: CurrentProfileId, service: ProfileServiceDep
+) -> Profile:
+    try:
+        return service.update(profile_id, data)
+    except ProfileNotFound as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found") from error
+
+
+@router.get("/{id}", response_model=PublicProfile)
+def get_public_profile(id: Annotated[int, Path(gt=0)], service: ProfileServiceDep) -> Profile:
+    return _get_profile(id, service)
+
+
+def _get_profile(profile_id: int, service: ProfileService) -> Profile:
+    try:
+        return service.get(profile_id)
+    except ProfileNotFound as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found") from error
