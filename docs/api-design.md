@@ -1,6 +1,6 @@
 # API design v0.1 — proposed contract
 
-20 business endpoints planned. The four Profile endpoints have an in-memory implementation. REST, JSON. No coin/payment. Authentication and permanent ID types TBD; /users/me requires a server-resolved actor. Do not trust client-supplied actor IDs in production.
+20 business endpoints planned. The Profile and Services endpoints have in-memory implementations. REST, JSON. No coin/payment. Authentication and permanent ID types TBD. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
 
 | Module | Method | Path | Purpose |
 |---|---|---|---|
@@ -33,8 +33,16 @@
 - `PATCH /users/me` accepts `name` and/or `bio` and returns 200 with the updated profile. Omitted fields keep their values. Send `{"bio":null}` to clear the bio. Invalid payloads return 422, including attempts to set `id` or change `email`.
 - Both `/users/me` endpoints return 401 without a server-resolved user. The mock can resolve a fixed user only in the [local demo mode](../README.md#local-profile-demo).
 
+## Services API (mock contract)
+
+- `GET /skills` returns 200 with an array of catalog entries, each containing `id` and `name`. Use the IDs from this response when creating or editing a listing.
+- `GET /users/{id}/services` returns 200 with an array containing both offered and wanted listings. An existing user without listings returns `[]`. A missing user returns 404.
+- `POST /services` accepts `{"skill_id":1,"type":"offered","description":"English lessons"}`. All three fields are required. `type` accepts `offered` or `wanted`. The description must contain 1–500 characters after trimming. It returns 201 with `id`, `user_id`, `skill_id`, `type`, and `description`. The server sets `user_id`.
+- `PATCH /services/{id}` accepts any of `skill_id`, `type`, and `description` and returns 200 with the updated listing. Omitted fields keep their values. Explicit nulls and attempts to set `id` or `user_id` return 422.
+- `DELETE /services/{id}` removes the mock listing and returns 204 with an empty body. The persistent deletion policy will be agreed alongside the exchange data model.
+- Both read endpoints are public. Writes return 401 without a resolved user. Updates and deletes return 403 if the listing belongs to another user. A missing listing or a reference to a missing skill returns 404.
+
 ## Example payloads (illustrative integer IDs)
-Service create: `{"skill_id": 1, "type": "offered", "description": "English lessons"}`.
 Search: `GET /search?q=web%20design&type=offered`.
 Exchange create: `{"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"message":"Interested?"}`. Both IDs reference offered services: sender's and receiver's respectively.
 Exchange response: `{"id":1,"sender_id":1,"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"status":"pending","sender_confirmed":false,"receiver_confirmed":false}`.
