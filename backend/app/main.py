@@ -1,9 +1,31 @@
+import os
+
 from fastapi import FastAPI
 
-app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
+from app.routers.profiles import router as profiles_router
+from app.services.profile_repository import InMemoryProfileRepository
+from app.services.profiles import ProfileService
 
 
-@app.get("/health", tags=["Health"])
 def health() -> dict[str, str]:
     """Liveness only; does not check database connectivity."""
     return {"status": "ok"}
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
+    repository = InMemoryProfileRepository()
+    app.state.profile_service = ProfileService(repository)
+    app.state.demo_profile_id = None
+    if os.getenv("PROFILE_DEMO_MODE") == "local":
+        demo = repository.create(
+            name="Demo User", email="demo@example.test", bio="Local demo profile."
+        )
+        app.state.demo_profile_id = demo.id
+
+    app.add_api_route("/health", health, methods=["GET"], tags=["Health"])
+    app.include_router(profiles_router)
+    return app
+
+
+app = create_app()
