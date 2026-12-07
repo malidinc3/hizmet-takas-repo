@@ -1,0 +1,43 @@
+# API design v0.1 — proposed contract
+
+20 business endpoints, not implemented. REST, JSON. No coin/payment. Authentication and ID types TBD; /users/me requires a server-resolved actor. Do not trust client-supplied actor IDs in production.
+
+| Module | Method | Path | Purpose |
+|---|---|---|---|
+| Profile | POST | /users | Create user |
+| Profile | GET | /users/me | Own profile |
+| Profile | GET | /users/{id} | Public profile |
+| Profile | PATCH | /users/me | Edit profile |
+| Services | GET | /skills | List skill catalog |
+| Services | GET | /users/{id}/services | List offered/wanted services |
+| Services | POST | /services | Add service |
+| Services | PATCH | /services/{id} | Edit own service |
+| Services | DELETE | /services/{id} | Remove own service |
+| Search | GET | /search | Keyword search/filter |
+| Matching | GET | /matches | Reciprocal suggestions |
+| Exchange | POST | /exchanges | Propose exchange |
+| Exchange | GET | /exchanges | List own exchanges |
+| Exchange | GET | /exchanges/{id} | Exchange detail |
+| Exchange | POST | /exchanges/{id}/accept | Receiver accepts |
+| Exchange | POST | /exchanges/{id}/reject | Receiver rejects |
+| Exchange | POST | /exchanges/{id}/cancel | Cancel pending offer (proposed sender only) |
+| Exchange | POST | /exchanges/{id}/complete | Participant confirms completion |
+| Reviews | POST | /exchanges/{id}/reviews | Review other participant |
+| Reviews | GET | /users/{id}/reviews | Received reviews |
+
+## Example payloads (illustrative integer IDs)
+Service create: `{"skill_id": 1, "type": "offered", "description": "English lessons"}`.
+Search: `GET /search?q=web%20design&type=offered`.
+Exchange create: `{"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"message":"Interested?"}`. Both IDs reference offered services: sender's and receiver's respectively.
+Exchange response: `{"id":1,"sender_id":1,"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"status":"pending","sender_confirmed":false,"receiver_confirmed":false}`.
+Review create: `{"rating":5,"comment":"Great experience"}`.
+Match example: `{"matches":[{"user_id":2,"offered_service_id":205,"suggested_exchange_service_id":101,"match_score":0.95}]}` (score illustrative, method TBD).
+
+## Rules to agree
+- No self-exchange; validate ownership and service types.
+- Only receiver accepts/rejects pending offer; only participants read exchange details.
+- Accepted -> completed after both confirm; terminal states cannot transition. Completion should be idempotent. Cancellation after acceptance TBD.
+- One review per participant per completed exchange; reviewee derived by server.
+- First implement reciprocal rule-based matching; AI semantic ranking later.
+- Proposed HTTP statuses: 200 read/update/action, 201 creation, 204 deletion; 401 unauthenticated, 403 forbidden, 404 missing, 409 invalid state/duplicate, 422 invalid request. Agree pagination, error format, CORS and demo identity before integration.
+- /health is separate infrastructure endpoint.

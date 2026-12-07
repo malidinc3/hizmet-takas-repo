@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend and secrets
+node_modules/
+.next/
+.nuxt/
+.vite/
+.env.*
+!.env.example
+*.local
