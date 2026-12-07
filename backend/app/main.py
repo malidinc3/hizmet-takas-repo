@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI
 
 from app.routers.profiles import router as profiles_router
+from app.routers.search import router as search_router
 from app.routers.services import router as services_router
 from app.services.profile_repository import InMemoryProfileRepository
 from app.services.profiles import ProfileService
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     app.add_api_route("/health", health, methods=["GET"], tags=["Health"])
     app.include_router(profiles_router)
     app.include_router(services_router)
+    app.include_router(search_router)
     return app
 
 

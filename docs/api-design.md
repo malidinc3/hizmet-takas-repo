@@ -1,6 +1,6 @@
 # API design v0.1 — proposed contract
 
-20 business endpoints planned. The Profile and Services endpoints have in-memory implementations. REST, JSON. No coin/payment. Authentication and permanent ID types TBD. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
+20 business endpoints planned. The Profile, Services and Search endpoints have in-memory implementations. REST, JSON. No coin/payment. Authentication and permanent ID types TBD. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
 
 | Module | Method | Path | Purpose |
 |---|---|---|---|
@@ -42,8 +42,13 @@
 - `DELETE /services/{id}` removes the mock listing and returns 204 with an empty body. The persistent deletion policy will be agreed alongside the exchange data model.
 - Both read endpoints are public. Writes return 401 without a resolved user. Updates and deletes return 403 if the listing belongs to another user. A missing listing or a reference to a missing skill returns 404.
 
+## Manual search (mock contract)
+
+- `GET /search?q=web%20design&type=offered` is public. The optional `q` parameter accepts up to 100 characters. Search trims the query and matches a case-insensitive substring of the skill name or listing description. Turkish dotted and dotless I are treated as equivalent.
+- Optional `type` accepts `offered` or `wanted`. When supplied, both the keyword and type must match. Omitting `q` or supplying a blank value skips keyword filtering. Omitting `type` includes both types. Invalid query parameters return 422.
+- The 200 response is an array with the same listing fields as `GET /users/{id}/services`, ordered by ascending listing ID in the mock. No results returns `[]`. The search reads the current in-memory listings, so updates and deletions are reflected immediately.
+
 ## Example payloads (illustrative integer IDs)
-Search: `GET /search?q=web%20design&type=offered`.
 Exchange create: `{"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"message":"Interested?"}`. Both IDs reference offered services: sender's and receiver's respectively.
 Exchange response: `{"id":1,"sender_id":1,"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"status":"pending","sender_confirmed":false,"receiver_confirmed":false}`.
 Review create: `{"rating":5,"comment":"Great experience"}`.

@@ -1,4 +1,4 @@
-from app.models.service import ServiceListing, Skill
+from app.models.service import ServiceListing, ServiceType, Skill
 from app.schemas.service import ServiceCreate, ServiceUpdate
 from app.services.profiles import ProfileService
 from app.services.service_repository import ServiceRepository
@@ -19,6 +19,9 @@ class ServiceListingService:
     def list_for_user(self, user_id: int) -> list[ServiceListing]:
         self._profiles.get(user_id)
         return self._repository.list_for_user(user_id)
+
+    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
+        return self._repository.search(keyword.strip(), kind)
 
     def create(self, user_id: int, data: ServiceCreate) -> ServiceListing:
         self._profiles.get(user_id)

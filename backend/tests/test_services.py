@@ -153,3 +153,67 @@ def test_service_writes_require_a_resolved_user(monkeypatch, payload):
         assert client.post("/services", json=payload, headers=headers).status_code == 401
         assert client.patch("/services/1", json={"type": "wanted"}, headers=headers).status_code == 401
         assert client.delete("/services/1", headers=headers).status_code == 401
+
+
+@pytest.fixture
+def searchable_listings(client):
+    skills = {skill["name"]: skill["id"] for skill in client.get("/skills").json()}
+    payloads = [
+        {"skill_id": skills["Web design"], "type": "offered", "description": "Portfolio sites"},
+        {"skill_id": skills["English lessons"], "type": "wanted", "description": "Web design basics"},
+        {"skill_id": skills["Photography"], "type": "offered", "description": "Işık ayarı"},
+    ]
+    listings = []
+    for listing in payloads:
+        response = client.post("/services", json=listing)
+        assert response.status_code == 201
+        listings.append(response.json())
+    return listings
+
+
+@pytest.mark.parametrize(
+    ("params", "indices"),
+    [
+        ({}, [0, 1, 2]),
+        ({"q": "   "}, [0, 1, 2]),
+        ({"q": "  WEB DESIGN  "}, [0, 1]),
+        ({"q": "WEB DESIGN", "type": "offered"}, [0]),
+        ({"q": "web design", "type": "wanted"}, [1]),
+        ({"q": "işik"}, [2]),
+        ({"type": "offered"}, [0, 2]),
+        ({"q": "web design basics", "type": "offered"}, []),
+        ({"q": "unrelated keyword"}, []),
+    ],
+)
+def test_search_filters_listings(client, searchable_listings, params, indices):
+    response = client.get("/search", params=params)
+
+    assert response.status_code == 200
+    assert response.json() == [searchable_listings[index] for index in indices]
+
+
+@pytest.mark.parametrize("params", [{"type": "all"}, {"q": "x" * 101}])
+def test_search_rejects_invalid_parameters(client, params):
+    assert client.get("/search", params=params).status_code == 422
+
+
+def test_search_is_public(local_app_client, searchable_listings):
+    app, _ = local_app_client
+    with TestClient(app) as public_client:
+        assert public_client.get("/users/me").status_code == 401
+        response = public_client.get("/search")
+
+    assert response.status_code == 200
+    assert response.json() == searchable_listings
+
+
+def test_search_reflects_listing_updates_and_deletion(client, searchable_listings):
+    listing = searchable_listings[0]
+    path = f"/services/{listing['id']}"
+    response = client.patch(path, json={"description": "Yeni başlayanlara web dersi"})
+    assert response.status_code == 200
+
+    assert client.get("/search", params={"q": "portfolio"}).json() == []
+    assert client.get("/search", params={"q": "web dersi"}).json() == [response.json()]
+    assert client.delete(path).status_code == 204
+    assert client.get("/search", params={"q": "web dersi"}).json() == []

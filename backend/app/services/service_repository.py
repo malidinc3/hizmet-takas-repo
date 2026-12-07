@@ -18,6 +18,8 @@ class ServiceRepository(Protocol):
 
     def list_for_user(self, user_id: int) -> list[ServiceListing]: ...
 
+    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]: ...
+
     def create(
         self, *, user_id: int, skill_id: int, type: ServiceType, description: str
     ) -> ServiceListing: ...
@@ -46,6 +48,20 @@ class InMemoryServiceRepository:
     def list_for_user(self, user_id: int) -> list[ServiceListing]:
         with self._lock:
             return [listing for listing in self._services.values() if listing.user_id == user_id]
+
+    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
+        term = _search_text(keyword)
+        matching_skills = {skill.id for skill in self._skills if term in _search_text(skill.name)}
+        with self._lock:
+            return [
+                listing
+                for listing in self._services.values()
+                if (kind is None or listing.type == kind)
+                and (
+                    listing.skill_id in matching_skills
+                    or term in _search_text(listing.description)
+                )
+            ]
 
     def create(
         self, *, user_id: int, skill_id: int, type: ServiceType, description: str
@@ -83,3 +99,8 @@ class InMemoryServiceRepository:
         if listing.user_id != user_id:
             raise ServiceOwnershipError
         return listing
+
+
+def _search_text(text: str) -> str:
+    """Fold case and treat Turkish dotted and dotless I as equivalent in search."""
+    return text.casefold().replace("i\u0307", "i").replace("ı", "i")
