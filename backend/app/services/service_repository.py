@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import replace
 from threading import Lock
 from typing import Protocol
@@ -32,7 +33,8 @@ class ServiceRepository(Protocol):
 
 
 class InMemoryServiceRepository:
-    def __init__(self) -> None:
+    def __init__(self, load_skills: Callable[[], tuple[Skill, ...]] | None = None) -> None:
+        self._load_skills = load_skills
         self._skills = (
             Skill(id=1, name="English lessons"),
             Skill(id=2, name="Web design"),
@@ -43,6 +45,8 @@ class InMemoryServiceRepository:
         self._lock = Lock()
 
     def list_skills(self) -> tuple[Skill, ...]:
+        if self._load_skills is not None:
+            return self._load_skills()
         return self._skills
 
     def list_for_user(self, user_id: int) -> list[ServiceListing]:
@@ -51,7 +55,9 @@ class InMemoryServiceRepository:
 
     def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
         term = _search_text(keyword)
-        matching_skills = {skill.id for skill in self._skills if term in _search_text(skill.name)}
+        matching_skills = set()
+        if term:
+            matching_skills = {skill.id for skill in self.list_skills() if term in _search_text(skill.name)}
         with self._lock:
             return [
                 listing

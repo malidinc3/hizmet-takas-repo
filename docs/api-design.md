@@ -1,6 +1,6 @@
 # API design v0.1 — proposed contract
 
-20 business endpoints planned. The Profile, Services and Search endpoints have in-memory implementations. REST, JSON. No coin/payment. Authentication and permanent ID types TBD. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
+20 business endpoints planned. Profiles and listings use in-memory storage. With `DATABASE_URL` configured, the skill catalog is read from PostgreSQL. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
 
 | Module | Method | Path | Purpose |
 |---|---|---|---|
@@ -36,6 +36,7 @@
 ## Services API (mock contract)
 
 - `GET /skills` returns 200 with an array of catalog entries, each containing `id` and `name`. Use the IDs from this response when creating or editing a listing.
+- The configured PostgreSQL catalog returns active skills ordered by ID. Requests that need a catalog lookup return 503 if the database query fails. With no database URL the local demo uses its built-in catalog.
 - `GET /users/{id}/services` returns 200 with an array containing both offered and wanted listings. An existing user without listings returns `[]`. A missing user returns 404.
 - `POST /services` accepts `{"skill_id":1,"type":"offered","description":"English lessons"}`. All three fields are required. `type` accepts `offered` or `wanted`. The description must contain 1–500 characters after trimming. It returns 201 with `id`, `user_id`, `skill_id`, `type`, and `description`. The server sets `user_id`.
 - `PATCH /services/{id}` accepts any of `skill_id`, `type`, and `description` and returns 200 with the updated listing. Omitted fields keep their values. Explicit nulls and attempts to set `id` or `user_id` return 422.
