@@ -15,6 +15,24 @@ Users list offered and wanted services, search manually, receive reciprocal matc
 
 Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendirilir.
 
+## Veritabanı dalında neler teslim edildi?
+
+`feature/postgres-schema` dalında Halil, ortak Supabase projesinin şemasını ve beceri kataloğu bağlantısını hazırladı. Supabase Table Editor’da `public` altında 23 uygulama tablosu, `research` altında 10 araştırma tablosu görülebilir. Örneğin takasta her ilan sahibine bir Foreign Key ile bağlanır. İki taraf da tamamlanmayı onaylayınca `exchange_states` görünümü takası tamamlanmış gösterir. İki taraf da puan verdiğinde yorumlar `published_reviews` görünümünde birlikte yayımlanır.
+
+**Ali** bağlantıyı Swagger’da `GET /skills` ile deneyebilir. **Nesibe** ilan formundaki seçenekleri aynı yanıtın `id` ve `name` alanlarından alabilir. Sıradaki ortak kontrol, API’den oluşturulan bir profil ve ilanın Supabase’te aynı ID’lerle görünmesi ve backend yeniden başlatıldığında aramada bulunmasıdır. Bunun için profil ve ilan servislerinin kalıcı depoya bağlanması gerekiyor.
+
+### Commit geçmişi nasıl okunur?
+
+Commit, birlikte incelenebilecek dosya değişikliklerini Git geçmişine kaydeder. Aşağıdaki kısa kodlarla GitHub’da ilgili değişikliği açabilir veya terminalde örneğin `git show --stat d746f9d` ile hangi dosyaların değiştiğini görebilirsiniz. Dalı GitHub’a göndermek kodu ekiple paylaşır. SQL dosyalarının veritabanına uygulanması ayrı bir işlemdir. Ortak geliştirme veritabanına üç migration da uygulandı.
+
+| Commit | Yapılan iş |
+|---|---|
+| `d746f9d` | Üç migration, beceri kataloğu için örnek veriler, takas kurallarını sınayan SQL dosyası ve temiz kurulum adımları eklendi. |
+| `5882a20` | FastAPI’nin aktif becerileri PostgreSQL’den okuması sağlandı. Python bağlantı kontrolü, bağımlılıklar ve API sözleşmesi güncellendi. |
+| `35819de` | Ekipteki görev dağılımı, veritabanı değişikliklerinin Ali ve Nesibe’ye etkisi ve Halil’le çalışma kuralları belgelendi. |
+
+Üç migration boş bir test veritabanında sırayla çalıştırıldı. Takas senaryosu kendi test verilerini oluşturup işlem sonunda geri aldı. Backend testlerinin 58’i de geçti.
+
 ## Ekip entegrasyon notları
 
 ChatGPT veya Codex ile çalışırken depoyu açın ve ilgili rolün başlangıç metnini kullanın. Asistan, mevcut dalı, ilgili dosyaları ve API taslağını kontrol ederek işe başlamalı.
