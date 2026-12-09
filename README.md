@@ -5,26 +5,46 @@ AI-assisted peer-to-peer service exchange platform.
 ## MVP
 Users list offered and wanted services, search manually, receive reciprocal matching suggestions, propose a bilateral exchange, confirm completion and review each other. No money, coins or multi-party exchange.
 
-## Team
-- Ali: backend — profiles, services, search.
-- Halil: backend — PostgreSQL, exchange and reviews (proposed).
-- Nesibe: frontend and API integration.
-- Matching, contract decisions and integration tests: shared.
+## Ekip
+
+| Ekip üyesi | Sorumluluk |
+|---|---|
+| Ali | Backend ve servisler. Profil, ilan ve arama API’leri. |
+| Nesibe | Frontend ve API entegrasyonu. |
+| Halil | Backend veritabanı ve veri. PostgreSQL, veri modeli, migration ve demo verileri. |
+
+Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendirilir.
 
 ## Ekip entegrasyon notları
 
 ChatGPT veya Codex ile çalışırken depoyu açın ve ilgili rolün başlangıç metnini kullanın. Asistan, mevcut dalı, ilgili dosyaları ve API taslağını kontrol ederek işe başlamalı.
 
-- **Halil** — [PostgreSQL ve takas bağlamı](#halil--postgresql-ve-takas)
+- **Halil** — [Veritabanı ve veri bağlamı](#halil--veritabanı-ve-veri)
 - **Nesibe** — [Frontend ve API entegrasyonu bağlamı](frontend/README.md#nesibe--frontend-ve-api-entegrasyonu)
 
-### Halil — PostgreSQL ve takas
+### Değişikliklerin ekip üzerindeki etkisi
 
-Profile ve Services API’leri bellek içi depolar kullanıyor. Profil ve ilan ID’leri, katalog kayıtları ve API alanları mock sözleşmesinin parçası. PostgreSQL taslağı ekip kararı bekliyor. İlanların takas geçmişiyle ilişkisi ve kalıcı silme davranışı tasarım görüşmesinde netleştirilecek. [Veritabanı taslağı](docs/database-design.md) · [API sözleşmesi](docs/api-design.md)
+Halil’in yaptığı değişikliklerin Ali ve Nesibe’ye etkisini bu bölümde değişiklik bazında kaydedin. Etkilenen sözleşmeyi veya akışı ve varsa ekip üyesinin yapması gereken işi belirtin.
+
+| Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
+|---|---|---|
+| Görev dağılımı ve [Mahmut’un çalışma talimatları](AGENTS.md) belgelendi. | Servisler ile veri katmanı arasındaki değişiklikler bu bölümden takip edilebilir. Bu değişiklik için servis kodunda işlem gerekmiyor. | API ve demo verisini etkileyen değişiklikler bu bölümden takip edilebilir. Bu değişiklik için frontend entegrasyonunda işlem gerekmiyor. |
+| [İlk PostgreSQL migration’ı](backend/db/migrations/001_core.sql) ve [isteğe bağlı demo kataloğu](backend/db/demo_seed.sql) eklendi. | PostgreSQL entegrasyonunda ilan listeleme ve arama `archived_at IS NULL` koşulunu kullanacak. Mevcut ilan isteğiyle uyum için veritabanı `delivery_mode` alanına varsayılan `online` değerini verir. | Beceri seçiminde `GET /skills` yanıtındaki ID kullanılır. |
+| Python ile PostgreSQL bağlantı kontrolü eklendi. | Backend bağımlılıklarını yükledikten sonra depo kökünden `backend\.venv\Scripts\python.exe backend/db/check_connection.py` komutu ile `public.skills` okunabilir. Bağlantı adresi yerelde `backend/.env` içindeki `DATABASE_URL` alanına girilir. | Bu kontrol terminalden çalışır. Swagger ve frontend mevcut API’yi kullanır. |
+| Beceri kataloğu PostgreSQL'e bağlandı. | Uvicorn başlatılırken `DATABASE_URL` ayarlıysa ilan doğrulaması ve beceri adıyla arama aynı veritabanı kataloğunu kullanır. Bağlantı hatasında katalog gerektiren işlemler 503 döner. | `GET /skills` aktif becerileri mevcut `id`, `name` biçiminde getirir. |
+| Ortak Supabase geliştirme veritabanına üç demo profil ve her biri için bir sunulan hizmet eklendi. | Profil ve ilan ilişkileri Table Editor üzerinden incelenebilir. İlgili API işlemleri hâlen bellek içi depoları kullanır. | Beceri seçiminde SAP Uzmanı, Satış Temsilcisi ve Tarih Öğretmeni seçenekleri de görünür. |
+| Takas, onay ve değerlendirme tabloları ile [SQL senaryoları](backend/db/tests/exchange_cases.sql) eklendi. | Entegrasyonda güncel durum `exchange_states`, yayımlanmış yorumlar `published_reviews` üzerinden okunabilir. | Takas ekranları için API entegrasyonu bekleniyor. SQL senaryoları ortak geliştirme veritabanında denenebilir. |
+| [Kalan 24 tablo](backend/db/migrations/003_remaining_modules.sql) ve pgvector ortak geliştirme veritabanına eklendi. | Kimlik, eşleştirme, iletişim ve yönetim tabloları servis entegrasyonuna hazır. Araştırma kayıtları ayrı `research` şemasında. | Table Editor'da `public` ve `research` şemaları incelenebilir. İlgili ekranların veri alışverişi için API sözleşmeleri ayrıca hazırlanacak. |
+
+### Halil — Veritabanı ve veri
+
+Ortak Supabase geliştirme veritabanında 23 uygulama tablosu, 10 araştırma tablosu ve iki görünüm var. Üç migration bu ortamda uygulanmış durumda. Boş bir geliştirme veritabanı kurarken migration’ları numara sırasıyla ve her dosyayı ayrı bir transaction içinde çalıştırın. [Veritabanı tasarımı ve kurulum](docs/database-design.md)
+
+Yerel backend’in ortak beceri kataloğunu kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills` ile doğrulayabilirsiniz. Profiller ve ilanlar şu anda uygulama belleğinde tutuluyor. Ali’nin sonraki entegrasyon adımı, profil ve ilan işlemlerini `users` ve `user_services` tablolarına bağlamak. [API sözleşmesi](docs/api-design.md)
 
 Manuel arama da ilan deposunu kullanıyor. PostgreSQL’e geçişte beceri adı ve ilan açıklaması eşleşmesi ile tür filtresi için mevcut API davranışını referans al. [Arama sözleşmesi](docs/api-design.md#manual-search-mock-contract)
 
-> MIS 411 projesinde Halil olarak PostgreSQL ve takas geliştirmesi üzerinde çalışıyorum. Önce `git status -sb`, `docs/database-design.md`, `docs/api-design.md` ve varsa mevcut profil ve ilan depolama kodunu incele. Profile API `feature/profile` dalında başladı. Services API, Profile API üzerine kurulan `feature/services` dalında geliştiriliyor. Bu dalların elimdeki depoda erişilebilirliğini ve mevcut dalda hangi API’lerin bulunduğunu kontrol et. Mock uygulamadaki tamsayı ID’leri, katalog verilerini ve silme davranışını geçici kabul et. Ali’yle birlikte kararlaştıracağımız veritabanı şeması için ID tipi, profil–beceri–ilan ilişkileri ve takas geçmişinin korunmasıyla ilgili açık kararları özetle. Onaylanmış tasarıma göre görevimde ilerle ve API sözleşmesini etkileyen noktaları belirt.
+Halil’le çalışırken önce [Mahmut’un çalışma talimatlarını](AGENTS.md), veritabanı taslağını ve API sözleşmesini oku. Şema kararlarında ID tipini, profil–beceri–ilan ilişkilerini ve takas geçmişinin korunmasını Ali’yle netleştir. API alanlarını ve demo verilerini etkileyen kararların Nesibe’ye etkisini yukarıdaki tabloya işle.
 
 ## Structure
 - backend/ — FastAPI application
@@ -45,7 +65,7 @@ Health: http://127.0.0.1:8000/health
 Swagger: http://127.0.0.1:8000/docs
 Run tests from backend/: `python -m pytest`.
 
-The Profile, Services and Search APIs use in-memory data. PostgreSQL integration and production authentication are pending. Copy backend/.env.example to backend/.env when implementing database configuration; never commit real secrets.
+Profiles and listings are stored in memory. Set DATABASE_URL in backend/.env to read the skill catalog from PostgreSQL, then restart Uvicorn. Without a database URL, the local demo uses its built-in catalog. Never commit real secrets.
 
 ### Local profile demo
 
