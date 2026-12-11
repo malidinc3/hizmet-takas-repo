@@ -15,14 +15,14 @@ def get_profile_service(request: Request) -> ProfileService:
 
 
 def get_current_profile_id(request: Request) -> int:
-    demo_profile_id = request.app.state.demo_profile_id
+    resolve_demo_profile_id = request.app.state.resolve_demo_profile_id
     if (
-        demo_profile_id is None
+        resolve_demo_profile_id is None
         or request.client is None
         or request.client.host not in {"127.0.0.1", "::1"}
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
-    return demo_profile_id
+    return resolve_demo_profile_id()
 
 
 ProfileServiceDep = Annotated[ProfileService, Depends(get_profile_service)]

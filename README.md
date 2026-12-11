@@ -19,7 +19,7 @@ Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendi
 
 `feature/postgres-schema` dalında Halil, ortak Supabase projesinin şemasını ve beceri kataloğu bağlantısını hazırladı. Supabase Table Editor’da `public` altında 23 uygulama tablosu, `research` altında 10 araştırma tablosu görülebilir. Örneğin takasta her ilan sahibine bir Foreign Key ile bağlanır. İki taraf da tamamlanmayı onaylayınca `exchange_states` görünümü takası tamamlanmış gösterir. İki taraf da puan verdiğinde yorumlar `published_reviews` görünümünde birlikte yayımlanır.
 
-**Ali** bağlantıyı Swagger’da `GET /skills` ile deneyebilir. **Nesibe** ilan formundaki seçenekleri aynı yanıtın `id` ve `name` alanlarından alabilir. Sıradaki ortak kontrol, API’den oluşturulan bir profil ve ilanın Supabase’te aynı ID’lerle görünmesi ve backend yeniden başlatıldığında aramada bulunmasıdır. Bunun için profil ve ilan servislerinin kalıcı depoya bağlanması gerekiyor.
+**Ali** bağlantıyı Swagger’da `GET /skills` ile deneyebilir. **Nesibe** ilan formundaki seçenekleri aynı yanıtın `id` ve `name` alanlarından alabilir. Profil kalıcılığı yerel PostgreSQL’de doğrulandı. İlan deposu PostgreSQL’e bağlandığında, API’den oluşturulan bir profil ve ilanın ortak Supabase’te aynı ID’lerle göründüğünü ve yeniden başlatma sonrası aramada bulunduğunu kontrol edin.
 
 ### Commit geçmişi nasıl okunur?
 
@@ -42,7 +42,7 @@ ChatGPT veya Codex ile çalışırken depoyu açın ve ilgili rolün başlangı�
 
 ### Değişikliklerin ekip üzerindeki etkisi
 
-Halil’in yaptığı değişikliklerin Ali ve Nesibe’ye etkisini bu bölümde değişiklik bazında kaydedin. Etkilenen sözleşmeyi veya akışı ve varsa ekip üyesinin yapması gereken işi belirtin.
+Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. Etkilenen sözleşmeyi veya akışı ve varsa ekip üyesinin yapması gereken işi belirtin.
 
 | Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
 |---|---|---|
@@ -50,15 +50,16 @@ Halil’in yaptığı değişikliklerin Ali ve Nesibe’ye etkisini bu bölümde
 | [İlk PostgreSQL migration’ı](backend/db/migrations/001_core.sql) ve [isteğe bağlı demo kataloğu](backend/db/demo_seed.sql) eklendi. | PostgreSQL entegrasyonunda ilan listeleme ve arama `archived_at IS NULL` koşulunu kullanacak. Mevcut ilan isteğiyle uyum için veritabanı `delivery_mode` alanına varsayılan `online` değerini verir. | Beceri seçiminde `GET /skills` yanıtındaki ID kullanılır. |
 | Python ile PostgreSQL bağlantı kontrolü eklendi. | Backend bağımlılıklarını yükledikten sonra depo kökünden `backend\.venv\Scripts\python.exe backend/db/check_connection.py` komutu ile `public.skills` okunabilir. Bağlantı adresi yerelde `backend/.env` içindeki `DATABASE_URL` alanına girilir. | Bu kontrol terminalden çalışır. Swagger ve frontend mevcut API’yi kullanır. |
 | Beceri kataloğu PostgreSQL'e bağlandı. | Uvicorn başlatılırken `DATABASE_URL` ayarlıysa ilan doğrulaması ve beceri adıyla arama aynı veritabanı kataloğunu kullanır. Bağlantı hatasında katalog gerektiren işlemler 503 döner. | `GET /skills` aktif becerileri mevcut `id`, `name` biçiminde getirir. |
-| Ortak Supabase geliştirme veritabanına üç demo profil ve her biri için bir sunulan hizmet eklendi. | Profil ve ilan ilişkileri Table Editor üzerinden incelenebilir. İlgili API işlemleri hâlen bellek içi depoları kullanır. | Beceri seçiminde SAP Uzmanı, Satış Temsilcisi ve Tarih Öğretmeni seçenekleri de görünür. |
+| Ortak Supabase geliştirme veritabanına üç demo profil ve her biri için bir sunulan hizmet eklendi. | Profil ve ilan ilişkileri Table Editor üzerinden incelenebilir. İlan API’si bellek içi depoyu kullanır. | Beceri seçiminde SAP Uzmanı, Satış Temsilcisi ve Tarih Öğretmeni seçenekleri de görünür. |
 | Takas, onay ve değerlendirme tabloları ile [SQL senaryoları](backend/db/tests/exchange_cases.sql) eklendi. | Entegrasyonda güncel durum `exchange_states`, yayımlanmış yorumlar `published_reviews` üzerinden okunabilir. | Takas ekranları için API entegrasyonu bekleniyor. SQL senaryoları ortak geliştirme veritabanında denenebilir. |
 | [Kalan 24 tablo](backend/db/migrations/003_remaining_modules.sql) ve pgvector ortak geliştirme veritabanına eklendi. | Kimlik, eşleştirme, iletişim ve yönetim tabloları servis entegrasyonuna hazır. Araştırma kayıtları ayrı `research` şemasında. | Table Editor'da `public` ve `research` şemaları incelenebilir. İlgili ekranların veri alışverişi için API sözleşmeleri ayrıca hazırlanacak. |
+| Profil servisi `public.users` tablosuna bağlandı. | Halil ile bağlantı rolünün `public.users` üzerinde okuma, ekleme ve güncelleme yetkilerini kontrol edin. İlk migration kullanılıyor. Profil kalıcılığı yerel PostgreSQL’de test edildi. | Profil alanları aynı. `DATABASE_URL` ayarlıysa profil sunucu yeniden başlatıldığında korunur. Profil deposuna erişilemezse API 503 döner. Ortak Supabase bağlantısında yerel demo kimliği devre dışıdır. |
 
 ### Halil — Veritabanı ve veri
 
 Ortak Supabase geliştirme veritabanında 23 uygulama tablosu, 10 araştırma tablosu ve iki görünüm var. Üç migration bu ortamda uygulanmış durumda. Boş bir geliştirme veritabanı kurarken migration’ları numara sırasıyla ve her dosyayı ayrı bir transaction içinde çalıştırın. [Veritabanı tasarımı ve kurulum](docs/database-design.md)
 
-Yerel backend’in ortak beceri kataloğunu kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills` ile doğrulayabilirsiniz. Profiller ve ilanlar şu anda uygulama belleğinde tutuluyor. Ali’nin sonraki entegrasyon adımı, profil ve ilan işlemlerini `users` ve `user_services` tablolarına bağlamak. [API sözleşmesi](docs/api-design.md)
+Backend’in PostgreSQL beceri kataloğunu ve profil deposunu kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills` ve `POST /users` ile doğrulayabilirsiniz. Ali’nin sonraki entegrasyon adımı, ilan işlemlerini `user_services` tablosuna bağlamak. [API sözleşmesi](docs/api-design.md)
 
 Manuel arama da ilan deposunu kullanıyor. PostgreSQL’e geçişte beceri adı ve ilan açıklaması eşleşmesi ile tür filtresi için mevcut API davranışını referans al. [Arama sözleşmesi](docs/api-design.md#manual-search-mock-contract)
 
@@ -83,7 +84,7 @@ Health: http://127.0.0.1:8000/health
 Swagger: http://127.0.0.1:8000/docs
 Run tests from backend/: `python -m pytest`.
 
-Profiles and listings are stored in memory. Set DATABASE_URL in backend/.env to read the skill catalog from PostgreSQL, then restart Uvicorn. Without a database URL, the local demo uses its built-in catalog. Never commit real secrets.
+Set `DATABASE_URL` in `backend/.env` and restart Uvicorn to store profiles in PostgreSQL and read its skill catalog. Without a database URL, profiles and the catalog use in-memory data. Service listings use in-memory storage in both modes. Run the PostgreSQL profile integration test by setting `POSTGRES_PROFILE_TEST_URL` to a disposable local database with migration 001 applied, then running pytest. Never commit real secrets.
 
 ### Local profile demo
 
@@ -94,13 +95,13 @@ $env:PROFILE_DEMO_MODE = "local"
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --no-proxy-headers
 ```
 
-Open Swagger and try `GET /users/me` or `PATCH /users/me`. Both use the fixed demo profile created at startup. Creating another profile with `POST /users` does not change the demo identity. Use `GET /users/{id}` with the ID returned by the create request to view that profile.
+Open Swagger and try `GET /users/me` or `PATCH /users/me`. Both use the fixed demo profile. With a loopback PostgreSQL connection, the first demo request loads or creates `demo@example.test`. The demo identity is disabled when a remote database is configured. Use `GET /users/{id}` with the ID returned by `POST /users` to view another profile.
 
 For a service listing, get a skill ID from `GET /skills`, then send it with `type` and `description` to `POST /services`. The listing belongs to the demo profile and appears in `GET /users/{id}/services`. Use the listing's ID with `PATCH /services/{id}` or `DELETE /services/{id}`.
 
 Try `GET /search` in Swagger with a keyword from a skill name or listing description and an optional `offered` or `wanted` filter. The search uses the listings created in the running server.
 
-Use this mode on loopback without a reverse proxy. To disable it, stop the server, remove the variable with `Remove-Item Env:PROFILE_DEMO_MODE`, and restart. The `/users/me` endpoints and service writes then return 401. Restarting the server resets all mock profiles and service listings.
+Use this mode on loopback without a reverse proxy. To disable it, stop the server, remove the variable with `Remove-Item Env:PROFILE_DEMO_MODE`, and restart. The `/users/me` endpoints and service writes then return 401. Restarting resets in-memory profiles and service listings. PostgreSQL profiles survive restarts.
 
 ## Workflow
 main = stable; develop = integration. Create feature branches from develop and open PRs back to develop. Review shared schema changes together. Merge tested releases into main.
