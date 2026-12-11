@@ -9,6 +9,10 @@ class EmailAlreadyExists(Exception):
     pass
 
 
+class ProfileStoreUnavailable(Exception):
+    pass
+
+
 class ProfileRepository(Protocol):
     def create(self, *, name: str, email: str, bio: str | None) -> Profile: ...
 

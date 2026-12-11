@@ -37,7 +37,7 @@ Bu sıra boş bir veritabanı içindir. Her migration bir kez uygulanır ve kend
 psql --dbname "$env:DATABASE_URL" --set ON_ERROR_STOP=1 --single-transaction --file backend/db/demo_seed.sql
 ```
 
-Seed tekrar çalıştırılabilir. Backend başlatılırken `DATABASE_URL` ayarlıysa `GET /skills`, `public.skills` tablosundaki aktif becerileri ID sırasıyla okur. Profil ve ilanlar bellekte tutulur.
+Seed tekrar çalıştırılabilir. Backend başlatılırken `DATABASE_URL` ayarlıysa `GET /skills`, `public.skills` tablosundaki aktif becerileri ID sırasıyla okur. Profil işlemleri `public.users` tablosunu kullanır. Profil güncellenirken veri katmanı `updated_at` değerini yazar. İlanlar bellekte tutulur.
 
 ## Takas ve değerlendirme
 

@@ -1,6 +1,6 @@
 # API design v0.1 — proposed contract
 
-20 business endpoints planned. Profiles and listings use in-memory storage. With `DATABASE_URL` configured, the skill catalog is read from PostgreSQL. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
+20 business endpoints planned. With `DATABASE_URL` configured, profiles persist in PostgreSQL and the skill catalog is read from it. Listings use in-memory storage. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
 
 | Module | Method | Path | Purpose |
 |---|---|---|---|
@@ -25,13 +25,14 @@
 | Reviews | POST | /exchanges/{id}/reviews | Review other participant |
 | Reviews | GET | /users/{id}/reviews | Received reviews |
 
-## Profile API (mock contract)
+## Profile API
 
 - `POST /users` accepts `{"name":"Ece Yilmaz","email":"ece@example.test","bio":"Illustration"}`. Only `name` and `email` are required. It returns 201 with the created profile and its generated integer `id`. Email is trimmed and lowercased. An existing email returns 409.
 - `GET /users/me` returns 200 with `id`, `name`, `email`, and `bio` for the server-resolved user.
 - `GET /users/{id}` accepts a positive integer and returns 200 with `id`, `name`, and `bio`. A missing profile returns 404.
 - `PATCH /users/me` accepts `name` and/or `bio` and returns 200 with the updated profile. Omitted fields keep their values. Send `{"bio":null}` to clear the bio. Invalid payloads return 422, including attempts to set `id` or change `email`.
-- Both `/users/me` endpoints return 401 without a server-resolved user. The mock can resolve a fixed user only in the [local demo mode](../README.md#local-profile-demo).
+- Both `/users/me` endpoints return 401 without a server-resolved user. A fixed demo profile is available in [local demo mode](../README.md#local-profile-demo) with in-memory data or a loopback PostgreSQL database.
+- Profile requests return 503 if the configured PostgreSQL profile store cannot be reached or queried. Without a database URL, profile records are held in memory.
 
 ## Services API (mock contract)
 
