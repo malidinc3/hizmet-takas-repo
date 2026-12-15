@@ -1,6 +1,7 @@
 import psycopg
 
 from app.models.service import Skill
+from app.services.database import PostgresDatabase
 
 
 class SkillCatalogUnavailable(Exception):
@@ -8,12 +9,12 @@ class SkillCatalogUnavailable(Exception):
 
 
 class PostgresSkillCatalog:
-    def __init__(self, database_url: str) -> None:
-        self._database_url = database_url
+    def __init__(self, database: PostgresDatabase) -> None:
+        self._database = database
 
     def list_skills(self) -> tuple[Skill, ...]:
         try:
-            with psycopg.connect(self._database_url, connect_timeout=10) as connection:
+            with self._database.connection() as connection:
                 rows = connection.execute(
                     "SELECT id, name FROM public.skills WHERE is_active ORDER BY id"
                 ).fetchall()

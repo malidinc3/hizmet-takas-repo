@@ -5,6 +5,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from app.schemas.exchange import ExchangeAction, ExchangeCreate, ExchangeRead, Match, ReviewCreate, ReviewRead
+from app.services.database import PostgresDatabase
 
 
 class ExchangeNotFound(Exception):
@@ -35,13 +36,13 @@ EXCHANGE_QUERY = """
 
 
 class ExchangeService:
-    def __init__(self, database_url: str) -> None:
-        self._database_url = database_url
+    def __init__(self, database: PostgresDatabase) -> None:
+        self._database = database
 
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection]:
         try:
-            with psycopg.connect(self._database_url, connect_timeout=10, row_factory=dict_row) as connection:
+            with self._database.connection(dict_row) as connection:
                 yield connection
         except (psycopg.errors.UniqueViolation, psycopg.errors.ForeignKeyViolation,
                 psycopg.errors.CheckViolation):

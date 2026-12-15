@@ -20,8 +20,10 @@ class ServiceListingService:
         self._profiles.get(user_id)
         return self._repository.list_for_user(user_id)
 
-    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
-        return self._repository.search(keyword.strip(), kind)
+    def search(
+        self, keyword: str, kind: ServiceType | None, *, limit: int | None = None, offset: int = 0
+    ) -> list[ServiceListing]:
+        return self._repository.search(keyword.strip(), kind, limit=limit, offset=offset)
 
     def create(self, user_id: int, data: ServiceCreate) -> ServiceListing:
         self._profiles.get(user_id)

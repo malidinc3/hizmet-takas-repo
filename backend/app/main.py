@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager, nullcontext
 from functools import cache
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from app.routers.exchanges import router as exchanges_router
 from app.routers.profiles import router as profiles_router
 from app.routers.search import router as search_router
 from app.routers.services import router as services_router
+from app.services.database import PostgresDatabase
 from app.services.postgres_listings import ListingStoreUnavailable, PostgresListingRepository
 from app.services.exchanges import (
     ExchangeConflict, ExchangeForbidden, ExchangeNotFound, ExchangeService, ExchangeStoreUnavailable,
@@ -32,14 +34,21 @@ def health() -> dict[str, str]:
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
-    app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
-    postgres_profiles = PostgresProfileRepository(database_url) if database_url else None
+    database = PostgresDatabase(database_url) if database_url else None
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        with database.lifespan() if database else nullcontext():
+            yield
+
+    app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0", lifespan=lifespan)
+    postgres_profiles = PostgresProfileRepository(database) if database else None
     repository: ProfileRepository = postgres_profiles or InMemoryProfileRepository()
     profile_service = ProfileService(repository)
     app.state.profile_service = profile_service
-    listings = PostgresListingRepository(database_url) if database_url else InMemoryServiceRepository()
+    listings = PostgresListingRepository(database) if database else InMemoryServiceRepository()
     app.state.listing_service = ServiceListingService(listings, profile_service)
-    app.state.exchange_service = ExchangeService(database_url) if database_url else None
+    app.state.exchange_service = ExchangeService(database) if database else None
 
     async def exchange_error(request: Request, error: Exception) -> JSONResponse:
         code, detail = {

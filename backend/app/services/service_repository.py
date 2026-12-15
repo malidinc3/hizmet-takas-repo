@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import islice
 from threading import Lock
 from typing import Protocol
 
@@ -19,7 +20,9 @@ class ServiceRepository(Protocol):
 
     def list_for_user(self, user_id: int) -> list[ServiceListing]: ...
 
-    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]: ...
+    def search(
+        self, keyword: str, kind: ServiceType | None, *, limit: int | None = None, offset: int = 0
+    ) -> list[ServiceListing]: ...
 
     def create(
         self, *, user_id: int, skill_id: int, type: ServiceType, description: str
@@ -53,13 +56,15 @@ class InMemoryServiceRepository:
         with self._lock:
             return [listing for listing in self._services.values() if listing.user_id == user_id]
 
-    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
+    def search(
+        self, keyword: str, kind: ServiceType | None, *, limit: int | None = None, offset: int = 0
+    ) -> list[ServiceListing]:
         term = _search_text(keyword)
         matching_skills = set()
         if term:
             matching_skills = {skill.id for skill in self.list_skills() if term in _search_text(skill.name)}
         with self._lock:
-            return [
+            matches = (
                 listing
                 for listing in self._services.values()
                 if (kind is None or listing.type == kind)
@@ -67,7 +72,8 @@ class InMemoryServiceRepository:
                     listing.skill_id in matching_skills
                     or term in _search_text(listing.description)
                 )
-            ]
+            )
+            return list(islice(matches, offset, None if limit is None else offset + limit))
 
     def create(
         self, *, user_id: int, skill_id: int, type: ServiceType, description: str

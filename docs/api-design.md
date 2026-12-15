@@ -49,6 +49,7 @@
 - `GET /search?q=web%20design&type=offered` is public. The optional `q` parameter accepts up to 100 characters. Search trims the query and matches a case-insensitive substring of the skill name or listing description. Turkish dotted and dotless I are treated as equivalent.
 - Optional `type` accepts `offered` or `wanted`. When supplied, both the keyword and type must match. Omitting `q` or supplying a blank value skips keyword filtering. Omitting `type` includes both types. Invalid query parameters return 422.
 - The 200 response is an array with the same listing fields as `GET /users/{id}/services`, ordered by ascending listing ID. No results returns `[]`. Search reads the current active listings, so updates and deletions are reflected immediately.
+- Optional `limit` accepts 1 to 100 results and `offset` skips that many matches in listing ID order. Omitting both retains the full result array.
 
 ## Exchanges, reviews and matching
 

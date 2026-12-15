@@ -95,6 +95,12 @@ def test_postgres_listing_lifecycle(monkeypatch):
         assert listing in client.get(user_list).json()
         assert client.get("/search", params={"q": description.lower()}).json() == [listing]
         assert listing in client.get("/search", params={"q": skill["name"]}).json()
+        assert client.get("/search", params={"q": description.lower(), "limit": 1}).json() == [listing]
+        assert client.get("/search", params={
+            "q": description.lower(), "limit": 1, "offset": 1
+        }).json() == []
+        assert client.get("/search", params={"limit": 0}).status_code == 422
+        assert len(client.get("/search", params={"limit": 1}).json()) == 1
         updated = client.patch(path, json={"type": "wanted"})
         assert updated.status_code == 200
         assert client.get("/search", params={"q": description, "type": "wanted"}).json() == [updated.json()]
