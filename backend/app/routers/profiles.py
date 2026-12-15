@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, status
 
 from app.models.profile import Profile
 from app.schemas.profile import PrivateProfile, ProfileCreate, ProfileUpdate, PublicProfile
@@ -14,7 +14,10 @@ def get_profile_service(request: Request) -> ProfileService:
     return request.app.state.profile_service
 
 
-def get_current_profile_id(request: Request) -> int:
+def get_current_profile_id(
+    request: Request,
+    actor: Annotated[str | None, Header(alias="X-Local-Demo-User")] = None,
+) -> int:
     resolve_demo_profile_id = request.app.state.resolve_demo_profile_id
     if (
         resolve_demo_profile_id is None
@@ -22,6 +25,13 @@ def get_current_profile_id(request: Request) -> int:
         or request.client.host not in {"127.0.0.1", "::1"}
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
+    if request.app.state.allow_demo_actor_override and actor is not None:
+        if len(actor) > 19 or not actor.isascii() or not actor.isdecimal():
+            raise HTTPException(401, "Invalid local demo user")
+        try:
+            return get_profile_service(request).get(int(actor)).id
+        except ProfileNotFound as error:
+            raise HTTPException(401, "Invalid local demo user") from error
     return resolve_demo_profile_id()
 
 

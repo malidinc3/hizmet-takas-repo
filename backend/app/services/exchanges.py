@@ -1,0 +1,177 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import psycopg
+from psycopg.rows import dict_row
+
+from app.schemas.exchange import ExchangeAction, ExchangeCreate, ExchangeRead, Match, ReviewCreate, ReviewRead
+
+
+class ExchangeNotFound(Exception):
+    pass
+
+
+class ExchangeForbidden(Exception):
+    pass
+
+
+class ExchangeConflict(Exception):
+    pass
+
+
+class ExchangeStoreUnavailable(Exception):
+    pass
+
+
+EXCHANGE_QUERY = """
+    SELECT e.id, e.sender_id, e.receiver_id, e.offered_service_id, e.requested_service_id,
+           e.terms, e.message, e.status,
+           EXISTS (SELECT 1 FROM public.exchange_confirmations c
+                   WHERE c.exchange_id = e.id AND c.user_id = e.sender_id) AS sender_confirmed,
+           EXISTS (SELECT 1 FROM public.exchange_confirmations c
+                   WHERE c.exchange_id = e.id AND c.user_id = e.receiver_id) AS receiver_confirmed
+    FROM public.exchange_states e
+"""
+
+
+class ExchangeService:
+    def __init__(self, database_url: str) -> None:
+        self._database_url = database_url
+
+    @contextmanager
+    def _connect(self) -> Iterator[psycopg.Connection]:
+        try:
+            with psycopg.connect(self._database_url, connect_timeout=10, row_factory=dict_row) as connection:
+                yield connection
+        except (psycopg.errors.UniqueViolation, psycopg.errors.ForeignKeyViolation,
+                psycopg.errors.CheckViolation):
+            raise ExchangeConflict from None
+        except psycopg.Error:
+            raise ExchangeStoreUnavailable from None
+
+    def create(self, actor: int, data: ExchangeCreate) -> ExchangeRead:
+        if actor == data.receiver_id:
+            raise ExchangeConflict
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                INSERT INTO public.exchanges
+                    (sender_id, receiver_id, offered_service_id, requested_service_id, terms, message)
+                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
+                """,
+                (actor, data.receiver_id, data.offered_service_id, data.requested_service_id,
+                 data.terms, data.message),
+            ).fetchone()
+            return self._get(connection, actor, row["id"])
+
+    def list_for_user(self, actor: int) -> list[ExchangeRead]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                EXCHANGE_QUERY + "WHERE e.sender_id = %s OR e.receiver_id = %s ORDER BY e.id DESC",
+                (actor, actor),
+            )
+            return [ExchangeRead.model_validate(row) for row in rows]
+
+    def get(self, actor: int, exchange_id: int) -> ExchangeRead:
+        with self._connect() as connection:
+            return self._get(connection, actor, exchange_id)
+
+    def act(self, actor: int, exchange_id: int, action: ExchangeAction) -> ExchangeRead:
+        with self._connect() as connection:
+            proposal = self._get(connection, actor, exchange_id, lock=True)
+            if action == "complete":
+                if proposal.status not in {"accepted", "completed"}:
+                    raise ExchangeConflict
+                connection.execute(
+                    """
+                    INSERT INTO public.exchange_confirmations (exchange_id, user_id)
+                    VALUES (%s, %s) ON CONFLICT (exchange_id, user_id) DO NOTHING
+                    """,
+                    (exchange_id, actor),
+                )
+            else:
+                authorized_actor = proposal.sender_id if action == "cancel" else proposal.receiver_id
+                if actor != authorized_actor:
+                    raise ExchangeForbidden
+                if proposal.status != "pending":
+                    raise ExchangeConflict
+                decision = {"accept": "accepted", "reject": "rejected", "cancel": "cancelled"}[action]
+                connection.execute(
+                    """
+                    INSERT INTO public.exchange_status_history (exchange_id, status, changed_by_user_id)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (exchange_id, decision, actor),
+                )
+            return self._get(connection, actor, exchange_id)
+
+    def review(self, actor: int, exchange_id: int, data: ReviewCreate) -> ReviewRead:
+        with self._connect() as connection:
+            proposal = self._get(connection, actor, exchange_id, lock=True)
+            if proposal.status != "completed":
+                raise ExchangeConflict
+            row = connection.execute(
+                """
+                INSERT INTO public.reviews (exchange_id, reviewer_id, rating, comment)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id, exchange_id, reviewer_id, rating, comment
+                """,
+                (exchange_id, actor, data.rating, data.comment),
+            ).fetchone()
+            reviewee = proposal.receiver_id if actor == proposal.sender_id else proposal.sender_id
+            return ReviewRead.model_validate({**row, "reviewee_id": reviewee})
+
+    def published_reviews(self, user_id: int) -> list[ReviewRead]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, exchange_id, reviewer_id, reviewee_id, rating, comment
+                FROM public.published_reviews WHERE reviewee_id = %s ORDER BY id DESC
+                """,
+                (user_id,),
+            )
+            return [ReviewRead.model_validate(row) for row in rows]
+
+    def matches(self, actor: int) -> list[Match]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT DISTINCT candidate.user_id, candidate.id AS offered_service_id,
+                       own_offer.id AS suggested_exchange_service_id
+                FROM public.user_services candidate
+                JOIN public.user_services own_offer
+                  ON own_offer.user_id = %s AND own_offer.type = 'offered'
+                 AND own_offer.archived_at IS NULL
+                WHERE candidate.type = 'offered' AND candidate.archived_at IS NULL
+                  AND candidate.user_id <> own_offer.user_id
+                  AND EXISTS (
+                      SELECT 1 FROM public.user_services wanted
+                      WHERE wanted.user_id = own_offer.user_id AND wanted.type = 'wanted'
+                        AND wanted.skill_id = candidate.skill_id AND wanted.archived_at IS NULL
+                  )
+                  AND EXISTS (
+                      SELECT 1 FROM public.user_services wanted
+                      WHERE wanted.user_id = candidate.user_id AND wanted.type = 'wanted'
+                        AND wanted.skill_id = own_offer.skill_id AND wanted.archived_at IS NULL
+                  )
+                ORDER BY candidate.user_id, offered_service_id, suggested_exchange_service_id
+                LIMIT 100
+                """,
+                (actor,),
+            )
+            return [Match.model_validate(row) for row in rows]
+
+    @staticmethod
+    def _get(
+        connection: psycopg.Connection, actor: int, exchange_id: int, *, lock: bool = False
+    ) -> ExchangeRead:
+        if lock:
+            connection.execute(
+                "SELECT id FROM public.exchanges WHERE id = %s FOR UPDATE", (exchange_id,)
+            )
+        row = connection.execute(EXCHANGE_QUERY + "WHERE e.id = %s", (exchange_id,)).fetchone()
+        if row is None:
+            raise ExchangeNotFound
+        if actor not in (row["sender_id"], row["receiver_id"]):
+            raise ExchangeForbidden
+        return ExchangeRead.model_validate(row)
