@@ -1,6 +1,6 @@
 # API design v0.1 — proposed contract
 
-20 business endpoints planned. With `DATABASE_URL` configured, profiles persist in PostgreSQL and the skill catalog is read from it. Listings use in-memory storage. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private profile endpoints and service writes require a server-resolved actor. Do not trust client-supplied actor IDs in production.
+20 business endpoints. With `DATABASE_URL` configured, profiles, listings, exchanges and reviews use PostgreSQL. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private endpoints use the local demo identity during development.
 
 | Module | Method | Path | Purpose |
 |---|---|---|---|
@@ -41,16 +41,26 @@
 - `GET /users/{id}/services` returns 200 with an array containing both offered and wanted listings. An existing user without listings returns `[]`. A missing user returns 404.
 - `POST /services` accepts `{"skill_id":1,"type":"offered","description":"English lessons"}`. All three fields are required. `type` accepts `offered` or `wanted`. The description must contain 1–500 characters after trimming. It returns 201 with `id`, `user_id`, `skill_id`, `type`, and `description`. The server sets `user_id`.
 - `PATCH /services/{id}` accepts any of `skill_id`, `type`, and `description` and returns 200 with the updated listing. Omitted fields keep their values. Explicit nulls and attempts to set `id` or `user_id` return 422.
-- `DELETE /services/{id}` removes the mock listing and returns 204 with an empty body. The persistent deletion policy will be agreed alongside the exchange data model.
+- `DELETE /services/{id}` returns 204 with an empty body. PostgreSQL archives the listing and excludes it from reads and search. The in-memory repository removes the listing.
 - Both read endpoints are public. Writes return 401 without a resolved user. Updates and deletes return 403 if the listing belongs to another user. A missing listing or a reference to a missing skill returns 404.
 
 ## Manual search (mock contract)
 
 - `GET /search?q=web%20design&type=offered` is public. The optional `q` parameter accepts up to 100 characters. Search trims the query and matches a case-insensitive substring of the skill name or listing description. Turkish dotted and dotless I are treated as equivalent.
 - Optional `type` accepts `offered` or `wanted`. When supplied, both the keyword and type must match. Omitting `q` or supplying a blank value skips keyword filtering. Omitting `type` includes both types. Invalid query parameters return 422.
-- The 200 response is an array with the same listing fields as `GET /users/{id}/services`, ordered by ascending listing ID in the mock. No results returns `[]`. The search reads the current in-memory listings, so updates and deletions are reflected immediately.
+- The 200 response is an array with the same listing fields as `GET /users/{id}/services`, ordered by ascending listing ID. No results returns `[]`. Search reads the current active listings, so updates and deletions are reflected immediately.
 
-## Example payloads (illustrative integer IDs)
+## Exchanges, reviews and matching
+
+Apply migrations 001 and 002 and configure `DATABASE_URL`. These modules return 503 when their database store is unavailable. Use the [local two-user demo](../README.md#local-profile-demo) to exercise participant actions.
+
+- `POST /exchanges` returns 201. The sender is the resolved user. Both listing IDs must reference active offered listings owned by the sender and receiver respectively. Optional nonblank `terms` defaults to `Mutual service exchange`. The exchange keeps both listing references.
+- `GET /exchanges` lists the caller’s exchanges in descending ID order. `GET /exchanges/{id}` shows status and both completion flags to participants. An inaccessible exchange returns 403 and a missing exchange returns 404.
+- Only the receiver can accept or reject. Only the sender can cancel. These decisions require a pending exchange. Either participant may confirm an accepted exchange. Repeating a participant’s confirmation returns the current state. Both confirmations are needed for completion. State and ownership conflicts return 409 for incompatible data or transitions, or 403 for unauthorized actors.
+- A participant may submit one review per completed exchange. The backend derives the reviewee. `GET /users/{id}/reviews` publishes reviews once both sides submit, in descending review ID order.
+- `GET /matches` returns up to 100 reciprocal pairs of offered listings for the caller. Both users must have an active wanted listing for the other's offered skill. Exact reciprocal matches score 1.0. Results are calculated from current active listings. Semantic ranking remains a later phase.
+
+### Example payloads
 Exchange create: `{"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"message":"Interested?"}`. Both IDs reference offered services: sender's and receiver's respectively.
 Exchange response: `{"id":1,"sender_id":1,"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"status":"pending","sender_confirmed":false,"receiver_confirmed":false}`.
 Review create: `{"rating":5,"comment":"Great experience"}`.

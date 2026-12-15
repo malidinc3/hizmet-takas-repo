@@ -54,12 +54,14 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 | Takas, onay ve değerlendirme tabloları ile [SQL senaryoları](backend/db/tests/exchange_cases.sql) eklendi. | Entegrasyonda güncel durum `exchange_states`, yayımlanmış yorumlar `published_reviews` üzerinden okunabilir. | Takas ekranları için API entegrasyonu bekleniyor. SQL senaryoları ortak geliştirme veritabanında denenebilir. |
 | [Kalan 24 tablo](backend/db/migrations/003_remaining_modules.sql) ve pgvector ortak geliştirme veritabanına eklendi. | Kimlik, eşleştirme, iletişim ve yönetim tabloları servis entegrasyonuna hazır. Araştırma kayıtları ayrı `research` şemasında. | Table Editor'da `public` ve `research` şemaları incelenebilir. İlgili ekranların veri alışverişi için API sözleşmeleri ayrıca hazırlanacak. |
 | Profil servisi `public.users` tablosuna bağlandı. | Halil ile bağlantı rolünün `public.users` üzerinde okuma, ekleme ve güncelleme yetkilerini kontrol edin. İlk migration kullanılıyor. Profil kalıcılığı yerel PostgreSQL’de test edildi. | Profil alanları aynı. `DATABASE_URL` ayarlıysa profil sunucu yeniden başlatıldığında korunur. Profil deposuna erişilemezse API 503 döner. Ortak Supabase bağlantısında yerel demo kimliği devre dışıdır. |
+| İlan ve arama servisleri `public.user_services` tablosuna bağlandı. | Halil ile bağlantı rolünün ilan okumaya, eklemeye ve güncellemeye yetkili olduğunu doğrulayın. Silme işlemi `archived_at` alanını yazar. | İlan alanları ve arama parametreleri aynı. PostgreSQL’de ilanlar yeniden başlatma sonrası korunur. Arşivlenen ilanlar listelerden ve aramadan çıkar. |
+| Takas, değerlendirme ve karşılıklı eşleşme API’leri eklendi. | Halil’in 002 migration’ındaki durum ve yayımlanan yorum görünümleri kullanılıyor. Supabase bağlantı rolünün bu nesnelere erişimi ekip ortamında ayrıca doğrulanmalı. | İki taraf tamamlanmayı onaylayınca takas biter. Değerlendirmeler iki taraf da yazınca görünür. Eşleşme şu aşamada karşılıklı beceri kuralını kullanır. |
 
 ### Halil — Veritabanı ve veri
 
 Ortak Supabase geliştirme veritabanında 23 uygulama tablosu, 10 araştırma tablosu ve iki görünüm var. Üç migration bu ortamda uygulanmış durumda. Boş bir geliştirme veritabanı kurarken migration’ları numara sırasıyla ve her dosyayı ayrı bir transaction içinde çalıştırın. [Veritabanı tasarımı ve kurulum](docs/database-design.md)
 
-Backend’in PostgreSQL beceri kataloğunu ve profil deposunu kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills` ve `POST /users` ile doğrulayabilirsiniz. Ali’nin sonraki entegrasyon adımı, ilan işlemlerini `user_services` tablosuna bağlamak. [API sözleşmesi](docs/api-design.md)
+Backend’in PostgreSQL depolarını kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills`, `POST /users` ve `GET /search` ile doğrulayabilirsiniz. Yazma senaryoları için ayrı bir geliştirme veritabanı kullanın. [API sözleşmesi](docs/api-design.md)
 
 Manuel arama da ilan deposunu kullanıyor. PostgreSQL’e geçişte beceri adı ve ilan açıklaması eşleşmesi ile tür filtresi için mevcut API davranışını referans al. [Arama sözleşmesi](docs/api-design.md#manual-search-mock-contract)
 
@@ -84,7 +86,7 @@ Health: http://127.0.0.1:8000/health
 Swagger: http://127.0.0.1:8000/docs
 Run tests from backend/: `python -m pytest`.
 
-Set `DATABASE_URL` in `backend/.env` and restart Uvicorn to store profiles in PostgreSQL and read its skill catalog. Without a database URL, profiles and the catalog use in-memory data. Service listings use in-memory storage in both modes. Run the PostgreSQL profile integration test by setting `POSTGRES_PROFILE_TEST_URL` to a disposable local database with migration 001 applied, then running pytest. Never commit real secrets.
+Set `DATABASE_URL` in `backend/.env` and restart Uvicorn to store profiles and listings in PostgreSQL and read its skill catalog. Without a database URL, all three use in-memory data. To run PostgreSQL integration tests, apply migration 001 and `backend/db/demo_seed.sql` to a disposable local database, set `POSTGRES_PROFILE_TEST_URL` to its connection address, then run pytest. Never commit real secrets.
 
 ### Local profile demo
 
@@ -101,7 +103,9 @@ For a service listing, get a skill ID from `GET /skills`, then send it with `typ
 
 Try `GET /search` in Swagger with a keyword from a skill name or listing description and an optional `offered` or `wanted` filter. The search uses the listings created in the running server.
 
-Use this mode on loopback without a reverse proxy. To disable it, stop the server, remove the variable with `Remove-Item Env:PROFILE_DEMO_MODE`, and restart. The `/users/me` endpoints and service writes then return 401. Restarting resets in-memory profiles and service listings. PostgreSQL profiles survive restarts.
+To test a two-user exchange, use a disposable loopback PostgreSQL database with migrations 001–002 and the demo catalog. In addition to `PROFILE_DEMO_MODE=local`, set `PROFILE_DEMO_ACTORS=local` and run Uvicorn on loopback with proxy headers disabled. Create two profiles and pass the acting profile’s ID in the Swagger field `X-Local-Demo-User` on private requests. The header is honored only in this explicit local mode. For automated tests, point `POSTGRES_EXCHANGE_TEST_URL` to the disposable database.
+
+Use this mode on loopback without a reverse proxy. To disable it, stop the server, remove the variable with `Remove-Item Env:PROFILE_DEMO_MODE`, and restart. The `/users/me` endpoints and service writes then return 401. Restarting resets in-memory data. PostgreSQL profiles and listings survive restarts.
 
 ## Workflow
 main = stable; develop = integration. Create feature branches from develop and open PRs back to develop. Review shared schema changes together. Merge tested releases into main.

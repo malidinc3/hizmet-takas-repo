@@ -1,0 +1,125 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import psycopg
+from psycopg.rows import class_row
+
+from app.models.service import ServiceListing, ServiceType, Skill
+from app.services.service_repository import ServiceNotFound, ServiceOwnershipError, _search_text
+from app.services.skill_catalog import PostgresSkillCatalog
+
+
+class ListingStoreUnavailable(Exception):
+    pass
+
+
+class PostgresListingRepository:
+    def __init__(self, database_url: str) -> None:
+        self._url = database_url
+        self._catalog = PostgresSkillCatalog(database_url)
+
+    @contextmanager
+    def _connect(self) -> Iterator[psycopg.Connection[ServiceListing]]:
+        try:
+            with psycopg.connect(
+                self._url, connect_timeout=10, row_factory=class_row(ServiceListing)
+            ) as connection:
+                yield connection
+        except psycopg.Error:
+            raise ListingStoreUnavailable from None
+
+    def list_skills(self) -> tuple[Skill, ...]:
+        return self._catalog.list_skills()
+
+    def list_for_user(self, user_id: int) -> list[ServiceListing]:
+        with self._connect() as connection:
+            return connection.execute(
+                """
+                SELECT id, user_id, skill_id, type, description FROM public.user_services
+                WHERE user_id = %s AND archived_at IS NULL ORDER BY id
+                """,
+                (user_id,),
+            ).fetchall()
+
+    def search(self, keyword: str, kind: ServiceType | None) -> list[ServiceListing]:
+        term = _search_text(keyword)
+        skills = {skill.id for skill in self.list_skills() if term in _search_text(skill.name)} if term else set()
+        with self._connect() as connection:
+            listings = connection.execute(
+                """
+                SELECT id, user_id, skill_id, type, description FROM public.user_services
+                WHERE archived_at IS NULL AND (%s::text IS NULL OR type = %s) ORDER BY id
+                """,
+                (kind, kind),
+            ).fetchall()
+        return [
+            listing for listing in listings
+            if listing.skill_id in skills or term in _search_text(listing.description)
+        ]
+
+    def create(
+        self, *, user_id: int, skill_id: int, type: ServiceType, description: str
+    ) -> ServiceListing:
+        with self._connect() as connection:
+            listing = connection.execute(
+                """
+                INSERT INTO public.user_services (user_id, skill_id, type, description)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id, user_id, skill_id, type, description
+                """,
+                (user_id, skill_id, type, description),
+            ).fetchone()
+            if listing is None:
+                raise ListingStoreUnavailable
+            return listing
+
+    def update_owned(
+        self, service_id: int, user_id: int, changes: dict[str, int | str]
+    ) -> ServiceListing:
+        with self._connect() as connection:
+            listing = self._get_owned(connection, service_id, user_id)
+            if not changes:
+                return listing
+            updated = connection.execute(
+                """
+                UPDATE public.user_services
+                SET skill_id = COALESCE(%s, skill_id), type = COALESCE(%s, type),
+                    description = COALESCE(%s, description), updated_at = CURRENT_TIMESTAMP
+                WHERE id = %s
+                RETURNING id, user_id, skill_id, type, description
+                """,
+                (changes.get("skill_id"), changes.get("type"), changes.get("description"), service_id),
+            ).fetchone()
+            if updated is None:
+                raise ServiceNotFound
+            return updated
+
+    def delete_owned(self, service_id: int, user_id: int) -> None:
+        with self._connect() as connection:
+            self._get_owned(connection, service_id, user_id)
+            connection.execute(
+                """
+                UPDATE public.user_services
+                SET archived_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = %s
+                """,
+                (service_id,),
+            )
+
+    @staticmethod
+    def _get_owned(
+        connection: psycopg.Connection[ServiceListing], service_id: int, user_id: int
+    ) -> ServiceListing:
+        if not 1 <= service_id < 2**63:
+            raise ServiceNotFound
+        listing = connection.execute(
+            """
+            SELECT id, user_id, skill_id, type, description FROM public.user_services
+            WHERE id = %s AND archived_at IS NULL FOR UPDATE
+            """,
+            (service_id,),
+        ).fetchone()
+        if listing is None:
+            raise ServiceNotFound
+        if listing.user_id != user_id:
+            raise ServiceOwnershipError
+        return listing
