@@ -59,6 +59,10 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 ### Halil — Veritabanı ve veri
 
+**E-posta doğrulama entegrasyonu.** [004 migration’ını](backend/db/migrations/004_email_verification.sql) ortak geliştirme ortamında ekip onayıyla uygula. Backend bağlantı rolünün `public.email_verifications` ve `public.users.email_verified_at` alanına erişimini doğrula. Gönderici adresini ve TLS SMTP sağlayıcısını belirleyip `backend/.env.example` içindeki ayarları güvenli ortam yapılandırmasına taşı. Canlıya açılmadan önce istek uç noktasına IP bazlı hız sınırı da ekleyin.
+
+Gönderici ayarları olmadan doğrulama akışını test etmek için geçici bir yerel PostgreSQL veritabanına migration 001 ve 004’ü uygula. `POSTGRES_EMAIL_TEST_URL` ile bu veritabanını gösterip `backend/` dizininde `python -m pytest tests/test_email_verification.py` çalıştır. Test e-posta teslimini taklit eder.
+
 Ortak Supabase geliştirme veritabanında 23 uygulama tablosu, 10 araştırma tablosu ve iki görünüm var. Üç migration bu ortamda uygulanmış durumda. Boş bir geliştirme veritabanı kurarken migration’ları numara sırasıyla ve her dosyayı ayrı bir transaction içinde çalıştırın. [Veritabanı tasarımı ve kurulum](docs/database-design.md)
 
 Backend’in PostgreSQL depolarını kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills`, `POST /users` ve `GET /search` ile doğrulayabilirsiniz. Yazma senaryoları için ayrı bir geliştirme veritabanı kullanın. [API sözleşmesi](docs/api-design.md)

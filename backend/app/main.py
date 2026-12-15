@@ -1,4 +1,5 @@
 import os
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 
@@ -6,11 +7,13 @@ from dotenv import dotenv_values
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.routers.email_verification import router as email_verification_router
 from app.routers.exchanges import router as exchanges_router
 from app.routers.profiles import router as profiles_router
 from app.routers.search import router as search_router
 from app.routers.services import router as services_router
 from app.services.postgres_listings import ListingStoreUnavailable, PostgresListingRepository
+from app.services.email_verification import configured_verification
 from app.services.exchanges import (
     ExchangeConflict, ExchangeForbidden, ExchangeNotFound, ExchangeService, ExchangeStoreUnavailable,
 )
@@ -31,8 +34,14 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-def create_app(database_url: str | None = None) -> FastAPI:
+def create_app(
+    database_url: str | None = None, *, verification_settings: Mapping[str, str | None] | None = None
+) -> FastAPI:
     app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
+    app.state.email_verification = (
+        configured_verification(database_url, verification_settings) if database_url and verification_settings
+        else None
+    )
     postgres_profiles = PostgresProfileRepository(database_url) if database_url else None
     repository: ProfileRepository = postgres_profiles or InMemoryProfileRepository()
     profile_service = ProfileService(repository)
@@ -92,8 +101,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.include_router(services_router)
     app.include_router(search_router)
     app.include_router(exchanges_router)
+    app.include_router(email_verification_router)
     return app
 
 
 settings = dotenv_values(Path(__file__).resolve().parents[1] / ".env", interpolate=False)
-app = create_app(database_url=os.environ.get("DATABASE_URL", settings.get("DATABASE_URL")))
+app = create_app(
+    database_url=os.environ.get("DATABASE_URL", settings.get("DATABASE_URL")),
+    verification_settings={**settings, **os.environ},
+)

@@ -7,6 +7,8 @@ Use the [API contract](../docs/api-design.md) for screens backed by mock data. T
 
 ## Nesibe — Frontend ve API entegrasyonu
 
+- E-posta doğrulama ekranında `POST /auth/email-verification/request` için `202` geldiğinde genel bir bilgilendirme göster. `/verify-email` sayfasında bağlantının `#token` değerini oku ve kullanıcı onaylayınca `POST /auth/email-verification/confirm` çağrısını yap. `204` başarı, `400` yeniden bağlantı isteme durumudur. [E-posta doğrulama sözleşmesi](../docs/api-design.md#e-posta-doğrulama)
+
 - Hizmet formundaki beceri seçeneklerini `GET /skills` yanıtından al. İlan oluştururken `skill_id`, `type` (`offered` veya `wanted`) ve `description` gönder. İlanın `user_id` alanını sunucu belirler.
 - Genel kullanıcı profili `id`, `name` ve `bio` döndürür. Kendi profil yanıtında ayrıca `email` bulunur. `PATCH /users/me` ile `name` ve `bio` düzenlenebilir.
 - PostgreSQL bağlantısı ayarlı backend’de profil verisi yeniden başlatma sonrası korunur. Profil isteği 503 dönerse geçici bağlantı hatası durumunu göster. Uzak PostgreSQL bağlantısında `/users/me` için yerel demo kimliği oluşturulmaz.

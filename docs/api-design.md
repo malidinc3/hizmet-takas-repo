@@ -1,5 +1,12 @@
 # API design v0.1 — proposed contract
 
+### E-posta doğrulama
+
+- `POST /auth/email-verification/request` isteği `{"email":"user@example.test"}` alır. Geçerli isteklerde kullanıcı kaydı, mevcut doğrulama durumu veya yeniden gönderim sınırından bağımsız olarak aynı `202` yanıtını verir. Uygun kullanıcı için arka planda e-posta hazırlanır. `202`, teslimat onayı değildir.
+- Bağlantının `#token=...` bölümünü frontend okur. Kullanıcı doğrulamayı onayladığında frontend `POST /auth/email-verification/confirm` adresine `{"token":"..."}` gönderir. Başarı `204`, geçersiz, eski veya kullanılmış token `400` döner. Bağlantıyı açmak tek başına doğrulama yapmaz.
+- Token 30 dakika geçerlidir. Hesap başına yeni bağlantı isteği en sık 60 saniyede bir işleme alınır. Yeni token, önceki tokenı geçersiz kılar. Backend yalnızca token özetini saklar. Doğrulama sonucu `public.users.email_verified_at` alanına yazılır.
+- Özellik için migration 004, SMTP ve frontend adresi ayarları gerekir. Yapılandırma yoksa endpoint `503` döner. Bu akış giriş oturumu oluşturmaz.
+
 20 business endpoints. With `DATABASE_URL` configured, profiles, listings, exchanges and reviews use PostgreSQL. REST, JSON. No coin/payment. The database uses BIGINT identities. Production authentication is pending. Private endpoints use the local demo identity during development.
 
 | Module | Method | Path | Purpose |
