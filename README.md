@@ -60,6 +60,8 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 ### Halil — Veritabanı ve veri
 
+**Performans entegrasyonu.** Ortak Supabase ortamında FastAPI’nin kullandığı bağlantı rolüyle bağlantı havuzunu doğrula. Her backend süreci 2 bağlantıyla başlar ve 8’e kadar çıkar. Toplam bağlantı bütçesinde backend süreçlerinin sayısını ve diğer istemcileri hesaba kat. Sanal ortamı güncel `backend/requirements.txt` ile güncelle. Ek migration gerekmez. Yetkili geliştirme ortamında eşzamanlı `GET /skills` ve `GET /search?limit=25` çağrılarını deneyip başarılı yanıtları, p95 süresini ve varsa bağlantı bekleme hatalarını kaydet. Yerel ölçümleri referans al, ortak ortamı kendi ölçümleriyle değerlendir.
+
 Ortak Supabase geliştirme veritabanında 23 uygulama tablosu, 10 araştırma tablosu ve iki görünüm var. Üç migration bu ortamda uygulanmış durumda. Boş bir geliştirme veritabanı kurarken migration’ları numara sırasıyla ve her dosyayı ayrı bir transaction içinde çalıştırın. [Veritabanı tasarımı ve kurulum](docs/database-design.md)
 
 Backend’in PostgreSQL depolarını kullanması için bağlantı adresini `backend/.env` içindeki `DATABASE_URL` alanına girin ve Uvicorn’u yeniden başlatın. Swagger’dan `GET /skills`, `POST /users` ve `GET /search` ile doğrulayabilirsiniz. Yazma senaryoları için ayrı bir geliştirme veritabanı kullanın. [API sözleşmesi](docs/api-design.md)
