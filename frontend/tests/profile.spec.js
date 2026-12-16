@@ -1,0 +1,69 @@
+import { test, expect } from "@playwright/test";
+import { profileContent } from "../src/services/profileService.js";
+
+test("Profilde yalnız aktif hizmetler ve yayımlanmış yorumlar sayılır", () => {
+  const data = profileContent(
+    {
+      offered: [{ title: "Logo" }, { active: false }],
+      wanted: [],
+      reviews: [
+        { published: false, text: "Özel" },
+        { published: true, text: "Açık" },
+      ],
+    },
+    true,
+  );
+  expect(data.offers).toHaveLength(1);
+  expect(data.reviews.map((r) => r.text)).toEqual(["Açık"]);
+});
+test("Profil sekmeleri, misafir işlemleri ve hizmet sahibi", async ({
+  page,
+}) => {
+  await page.goto("/#/profil/0");
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveCount(4);
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  await tabs.first().press("ArrowRight");
+  await expect(page.getByRole("tabpanel")).toContainText("Öncelik");
+  await tabs.nth(1).press("Home");
+  for (const name of [
+    "Mesaj gönder",
+    "Takas teklifi gönder",
+    "Kullanıcıyı engelle",
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("dialog")).toContainText("Önce giriş yap");
+    await page.keyboard.press("Escape");
+  }
+  await page.getByText("Hizmeti incele").nth(1).click();
+  await expect(page.locator("h1")).toHaveText("Dijital illüstrasyon");
+  await expect(page.locator("main")).toContainText("Elif Yılmaz");
+});
+test("Kendi profili, şikâyet ve engelleme onayı", async ({ page }) => {
+  await page.goto("/#/giris");
+  await page.locator("form input[type=email]").fill("demo@example.test");
+  await page.locator("input[type=password]").fill("Demo1234");
+  await page.locator("form .btn").click();
+  await page.getByLabel("Profil menüsü").click();
+  await page.getByText("Profilim", { exact: true }).click();
+  await expect(page.locator(".profile-head")).toContainText("Profili düzenle");
+  await expect(page.locator("main")).not.toContainText(
+    /Mesaj gönder|Takas teklifi gönder|Kullanıcıyı engelle|demo@example/,
+  );
+  await page.goto("/#/profil/0");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Kullanıcıyı şikâyet et");
+  await page.getByLabel("Şikâyet nedeni").selectOption("Spam");
+  await click("Gönder");
+  await expect(page.locator("dialog")).toContainText("Demo şikâyet");
+  await page.keyboard.press("Escape");
+  await click("Kullanıcıyı engelle");
+  await click("Vazgeç");
+  await click("Kullanıcıyı engelle");
+  await click("Engelle");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("engelledin");
+  await page.goto("/#/hizmet/0");
+  await expect(page.locator("main")).toContainText("erişilemiyor");
+});

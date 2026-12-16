@@ -1,0 +1,91 @@
+import { test, expect } from "@playwright/test";
+import { matches } from "../src/services/matchingService.js";
+import { sampleProfile } from "../src/data.js";
+
+test("Karşılıklı hizmet, biçim, konum, engel ve hesap kontrolleri", () => {
+  const ids = (changes = {}, blocked = []) =>
+    matches({ ...sampleProfile, ...changes }, blocked).map((m) => m.person.id);
+  expect(ids()).toEqual([0, 1, 2]);
+  expect(ids({ city: "Ankara" })).toEqual([0, 2]);
+  expect(ids({ id: 1 }, [0])).toEqual([2]);
+  expect(ids({ wanted: [] })).toEqual([]);
+  expect(
+    ids({
+      offered: sampleProfile.offered.map((row) => ({
+        ...row,
+        mode: "Çevrim içi",
+      })),
+    }),
+  ).toEqual([0, 2]);
+  expect(ids({ hiddenMatches: [2] })).toEqual([0, 1]);
+});
+
+async function login(page) {
+  await page.goto("/#/eslesmeler");
+  await page.locator("form input[type=email]").fill("test@example.test");
+  await page.locator("form input[type=password]").fill("Demo1234");
+  await page.locator("form .btn").click();
+  await expect(page.locator(".matches")).toBeVisible();
+}
+test("Örnek profil ve mobil kartlar kullanıcı verisini değiştirmez", async ({
+  page,
+}) => {
+  await login(page);
+  await expect(page.getByText("Hizmet ekle", { exact: true })).toBeVisible();
+  await page.getByText("Örnek eşleşmeleri gör").click();
+  await expect(page.locator(".match-card")).toHaveCount(3);
+  for (const width of [320, 390, 768, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.getByText("Eşleşmelerime dön").click();
+  await expect(page.locator(".match-card")).toHaveCount(0);
+  await expect(page.getByText("İhtiyaç ekle", { exact: true })).toBeVisible();
+});
+test("Tercih, yenileme, gizleme ve doğru hizmetle teklif", async ({ page }) => {
+  await login(page);
+  const click = (text) => page.getByText(text, { exact: true }).click();
+  await click("Hizmet ekle");
+  for (const [title, button] of [
+    ["İngilizce konuşma pratiği", "Hizmet ekle"],
+    ["Dijital illüstrasyon", "İhtiyaç ekle"],
+  ]) {
+    if (button === "İhtiyaç ekle") await click("İhtiyaçlar (0)");
+    await click(button);
+    await page.locator("dialog input").fill(title);
+    await page.locator("dialog select").first().selectOption("Eğitim");
+    await page.locator("textarea").fill("Örnek");
+    await click("Kaydet");
+  }
+  await click("Eşleşmeler");
+  const card = page.locator(".match-card");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator("details p")).toBeHidden();
+  await click("Neden eşleştik?");
+  await expect(card.locator("details p")).toBeVisible();
+  await click("Öneriyi gizle");
+  await page.reload();
+  await expect(page.getByText("Gizlenenleri geri getir")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await click("Gizlenenleri geri getir");
+  await click("Eşleşmeleri yenile");
+  await expect(card).toHaveCount(1);
+  await click("Tercihleri düzenle");
+  await page.getByLabel("Dijital illüstrasyon").selectOption("Yüz yüze");
+  await click("Kaydet ve yenile");
+  await expect(card).toHaveCount(0);
+  await click("Tercihleri düzenle");
+  await page.getByLabel("Dijital illüstrasyon").selectOption("Her ikisi de");
+  await click("Kaydet ve yenile");
+  await click("Takas teklifi gönder");
+  await expect(page.locator("dialog")).toContainText(
+    "Dijital illüstrasyon karşılığında İngilizce konuşma pratiği",
+  );
+  await click("Teklifi onayla");
+  await page.keyboard.press("Escape");
+  await click("Takaslarım");
+  await page.getByText(/Dijital illüstrasyon · Bekliyor/).click();
+  await expect(page.locator("h1")).toHaveText("Dijital illüstrasyon");
+});

@@ -1,0 +1,182 @@
+import React, { useContext, createContext, useEffect, useRef } from "react";
+import {
+  ArrowLeftRight,
+  Star,
+  MapPin,
+  X,
+  LoaderCircle,
+  CloudOff,
+} from "lucide-react";
+import { cities, locationText } from "./data";
+export const AppContext = createContext(null);
+export const useApp = () => useContext(AppContext);
+export function Avatar({ p, size = 72 }) {
+  return p.image ? (
+    <img
+      className="avatar"
+      width={size}
+      height={size}
+      alt={p.name}
+      src={p.image}
+    />
+  ) : (
+    <span className="avatar" style={{ width: size, height: size }}>
+      {p.name
+        .split(" ")
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join("")}
+    </span>
+  );
+}
+export function Brand() {
+  return (
+    <a className="brand" href="#/">
+      <ArrowLeftRight strokeWidth={2.6} /> Hizmet Takası
+    </a>
+  );
+}
+export function Select({
+  label,
+  items,
+  value,
+  onChange,
+  all = "",
+  required = false,
+}) {
+  return (
+    <label>
+      {label}
+      <select
+        required={required}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{all || "Seçiniz"}</option>
+        {items.map((i) => (
+          <option key={i}>{i}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export function Place({ p, set }) {
+  return (
+    <div className="two">
+      <Select
+        label="İl"
+        items={Object.keys(cities)}
+        value={p.city || ""}
+        onChange={(city) => set({ ...p, city, district: "" })}
+      />
+      <Select
+        label="İlçe"
+        value={p.district || ""}
+        items={cities[p.city] || []}
+        onChange={(district) => set({ ...p, district })}
+      />
+    </div>
+  );
+}
+export function Modal({ title, children, close, side = false }) {
+  const ref = useRef();
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={side ? "drawer" : ""}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="stack pad">
+        <div className="row between">
+          <h2>{title}</h2>
+          <button aria-label="Kapat" className="icon" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+export function Loading() {
+  return (
+    <div className="center pad" role="status">
+      <LoaderCircle className="spin" /> Yükleniyor…
+    </div>
+  );
+}
+export function Failure({ message, retry }) {
+  return (
+    <section className="paper pad center">
+      <CloudOff className="large" />
+      <h2>{message}</h2>
+      {retry && (
+        <button className="btn" onClick={retry}>
+          Tekrar dene
+        </button>
+      )}
+    </section>
+  );
+}
+export function PersonCard({ p, service = false, compact = false }) {
+  const { action } = useApp();
+  return (
+    <article className="paper person stack">
+      <Avatar p={p} />
+      <div>
+        <h3>{p.name}</h3>
+        <small>
+          <MapPin />
+          {locationText(p)} · <Star />
+          {p.rating}/5
+        </small>
+      </div>
+      {!compact && <p>{service ? p.description : p.bio}</p>}
+      <div className="tags">
+        <span className="mint">Sunuyor · {p.title}</span>
+        <span className="lilac">Arıyor · {p.wants[0]}</span>
+      </div>
+      <small>
+        {p.mode}
+        {!compact && (service ? " · " + p.level : " · " + p.swaps + " takas")}
+      </small>
+      <div className="row">
+        <a
+          className="btn outline"
+          href={service ? "#/hizmet/" + p.id : "#/profil/" + p.id}
+        >
+          {service ? "Hizmeti incele" : "Profili incele"}
+        </a>
+        {!compact && !service && (
+          <button className="link" onClick={() => action("Mesaj gönder", p)}>
+            Mesaj gönder
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+export function useShare() {
+  const { notify } = useApp();
+  return async () => {
+    if (location.hash.split("?")[0] === "#/profil/ben")
+      return notify(
+        "Demo profilin yalnızca bu sekmede kayıtlı. Paylaşılabilir profil bağlantısı henüz yok.",
+        "Profili paylaş",
+      );
+    try {
+      await navigator.clipboard.writeText(location.href);
+      notify("Bağlantı kopyalandı");
+    } catch {
+      notify(location.href);
+    }
+  };
+}

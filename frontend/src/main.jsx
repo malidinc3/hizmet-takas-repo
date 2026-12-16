@@ -1,0 +1,486 @@
+﻿import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  MessageCircle,
+  Bell,
+  CircleUserRound,
+  Menu,
+  X,
+  Mail,
+} from "lucide-react";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "./style.css";
+import { AppContext, Brand, Modal, Failure } from "./common";
+import { persistProfile } from "./services/listingService";
+import { emptyProfile, go } from "./data";
+import Matches from "./pages/Matches";
+import Home from "./Home";
+import { Auth, Onboarding } from "./Account";
+import Discover from "./Discover";
+import { Detail } from "./Detail";
+import Profile from "./pages/Profile";
+import Backend from "./Backend";
+function currentRoute() {
+  if (location.hash.split("?")[0] === "#/yonetim") {
+    const tab = new URLSearchParams(location.hash.split("?")[1]).get("tab");
+    history.replaceState(
+      null,
+      "",
+      "#/profil/ben" + (["1", "2"].includes(tab) ? "?tab=" + tab : ""),
+    );
+  }
+  return location.hash;
+}
+function Header({ member, logout, path, notify }) {
+  const [open, set] = useState("");
+  useEffect(() => {
+    function dismiss(e) {
+      if (
+        e.key === "Escape" ||
+        (e.type === "click" && !e.target.closest("header"))
+      )
+        set("");
+    }
+    document.addEventListener("click", dismiss);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("click", dismiss);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, []);
+  const link = (to, text) => (
+    <a
+      href={"#/" + to}
+      onClick={() => set("")}
+      className={to === path ? "current" : to === "uye" ? "btn" : ""}
+    >
+      {text}
+    </a>
+  );
+  const toggle = (v) => set(open === v ? "" : v);
+  return (
+    <header>
+      <Brand />
+      <button
+        className="icon hamburger"
+        aria-label="Menü"
+        onClick={() => toggle("nav")}
+      >
+        {open ? <X /> : <Menu />}
+      </button>
+      <nav className={open ? "show" : ""}>
+        {link("", "Ana sayfa")}
+        {link("kesfet", "Keşfet")}
+        {member ? (
+          <>
+            {link("eslesmeler", "Eşleşmeler")}
+            {link("takaslar", "Takaslarım")}
+            <button
+              className="icon"
+              aria-label="Mesajlar"
+              onClick={() => notify("Demo hesabında henüz mesaj yok.")}
+            >
+              <MessageCircle />
+            </button>
+            <button
+              className="icon"
+              aria-label="Bildirimler"
+              onClick={() => notify("Yeni bildirim yok.")}
+            >
+              <Bell />
+            </button>
+            <button
+              className="icon"
+              aria-label="Profil menüsü"
+              aria-expanded={open === "user"}
+              onClick={() => toggle("user")}
+            >
+              <CircleUserRound />
+            </button>
+          </>
+        ) : (
+          <>
+            {link("giris", "Giriş yap")}
+            {link("uye", "Üye ol")}
+          </>
+        )}
+        {open === "user" && (
+          <aside className="paper stack">
+            {link("profil/ben", "Profilim")}
+            <button
+              onClick={() => notify("Hesap ayarları henüz tasarım aşamasında.")}
+            >
+              Hesap ayarları
+            </button>
+            <button onClick={logout}>Çıkış yap</button>
+          </aside>
+        )}
+      </nav>
+    </header>
+  );
+}
+function App() {
+  const [hash, setHash] = useState(currentRoute),
+    [profile, setProfile] = useState(
+      () =>
+        JSON.parse(sessionStorage.getItem("demoProfile") || "null") ||
+        emptyProfile,
+    ),
+    [member, setMember] = useState(
+      !!(sessionStorage.demo || localStorage.demo),
+    ),
+    [hidden, hide] = useState(false),
+    [dialog, setDialog] = useState(null),
+    [offers, setOffers] = useState([]),
+    [blocked, setBlocked] = useState(() =>
+      JSON.parse(sessionStorage.getItem("demoBlocked") || "[]"),
+    );
+  useEffect(() => {
+    if (member) {
+      try {
+        persistProfile(profile);
+      } catch {
+        setDialog({
+          title: "Depolama alanı dolu",
+          body: (
+            <p>
+              Son değişiklikler yalnızca bellekte. Daha küçük bir profil görseli
+              seç.
+            </p>
+          ),
+        });
+      }
+    } else sessionStorage.removeItem("demoProfile");
+  }, [profile, member]);
+  const [route, params] = hash.slice(2).split("?"),
+    [path, id] = route.split("/"),
+    query = new URLSearchParams(params);
+  useEffect(() => {
+    function change(event) {
+      const next = currentRoute();
+      setHash(next);
+      setDialog(null);
+      if (
+        !next.startsWith("#/profil/") ||
+        new URL(event.oldURL).hash.split("?")[0] !== next.split("?")[0]
+      )
+        window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  const close = () => setDialog(null);
+  const notify = (text, title = "Hizmet Takası") =>
+    setDialog({ title, body: <p>{text}</p> });
+  function login(remember = false) {
+    (remember ? localStorage : sessionStorage).demo = "1";
+    setMember(true);
+  }
+  function logout() {
+    delete localStorage.demo;
+    delete sessionStorage.demo;
+    setMember(false);
+    setProfile(emptyProfile);
+    setOffers([]);
+    setBlocked([]);
+    sessionStorage.removeItem("demoBlocked");
+    hide(false);
+    go("/");
+  }
+  function action(title, p, want) {
+    if (!member)
+      return setDialog({
+        title: "Önce giriş yap",
+        body: (
+          <>
+            <p>Bu işleme devam etmek için topluluğa katıl.</p>
+            <a className="btn" href="#/giris">
+              Giriş yap
+            </a>
+            <a href="#/uye">Üye ol</a>
+          </>
+        ),
+      });
+    if (p === profile || !Number.isInteger(p.id) || blocked.includes(p.id))
+      return notify("Bu kullanıcıyla yeni bir işlem başlatamazsın.");
+    const swap = title === "Takas teklif et",
+      report = title === "Kullanıcıyı şikâyet et",
+      block = title === "Kullanıcıyı engelle";
+    setDialog({
+      title,
+      body: (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (swap) {
+              const data = new FormData(e.currentTarget);
+              const title = data.get("requested") || p.title;
+              const serviceIndex = p.offers.indexOf(title);
+              const offer = {
+                p: { ...p, title },
+                want: data.get("offered") || want,
+                serviceIndex,
+              };
+              setOffers((old) => [...old, offer]);
+            }
+            if (block) {
+              const next = [...blocked, p.id];
+              setBlocked(next);
+              try {
+                sessionStorage.setItem("demoBlocked", JSON.stringify(next));
+              } catch {
+                return notify(
+                  "Engelleme yalnızca sayfa yenilenene kadar geçerli.",
+                );
+              }
+            }
+            notify(
+              block
+                ? "Kullanıcı engellendi. Yeni mesaj ve teklif gönderilemez."
+                : report
+                  ? "Demo şikâyet formu tamamlandı. Sunucuya veri gönderilmedi."
+                  : swap
+                    ? "Örnek teklif Takaslarım listesine eklendi."
+                    : "Demo tamamlandı. Sunucuya veri gönderilmedi.",
+            );
+          }}
+        >
+          <p>
+            {p.name} ·{" "}
+            {swap
+              ? want
+                ? p.title + " karşılığında " + want
+                : "Örnek teklif"
+              : block
+                ? "Bu kullanıcıyı engellemek istiyor musun? Bu oturumda yeni mesaj ve teklif gönderemeyeceksin."
+                : "Örnek işlem"}
+          </p>
+          {swap && !want && (
+            <>
+              <label>
+                Sunacağın hizmet
+                <select required name="offered" defaultValue="">
+                  <option value="">Hizmet seç</option>
+                  {profile.offered
+                    .filter((item) => item.active !== false)
+                    .map((item, i) => (
+                      <option key={i}>{item.title}</option>
+                    ))}
+                </select>
+              </label>
+              {!profile.offered.some((item) => item.active !== false) && (
+                <a className="link" href="#/profil/ben">
+                  Önce bir hizmet ekle
+                </a>
+              )}
+              <label>
+                İstediğin hizmet
+                <select required name="requested">
+                  {p.offers.map((title) => (
+                    <option key={title}>{title}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {report && (
+            <label>
+              Şikâyet nedeni
+              <select required defaultValue="">
+                <option value="">Seçiniz</option>
+                {[
+                  "Uygunsuz davranış",
+                  "Spam",
+                  "Dolandırıcılık şüphesi",
+                  "Diğer",
+                ].map((reason) => (
+                  <option key={reason}>{reason}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!block && (
+            <textarea
+              aria-label="Açıklama"
+              placeholder={
+                swap
+                  ? "Teklifine not ekle"
+                  : report
+                    ? "Ek açıklama (isteğe bağlı)"
+                    : "Açıklama yaz"
+              }
+              required={!swap && !report}
+            />
+          )}
+          <button className="btn">
+            {block ? "Engelle" : swap ? "Teklifi onayla" : "Gönder"}
+          </button>
+          <button type="button" onClick={close}>
+            Vazgeç
+          </button>
+        </form>
+      ),
+    });
+  }
+  const ctx = {
+    profile,
+    setProfile,
+    member,
+    login,
+    hidden,
+    hide: () => hide(true),
+    action,
+    notify,
+    blocked,
+    close,
+    setDialog,
+  };
+  const auth = ["giris", "uye", "dogrula", "unuttum", "yenile"];
+  const own = member && (!id || id === "ben");
+  let page;
+  if (!path) page = <Home />;
+  else if (auth.includes(path)) page = <Auth path={path} />;
+  else if (path === "kesfet") page = <Discover query={query} />;
+  else if (path === "hizmet")
+    page = <Detail id={id} service={query.get("service") ?? 0} />;
+  else if (path === "profil" && id !== "ben")
+    page = <Profile id={id} tab={query.get("tab")} />;
+  else if (path === "api") page = <Backend />;
+  else if (
+    !member &&
+    ["basla", "profil", "eslesmeler", "takaslar"].includes(path)
+  )
+    page = (
+      <Auth
+        path="giris"
+        afterLogin={
+          path === "eslesmeler" || path === "profil" ? hash.slice(1) : "/"
+        }
+      />
+    );
+  else if (path === "basla") page = <Onboarding step={Number(id) || 1} />;
+  else if (path === "profil" && own)
+    page = <Profile id="ben" tab={query.get("tab")} />;
+  else if (path === "eslesmeler") page = <Matches />;
+  else if (path === "takaslar") {
+    page = (
+      <section className="paper pad stack">
+        <h1>Takaslarım</h1>
+        <p>Bu oturumdaki örnek teklifler</p>
+        {offers.length ? (
+          offers.map((m, i) => (
+            <a
+              className="mint pad round"
+              key={i}
+              href={
+                "#/hizmet/" +
+                m.p.id +
+                (m.serviceIndex > 0 ? "?service=" + m.serviceIndex : "")
+              }
+            >
+              {m.p.name + " · " + m.want + " ⇄ " + m.p.title + " · Bekliyor"}
+            </a>
+          ))
+        ) : (
+          <p>Henüz sonuç yok.</p>
+        )}
+        <a className="btn" href="#/profil/ben">
+          Hizmetlerimi düzenle
+        </a>
+        <a href="#/kesfet">Keşfet</a>
+      </section>
+    );
+  } else page = <Failure message="Sayfa bulunamadı" />;
+  return (
+    <AppContext.Provider value={ctx}>
+      <Header
+        key={"nav" + hash + member}
+        {...{ member, logout, path, notify }}
+      />
+      <main
+        className={path ? "shell" : "home"}
+        key={path === "profil" ? route : hash}
+      >
+        {page}
+      </main>
+      <footer>
+        <div className="shell">
+          <div>
+            <Brand />
+            <h3>Yetenekler buluşur, hayat kolaylaşır.</h3>
+            <div className="row">
+              {["Instagram", "LinkedIn", "E-posta"].map((n, i) => (
+                <button
+                  aria-label={n}
+                  key={n}
+                  onClick={() =>
+                    notify("İletişim adresi henüz belirlenmedi.", n)
+                  }
+                >
+                  {i === 2 ? (
+                    <Mail />
+                  ) : i === 1 ? (
+                    <b>in</b>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17" cy="7" r="1" />
+                    </svg>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="footlinks">
+            {[
+              "Hakkımızda",
+              "Nasıl çalışır?",
+              "İletişim",
+              "Sıkça sorulan sorular",
+              "Gizlilik politikası",
+              "Kullanım koşulları",
+              "KVKK",
+            ].map((n, i) => (
+              <button
+                key={n}
+                onClick={() =>
+                  notify(
+                    [
+                      "Hizmet Takası, becerilerini parasız paylaşmak isteyenleri buluşturur.",
+                      "Profilini oluştur, hizmetleri keşfet ve karşılıklı teklif gönder.",
+                      "İletişim adresi henüz belirlenmedi.",
+                      "Takas ücretli mi? Hayır, yalnızca karşılıklı hizmet paylaşılır.",
+                    ][i] || "Bu metin henüz hazırlanmadı.",
+                    n,
+                  )
+                }
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <small>
+            © 2026 Hizmet Takası · Örnek verilerle çalışan demo{" "}
+            {import.meta.env.VITE_API_URL && <a href="#/api">API denemesi</a>}
+          </small>
+        </div>
+      </footer>
+      {dialog && (
+        <Modal title={dialog.title} close={close}>
+          {dialog.body}
+        </Modal>
+      )}
+    </AppContext.Provider>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

@@ -1,0 +1,105 @@
+import { test, expect } from "@playwright/test";
+test("Kayıt, profil ve örnek teklif", async ({ page: p }) => {
+  await p.goto("/");
+  const click = (t) => p.getByText(t, { exact: true }).first().click();
+  await click("Topluluğa katıl");
+  await p.getByLabel("Ad soyad").fill("Test Üye");
+  await p.locator("form input[type=email]").fill("test@example.com");
+  await p.locator("input[type=password]").first().fill("Demo1234");
+  await p.locator("input[type=password]").last().fill("Demo1234");
+  await p.getByRole("checkbox").check();
+  await click("Ücretsiz üye ol");
+  await click("Demo bağlantısını aç");
+  await click("Profilini oluştur");
+  await p.locator("select").first().selectOption("İzmir");
+  await click("Kaydet ve devam et");
+  for (const title of ["İngilizce konuşma pratiği", "Logo tasarımı"]) {
+    await p.getByLabel("Hizmet adı").fill(title);
+    await p.locator("select").first().selectOption("Eğitim");
+    await p.locator("textarea").fill("Örnek açıklama");
+    await click(title === "Logo tasarımı" ? "İhtiyaç ekle" : "Hizmet ekle");
+    await click("Kaydet ve devam et");
+  }
+  await click("AI eşleşmelerimi gör");
+  await expect(p.locator(".match-card")).toContainText("Elif Yılmaz");
+  await click("Takas teklifi gönder");
+  await click("Teklifi onayla");
+  await expect(p.locator("dialog")).toContainText("Takaslarım");
+  await p.keyboard.press("Escape");
+  await click("Takaslarım");
+  await expect(p.locator("main")).toContainText("Bekliyor");
+  await p.getByLabel("Profil menüsü").click();
+  await click("Profilim");
+  await expect(p.locator("main")).toContainText("Test Üye");
+  await p.reload();
+  await expect(p.locator("main")).toContainText("Test Üye");
+});
+test("Arama, sonuçlar, filtre, hizmet ve profil", async ({ page: p }) => {
+  await p.goto("/#/kesfet");
+  await expect(p.locator(".person")).toHaveCount(12);
+  await p.getByLabel("Sonraki").click();
+  await expect(p.locator(".person")).toHaveCount(4);
+  await p.getByLabel("Hizmet veya kişi ara").fill("logo");
+  await p.keyboard.press("Enter");
+  await p.getByText("Filtreler", { exact: true }).click();
+  await p.locator("dialog select").first().selectOption("İzmir");
+  await p.getByText("Sonuçları göster").click();
+  await p.getByText("Hizmeti incele").first().click();
+  await p.getByText("Takas teklifi gönder").click();
+  await expect(p.locator("dialog")).toContainText("Önce giriş yap");
+  await p.keyboard.press("Escape");
+  await p.getByText("Profili incele").click();
+  await p.getByText("Değerlendirmeler (10)").click();
+  await expect(p.locator(".review")).toHaveCount(2);
+});
+test("Şifre yenileme", async ({ page: p }) => {
+  await p.goto("/#/unuttum");
+  await p.locator("input").fill("demo@example.test");
+  await p.locator("form .btn").click();
+  await p.getByText("Demo bağlantısını aç").click();
+  await p.locator("input").first().fill("Test1234");
+  await p.locator("input").last().fill("Test1234");
+  await p.locator("form .btn").click();
+  await expect(p.locator("main")).toContainText("Şifren yenilendi");
+});
+test("Küçük ekranlarda taşma ve JS hatası yok", async ({ page: p }) => {
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  for (const width of [320, 390, 768, 1024]) {
+    await p.setViewportSize({ width, height: 800 });
+    for (const path of ["", "uye", "giris", "kesfet", "profil/0", "hizmet/0"]) {
+      await p.goto("/#/" + path);
+      await p.waitForTimeout(90);
+      expect(
+        await p.evaluate(() => document.body.scrollWidth),
+        path,
+      ).toBeLessThanOrEqual(width);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+test("API sözleşmesi ile arama ve ilan oluşturma", async ({ page: p }) => {
+  let sent;
+  await p.route("http://127.0.0.1:8199/**", (route) => {
+    const url = new URL(route.request().url());
+    const data = {
+      "/openapi.json": { paths: { "/skills": {}, "/search": {} } },
+      "/skills": [{ id: 7, name: "Tasarım" }],
+      "/users/me": { id: 15, name: "Demo" },
+      "/search": [],
+      "/users/15/services": [],
+    };
+    if (url.pathname === "/services") sent = route.request().postDataJSON();
+    return route.fulfill({
+      json: data[url.pathname] || {},
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+  });
+  await p.goto("/#/api");
+  await p.getByText("Yerel demo profilimi aç").click();
+  await p.getByLabel("Beceri").selectOption("7");
+  await p.getByLabel("Açıklama").fill("Örnek");
+  await p.getByText("İlan ekle").click();
+  await expect(p.locator("main")).toContainText("İlan kaydedildi");
+  expect(sent).toEqual({ skill_id: 7, type: "offered", description: "Örnek" });
+});
