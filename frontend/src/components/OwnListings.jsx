@@ -1,0 +1,215 @@
+import React, { useState } from "react";
+import { Modal, useApp } from "../common";
+import CardActions from "./CardActions";
+import { Plus, ArrowRight } from "lucide-react";
+import ListingFields from "./ListingFields";
+import ListingCard from "./ListingCard";
+
+import {
+  emptyListing,
+  validateListing,
+  persistProfile,
+  updateListings,
+} from "../services/listingService";
+
+const sections = [
+  {
+    name: "Sunulan hizmetler",
+    kind: "offered",
+    add: "Hizmet ekle",
+    empty: "Henüz hizmet eklemedin.",
+    hint: "Paylaşmak istediğin bir beceriyi ekleyerek başlayabilirsin.",
+  },
+  {
+    name: "Aranan hizmetler",
+    kind: "wanted",
+    add: "İhtiyaç ekle",
+    empty: "Henüz ihtiyaç eklemedin.",
+    hint: "Destek almak istediğin konuyu ve tercihlerini belirt.",
+  },
+];
+export default function OwnListings({ wanted }) {
+  const section = sections[wanted ? 1 : 0];
+  const { profile, setProfile, setDialog } = useApp();
+  const { kind, add, empty, hint } = section;
+
+  const list = profile[kind];
+  const [editor, setEditor] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
+  function open(index, remove = false) {
+    setMessage("");
+    setFailure("");
+    setErrors({});
+    setEditor({
+      index,
+      remove,
+      draft: index < 0 ? emptyListing() : { ...emptyListing(), ...list[index] },
+    });
+  }
+  function close() {
+    setEditor(null);
+    setFailure("");
+    setErrors({});
+  }
+  function commit(index, item, success) {
+    const next = updateListings(profile, kind, index, item);
+    try {
+      persistProfile(next);
+    } catch (error) {
+      setMessage("");
+      setFailure(error.message);
+      return;
+    }
+    setProfile(next);
+    close();
+    setMessage(success);
+  }
+  function submit(event) {
+    event.preventDefault();
+    const { index, remove, draft } = editor;
+    if (remove) return commit(index, null, "Kayıt silindi.");
+    const invalid = validateListing(draft, wanted);
+    setErrors(invalid);
+    if (Object.keys(invalid).length) return;
+    commit(
+      index,
+      {
+        ...draft,
+        title: draft.title.trim(),
+        description: draft.description.trim(),
+      },
+      index === -1
+        ? wanted
+          ? "İhtiyaç eklendi."
+          : "Hizmet eklendi."
+        : "Değişiklikler kaydedildi.",
+    );
+  }
+  const title = editor?.remove
+    ? wanted
+      ? "İhtiyacı sil"
+      : "Hizmeti sil"
+    : editor?.index === -1
+      ? add
+      : wanted
+        ? "İhtiyacı düzenle"
+        : "Hizmeti düzenle";
+  return (
+    <>
+      {message && (
+        <p role="status" className="save-notice">
+          {message}
+        </p>
+      )}
+      {failure && !editor && (
+        <p className="error" role="alert">
+          {failure}
+        </p>
+      )}
+      <div className="row between own-tools">
+        <small>Pasif kayıtları yalnızca sen görebilirsin.</small>
+        <button className="btn" onClick={() => open(-1)}>
+          <Plus />
+          {add}
+        </button>
+      </div>
+      {list.length ? (
+        <>
+          <div className="grid">
+            {list.map((item, i) => (
+              <ListingCard
+                management
+                key={item.id ?? i}
+                item={item}
+                wanted={wanted}
+              >
+                <CardActions
+                  title={item.title}
+                  onEdit={() => open(i)}
+                  onDelete={() => open(i, true)}
+                  active={item.active !== false}
+                  onToggle={() =>
+                    commit(
+                      i,
+                      { ...item, active: item.active === false },
+                      item.active === false
+                        ? "Kayıt aktif hale getirildi."
+                        : "Kayıt pasif hale getirildi.",
+                    )
+                  }
+                />
+                {!wanted && (
+                  <button
+                    className="link"
+                    onClick={() =>
+                      setDialog({
+                        title: item.title,
+                        body: (
+                          <>
+                            <p>{item.description}</p>
+                            <small>
+                              {item.category} · {item.level} · {item.mode}
+                            </small>
+                          </>
+                        ),
+                      })
+                    }
+                  >
+                    Hizmeti incele <ArrowRight />
+                  </button>
+                )}
+              </ListingCard>
+            ))}
+          </div>
+        </>
+      ) : (
+        <section className="paper center pad">
+          <h3>{empty}</h3>
+          <p>{hint}</p>
+        </section>
+      )}
+      {editor && (
+        <Modal title={title} close={close}>
+          <form noValidate className="stack" onSubmit={submit}>
+            {editor.remove ? (
+              <p>
+                “{editor.draft.title}” kaydı silinsin mi? Bu işlem geri
+                alınamaz.
+              </p>
+            ) : (
+              <ListingFields
+                management
+                wanted={wanted}
+                draft={editor.draft}
+                errors={errors}
+                set={(draft) => {
+                  setEditor({ ...editor, draft });
+                  if (Object.keys(errors).length)
+                    setErrors(validateListing(draft, wanted));
+                }}
+              />
+            )}
+            {failure && (
+              <p className="error" role="alert">
+                {failure}
+              </p>
+            )}
+            <div className="row">
+              <button
+                type="submit"
+                className={editor.remove ? "btn danger-btn" : "btn"}
+              >
+                {editor.remove ? "Evet, sil" : "Kaydet"}
+              </button>
+              <button type="button" onClick={close}>
+                Vazgeç
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
