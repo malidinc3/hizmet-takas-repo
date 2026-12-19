@@ -115,6 +115,8 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
       },
     });
   });
+  await p.goto("http://127.0.0.1:5190/");
+  await expect(p.locator(".categories .category")).toHaveCount(8);
   await p.goto("http://127.0.0.1:5190/#/kesfet");
   await expect(p.getByText("Backend servisleri")).toHaveCount(0);
   await p.getByLabel("Hizmet veya kişi ara").fill("Tasarım");
@@ -124,8 +126,12 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.goto("http://127.0.0.1:5190/#/profil/ben");
   await p.getByRole("button", { name: "Yerel demo ile giriş yap" }).click();
   await p.getByRole("button", { name: "Hizmet ekle" }).click();
-  await p.getByLabel("Hizmet adı").selectOption("7");
+  await p.getByLabel("Hizmet adı", { exact: true }).fill("Katalog dışı örnek");
   await p.getByLabel("Açıklama").fill("Örnek");
+  await p.locator("dialog button[type=submit]").click();
+  await expect(p.locator("dialog")).toContainText("Bu hizmet adı katalogda yok.");
+  expect(sent).toBeNull();
+  await p.getByLabel("Hizmet adı", { exact: true }).fill("Tasarım");
   await p.locator("dialog button[type=submit]").click();
   await expect(p.locator("main")).toContainText("Hizmet eklendi.");
   expect(sent).toEqual({ skill_id: 7, type: "offered", description: "Örnek" });

@@ -1,6 +1,16 @@
 # API design v0.1 — proposed contract
 
-## E-posta koduyla kayıt ve oturum
+## Şifreli kayıt, giriş ve e-posta doğrulaması
+
+Nesibe’nin kayıt formu `POST /auth/password/register` adresine `name`, `email` ve `password` gönderir. API `202` ve `challenge_id` döndürür. Kullanıcı e-postadaki kodu `/auth/email-code/confirm` ile doğruladıktan sonra hesabıyla işlem yapabilir.
+
+- `POST /auth/password/login` şifre doğruysa `access_token` döndürür. Hatalı e-posta veya şifre `401` döndürür.
+- `POST /auth/password/reset/request` bir `challenge_id` döndürür. Doğrulanmış hesaba yenileme kodu gönderilir.
+- `POST /auth/password/reset/confirm` `challenge_id`, `code` ve yeni `password` alır. Başarılı işlem `204` döndürür ve önceki oturumları sonlandırır.
+
+Şifre özetleri `user_credentials` tablosunda, kayıt doğrulanana kadar geçici özet `email_login_codes` tablosunda saklanır. Şifreli akış için 006 migration’ı gerekir.
+
+## E-posta kodu sözleşmesi
 
 `AUTH_EMAIL_CODE_MODE=smtp` etkin olduğunda kayıt ve giriş için aynı kod akışı kullanılır. Yeni kayıt isteği `name` ve `email`, giriş isteği `email` gönderir.
 

@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import psycopg
 
 from app.services.email_verification import SMTPVerificationMailer
+from app.services.passwords import hash_password, verify_password
 
 
 class CodeUnavailable(Exception):
@@ -31,42 +32,51 @@ class EmailCodeAuth:
         self.mailer = mailer
         self.key = key
         self.requests: deque[tuple[float, str, str]] = deque()
+        self.login_requests: deque[tuple[float, str, str]] = deque()
         self.lock = Lock()
 
-    def _allow_request(self, address: str, email: str) -> None:
+    def _allow_request(self, address: str, email: str, *, login: bool = False) -> None:
         now = monotonic()
+        requests = self.login_requests if login else self.requests
+        window = 900 if login else 3600
         with self.lock:
-            while self.requests and self.requests[0][0] <= now - 3600:
-                self.requests.popleft()
-            if (len(self.requests) >= 40
-                    or sum(client == address for _, client, _ in self.requests) >= 20
-                    or sum(recipient == email for _, _, recipient in self.requests) >= 5):
+            while requests and requests[0][0] <= now - window:
+                requests.popleft()
+            if (len(requests) >= (120 if login else 40)
+                    or sum(client == address for _, client, _ in requests) >= (30 if login else 20)
+                    or sum(recipient == email for _, _, recipient in requests) >= (10 if login else 5)):
                 raise CodeRateLimited
-            self.requests.append((now, address, email))
+            requests.append((now, address, email))
 
     def _hash_code(self, challenge: UUID, code: str) -> bytes:
         return digest(self.key, challenge.bytes + code.encode("ascii"), "sha256")
 
-    def request(self, email: str, name: str | None, address: str) -> UUID:
+    def request(self, email: str, name: str | None, address: str, *, password: str | None = None, reset: bool = False) -> UUID:
         self._allow_request(address, email)
+        purpose = "reset" if reset else "register" if password is not None else "code"
+        pending = hash_password(password) if password is not None else None
         challenge = uuid4()
         code = f"{randbelow(1_000_000):06d}"
         try:
             with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+                if reset and self._verified_user(connection, email, None) is None:
+                    return challenge
                 issued = connection.execute(
                     """
                     INSERT INTO public.email_login_codes
-                        (email, challenge_id, registration_name, code_hash, expires_at)
-                    VALUES (%s, %s, %s, %s, now() + interval '10 minutes')
+                        (email, challenge_id, registration_name, code_hash, purpose, pending_password_hash, expires_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, now() + interval '10 minutes')
                     ON CONFLICT (email) DO UPDATE SET
                         challenge_id = EXCLUDED.challenge_id,
                         registration_name = EXCLUDED.registration_name,
                         code_hash = EXCLUDED.code_hash,
+                        purpose = EXCLUDED.purpose,
+                        pending_password_hash = EXCLUDED.pending_password_hash,
                         issued_at = now(), expires_at = EXCLUDED.expires_at, attempts = 0
                     WHERE email_login_codes.issued_at <= now() - interval '60 seconds'
                     RETURNING email
                     """,
-                    (email, challenge, name, self._hash_code(challenge, code)),
+                    (email, challenge, name, self._hash_code(challenge, code), purpose, pending),
                 ).fetchone()
             if not issued:
                 raise CodeRateLimited
@@ -83,40 +93,97 @@ class EmailCodeAuth:
         return challenge
 
     def confirm(self, challenge: UUID, code: str) -> str | None:
-        token = token_urlsafe(32)
         try:
             with psycopg.connect(self.database_url, connect_timeout=5) as connection:
-                row = connection.execute(
-                    """
-                    SELECT email, registration_name, code_hash FROM public.email_login_codes
-                    WHERE challenge_id = %s AND expires_at > now() AND attempts < 5 FOR UPDATE
-                    """,
-                    (challenge,),
-                ).fetchone()
+                row = self._consume_code(connection, challenge, code, ["code", "register"])
                 if row is None:
                     return None
-                email, name, stored_hash = row
-                if not compare_digest(stored_hash, self._hash_code(challenge, code)):
-                    connection.execute(
-                        "UPDATE public.email_login_codes SET attempts = attempts + 1 WHERE challenge_id = %s",
-                        (challenge,),
-                    )
-                    return None
-
+                email, name, _, pending = row
                 user = self._verified_user(connection, email, name)
-                connection.execute(
-                    "UPDATE public.email_login_codes SET attempts = 5 WHERE challenge_id = %s", (challenge,)
-                )
                 if user is None:
                     return None
-                connection.execute(
-                    """INSERT INTO public.auth_sessions (user_id, token_hash, expires_at)
-                       VALUES (%s, %s, now() + interval '12 hours')""",
-                    (user[0], sha256(token.encode()).hexdigest()),
-                )
+                if pending is not None:
+                    credential = connection.execute(
+                        """INSERT INTO public.user_credentials (user_id, password_hash) VALUES (%s, %s)
+                           ON CONFLICT (user_id) DO NOTHING RETURNING user_id""",
+                        (user[0], pending),
+                    ).fetchone()
+                    if credential is None:
+                        return None
+                elif connection.execute(
+                    "SELECT 1 FROM public.user_credentials WHERE user_id = %s", (user[0],)
+                ).fetchone():
+                    return None
+                return self._create_session(connection, user[0])
         except psycopg.Error:
             raise CodeUnavailable from None
+
+    def _consume_code(self, connection, challenge: UUID, code: str, purposes: list[str]):
+        row = connection.execute(
+            """SELECT email, registration_name, code_hash, pending_password_hash
+               FROM public.email_login_codes WHERE challenge_id = %s AND purpose = ANY(%s)
+               AND expires_at > now() AND attempts < 5 FOR UPDATE""",
+            (challenge, purposes),
+        ).fetchone()
+        if row is None:
+            return None
+        if not compare_digest(row[2], self._hash_code(challenge, code)):
+            connection.execute(
+                "UPDATE public.email_login_codes SET attempts = attempts + 1 WHERE challenge_id = %s", (challenge,)
+            )
+            return None
+        connection.execute(
+            "UPDATE public.email_login_codes SET attempts = 5, pending_password_hash = NULL, purpose = 'code' WHERE challenge_id = %s",
+            (challenge,),
+        )
+        return row
+
+    @staticmethod
+    def _create_session(connection, user_id: int) -> str:
+        token = token_urlsafe(32)
+        connection.execute(
+            """INSERT INTO public.auth_sessions (user_id, token_hash, expires_at)
+               VALUES (%s, %s, now() + interval '12 hours')""",
+            (user_id, sha256(token.encode()).hexdigest()),
+        )
         return token
+
+    def login(self, email: str, password: str, address: str) -> str | None:
+        self._allow_request(address, email, login=True)
+        try:
+            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+                user = connection.execute(
+                    """SELECT u.id, c.password_hash FROM public.users u
+                       JOIN public.user_credentials c ON c.user_id = u.id
+                       WHERE u.email = %s AND u.email_verified_at IS NOT NULL FOR SHARE OF c""", (email,)
+                ).fetchone()
+                if not verify_password(password, user[1] if user else None):
+                    return None
+                return self._create_session(connection, user[0])
+        except psycopg.Error:
+            raise CodeUnavailable from None
+
+    def reset_password(self, challenge: UUID, code: str, password: str) -> bool:
+        try:
+            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+                row = self._consume_code(connection, challenge, code, ["reset"])
+                if row is None:
+                    return False
+                user = self._verified_user(connection, row[0], None)
+                if user is None:
+                    return False
+                connection.execute(
+                    """INSERT INTO public.user_credentials (user_id, password_hash) VALUES (%s, %s)
+                       ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash,
+                       password_updated_at = now()""", (user[0], hash_password(password))
+                )
+                connection.execute(
+                    "UPDATE public.auth_sessions SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL",
+                    (user[0],),
+                )
+                return True
+        except psycopg.Error:
+            raise CodeUnavailable from None
 
     @staticmethod
     def _verified_user(connection, email: str, name: str | None):

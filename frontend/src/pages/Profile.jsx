@@ -180,7 +180,7 @@ export default function Profile({ id, tab }) {
             wanted={index === 1}
           />
         ) : index === 2 ? (
-          own && !apiBase ? (
+          own ? (
             <Portfolio />
           ) : (
             <Gallery p={p} works={works} />

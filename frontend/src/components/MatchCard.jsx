@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Avatar, useApp } from "../common";
 import { locationText } from "../data";
+import { apiBase, modeLink } from "../services/api";
 
 function ExchangeSide({ title, giver, receiver }) {
   return (
@@ -90,7 +91,14 @@ export default function MatchCard({ match, hide, preview }) {
           <MessageCircle />
           Mesaj gönder
         </button>
-        <a className="btn outline" href={"#/profil/" + person.id}>
+        <a
+          className="btn outline"
+          href={
+            apiBase && preview
+              ? modeLink(`/profil/${person.id}`)
+              : "#/profil/" + person.id
+          }
+        >
           <UserRound />
           Profili incele
         </a>

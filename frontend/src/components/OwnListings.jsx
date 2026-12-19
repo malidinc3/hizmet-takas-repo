@@ -8,6 +8,8 @@ import ListingCard from "./ListingCard";
 import {
   emptyListing,
   validateListing,
+  catalogSkillError,
+  findCatalogSkill,
   persistProfile,
   updateListings,
 } from "../services/listingService";
@@ -28,12 +30,12 @@ const sections = [
     hint: "Destek almak istediğin konuyu ve tercihlerini belirt.",
   },
 ];
-import { apiBase } from "../services/api";
+import { apiBase, modeLink } from "../services/api";
 
-function listingErrors(draft, wanted) {
+function listingErrors(draft, wanted, skills) {
   if (!apiBase) return validateListing(draft, wanted);
   return {
-    ...(!draft.skill_id && { title: "Bir beceri seç." }),
+    ...(!findCatalogSkill(draft.title, skills) && { title: catalogSkillError }),
     ...(!draft.description.trim() && { description: "Kısa bir açıklama yaz." }),
   };
 }
@@ -88,7 +90,7 @@ export default function OwnListings({ wanted }) {
     event.preventDefault();
     const { index, remove, draft } = editor;
     if (remove) return commit(index, null, "Kayıt silindi.");
-    const invalid = listingErrors(draft, wanted);
+    const invalid = listingErrors(draft, wanted, profile.skills);
     setErrors(invalid);
     if (Object.keys(invalid).length) return;
     commit(
@@ -127,7 +129,16 @@ export default function OwnListings({ wanted }) {
         </p>
       )}
       <div className="row between own-tools">
-        {!apiBase && <small>Pasif kayıtları yalnızca sen görebilirsin.</small>}
+        {apiBase ? (
+          <a
+            className="link"
+            href={modeLink(`/profil/ben${wanted ? "?tab=1" : ""}`)}
+          >
+            Aktif/pasif işlemini örnek kayıtlarda dene
+          </a>
+        ) : (
+          <small>Pasif kayıtları yalnızca sen görebilirsin.</small>
+        )}
         <button className="btn" onClick={() => open(-1)}>
           <Plus />
           {add}
@@ -150,7 +161,20 @@ export default function OwnListings({ wanted }) {
                   active={item.active !== false}
                   onToggle={
                     apiBase
-                      ? undefined
+                      ? () =>
+                          setDialog({
+                            title: "İlanı pasife al",
+                            body: (
+                              <a
+                                className="btn"
+                                href={modeLink(
+                                  `/profil/ben${wanted ? "?tab=1" : ""}`,
+                                )}
+                              >
+                                Örnek ilan yönetimini aç
+                              </a>
+                            ),
+                          })
                       : () =>
                           commit(
                             i,
@@ -208,7 +232,7 @@ export default function OwnListings({ wanted }) {
                 set={(draft) => {
                   setEditor({ ...editor, draft });
                   if (Object.keys(errors).length)
-                    setErrors(listingErrors(draft, wanted));
+                    setErrors(listingErrors(draft, wanted, profile.skills));
                 }}
               />
             )}

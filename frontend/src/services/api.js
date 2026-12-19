@@ -1,32 +1,59 @@
-export const apiBase = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
-export const localActors = import.meta.env.VITE_LOCAL_DEMO_ACTORS === "true";
-export const emailCodeAuth = import.meta.env.VITE_EMAIL_CODE_AUTH === "true";
+const configuredApi = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
+export const exampleMode =
+  Boolean(configuredApi) &&
+  new URLSearchParams(location.search).get("ornek") === "1";
+export const apiBase = exampleMode ? "" : configuredApi;
+export const localActors =
+  Boolean(apiBase) && import.meta.env.VITE_LOCAL_DEMO_ACTORS === "true";
+export const emailCodeAuth =
+  Boolean(apiBase) && import.meta.env.VITE_EMAIL_CODE_AUTH === "true";
 export const sessionKey = "emailCodeSession";
+export const readSession = () => sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey);
+export function clearSession() {
+  sessionStorage.removeItem(sessionKey);
+  localStorage.removeItem(sessionKey);
+}
+
+export function modeLink(path, useExamples = true) {
+  const url = new URL(location.href);
+  if (useExamples) url.searchParams.set("ornek", "1");
+  else url.searchParams.delete("ornek");
+  url.hash = path;
+  return url.pathname + url.search + url.hash;
+}
 
 export async function apiRequest(path, method = "GET", payload, actor) {
   if (!apiBase) throw new Error("API bağlantısı ayarlanmadı.");
   const headers = {};
   if (payload !== undefined) headers["Content-Type"] = "application/json";
-  const token = emailCodeAuth && sessionStorage.getItem(sessionKey);
+  const token = emailCodeAuth && readSession();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (!emailCodeAuth && localActors && actor) headers["X-Local-Demo-User"] = String(actor);
+  if (!emailCodeAuth && localActors && actor)
+    headers["X-Local-Demo-User"] = String(actor);
   const response = await fetch(apiBase + path, {
     method,
     headers,
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(path === "/auth/email-code/request" ? 25000 : 10000),
+    signal: AbortSignal.timeout(
+      ["/auth/email-code/request", "/auth/password/register", "/auth/password/reset/request"].includes(path) ? 25000 : 10000,
+    ),
   });
   if (!response.ok) {
     const error = new Error(
       {
-        400: path === "/auth/email-code/request" ? "E-posta adresini kontrol et." : "Doğrulama geçersiz veya süresi dolmuş.",
-        401: "Devam etmek için giriş yap.",
+        400:
+          path === "/auth/email-code/request"
+            ? "E-posta adresini kontrol et."
+            : "Doğrulama geçersiz veya süresi dolmuş.",
+        401: path === "/auth/password/login" ? "E-posta veya şifre hatalı." : "Devam etmek için giriş yap.",
         403: "Bu işlem için yetkin yok.",
         404: "Kayıt bulunamadı.",
         409: "İşlem kayıtla veya mevcut durumla çakışıyor.",
         422: "Alanları kontrol et.",
         429: "Çok sık kod istendi. Biraz bekleyip tekrar dene.",
-        503: path.startsWith("/auth/email-code/") ? "E-posta hizmeti şu anda kullanılamıyor." : "Servis şu anda kullanılamıyor.",
+        503: path.startsWith("/auth/email-code/")
+          ? "E-posta hizmeti şu anda kullanılamıyor."
+          : "Servis şu anda kullanılamıyor.",
       }[response.status] || "İstek başarısız.",
     );
     error.status = response.status;

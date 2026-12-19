@@ -1,4 +1,10 @@
-import { levels, modes } from "../data";
+import { levels, modes, normalize } from "../data";
+
+export function findCatalogSkill(title, skills) {
+  return skills?.find((skill) => normalize(skill.name) === normalize(title));
+}
+
+export const catalogSkillError = "Bu hizmet adı katalogda yok. Önerilen becerilerden birini yaz.";
 
 export function emptyListing() {
   return {

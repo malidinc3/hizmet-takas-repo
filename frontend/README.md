@@ -15,6 +15,7 @@ Windows'ta ilk kurulumdan sonra `baslat.cmd` dosyasına çift tıklayın. Site a
 
 ## API adresi verilmeden çalışan demo
 
+- **Örnek uygulamayı aç** bağlantısı katalog, filtreler, portföy, ilanı pasife alma, örnek eşleşmeler ve takasları sentetik verilerle açar. **Gerçek hesaba dön** bağlantısı şifreli girişe döner.
 - Ana sayfa, üyelik ve giriş, e-posta doğrulama, şifre kurtarma, dört adımlı profil oluşturma, Keşfet, hizmet detayları ve profil görünümü hazır. Profilde çizgili sekmeler, örnek ilanlar, portföy ve yayımlanmış yorumlar bulunur. Kendi demo profilinin dışarıdan erişilen bir adresi yoktur.
 - Örnek e-posta ve şifreyle deneyin. Gerçek hesap açılmaz, şifre kaydedilmez. Üyelikte en az sekiz karakter, bir büyük harf ve bir rakam geçici kurallardır. E-posta bağlantıları ekrandaki demo düğmesiyle canlandırılır.
 - Profil verisi ve engellemeler sekme oturumunda saklanır. Çıkışta silinir. Beni hatırla yalnızca demo giriş işaretini saklar. Teklifler sayfa yenilenene kadar bellektedir. Arama, görseller ve yorumlar örnek veridir. Profil düzenlemesi örnek dizine ilan yayımlamaz. Mesaj ve şikâyet formları sunucuya gönderilmez. Engelleme, yetkilendirme ve yorumların yayımlanması gerçek servislerde ayrıca doğrulanmalıdır.
@@ -37,9 +38,9 @@ Bu ekran yalnızca yerel demo verisine yazar. İlan durumu, seviye, öncelik, hi
 
 ### E-posta koduyla gerçek kayıt
 
-Yerel PostgreSQL veritabanına 001–005 migration’larını uygula. Backend’de `AUTH_EMAIL_CODE_MODE=smtp` ve rastgele en az 32 karakterlik `AUTH_EMAIL_CODE_KEY` ayarla. `VERIFICATION_SMTP_HOST`, `VERIFICATION_SMTP_PORT`, `VERIFICATION_SMTP_USER`, `VERIFICATION_SMTP_FROM` ve `VERIFICATION_SMTP_PASSWORD` alanları backend’de kalır. Frontend’e yalnızca `VITE_API_URL` ve `VITE_EMAIL_CODE_AUTH=true` ver.
+Yerel PostgreSQL veritabanına 001–006 migration’larını uygula. Backend’de `AUTH_EMAIL_CODE_MODE=smtp` ve rastgele en az 32 karakterlik `AUTH_EMAIL_CODE_KEY` ayarla. `VERIFICATION_SMTP_HOST`, `VERIFICATION_SMTP_PORT`, `VERIFICATION_SMTP_USER`, `VERIFICATION_SMTP_FROM` ve `VERIFICATION_SMTP_PASSWORD` alanları backend’de kalır. Frontend’e `VITE_API_URL` ve `VITE_EMAIL_CODE_AUTH=true` ver.
 
-**Üye ol** sayfasında adını ve e-postanı gir. Gmail SMTP kullanılıyorsa doğrulama kodu gönderici Gmail hesabından gelir. Altı haneli kodu onaylayınca PostgreSQL profili ve 12 saatlik oturum oluşturulur. Sonraki girişlerde aynı e-postayla yeni kod istenir. Kodlar 10 dakika geçerlidir ve beş yanlış denemede kapanır. Aynı adrese yeniden kod göndermek için 60 saniye bekle.
+**Üye ol** sayfasında adını, e-postanı ve şifreni gir. Gmail SMTP kullanılıyorsa doğrulama kodu gönderici Gmail hesabından gelir. Altı haneli kodu onaylayınca PostgreSQL profili ve 12 saatlik oturum oluşturulur. Sonraki girişlerde e-posta ve şifre kullanılır. **Şifremi unuttum** ekranı, önceki sürümde yalnızca e-posta koduyla hesap açmış kullanıcıların şifre belirlemesini de sağlar. Kodlar 10 dakika geçerlidir ve beş yanlış denemede kapanır. Aynı adrese yeniden kod göndermek için 60 saniye bekle.
 
 Gmail kullanıyorsan `smtp.gmail.com` ve `465` ayarlarını kullan. Gönderici adresini `VERIFICATION_SMTP_USER` ve `VERIFICATION_SMTP_FROM` alanlarına, Google uygulama şifresini yalnızca backend’in Git dışında kalan `.env` dosyasına gir. Ali’nin Windows demo başlatıcısı ve kayıtlı gönderici ayarları onun bilgisayarında bulunur. [Google uygulama şifresi](https://support.google.com/accounts/answer/185833?hl=tr)
 
@@ -50,10 +51,10 @@ Gmail kullanıyorsan `smtp.gmail.com` ve `465` ayarlarını kullan. Gönderici a
 3. Yerel PostgreSQL üzerinde yazma işlemleri için backend’de `PROFILE_DEMO_MODE=local` ve `PROFILE_DEMO_ACTORS=local`, frontend’de `VITE_LOCAL_DEMO_ACTORS=true` ayarla. Uvicorn’u loopback adresinde `--no-proxy-headers` ile çalıştır. Giriş sayfasından **Yerel demo ile giriş yap** düğmesini kullan. İki kullanıcıyla denemek için ayrı tarayıcı oturumlarında iki demo profili oluşturup doğrulama bağlantılarını aynı oturumlarda aç.
 4. E-posta bağlantıları için backend’de `VERIFICATION_FRONTEND_URL=http://127.0.0.1:5173/verify-email` ve SMTP ayarlarını gir. E-posta bağlantısı Nesibe’nin doğrulama ekranını açar. **E-postamı doğrula** düğmesi bağlantıyı backend’e gönderir.
 
-- **Keşfet ve hizmet detayı** beceri kataloğunu ve etkin hizmet ilanlarını API’den okur. Kişiler sekmesi, hizmet sunan profilleri onların adlarıyla birlikte arar. Ana sayfadaki beceri ve profil bağlantıları aynı kayıtları açar.
-- **Profilim** ad ve tanıtımı kaydeder. Profil ve başlangıç adımlarından `offered` ve `wanted` ilanları eklenebilir, düzenlenebilir ve silinebilir. İlan formu katalogdan `skill_id` seçtirir.
+- **Keşfet ve hizmet detayı** etkin hizmet ilanlarını API’den okur. Kişiler sekmesi hizmet sunan profilleri adlarıyla birlikte arar. Ana sayfanın sekiz kategori kartı korunur. Kategori, gelişmiş filtre ve konum veya puan sıralaması örnek sonuçları kullanır.
+- **Profilim** ad ve tanıtımı API’ye kaydeder. Profil fotoğrafı, konum, portföy, kategori, ilan biçimi, deneyim seviyesi ve öncelik API bağlı modda hesap bazında bu tarayıcıda saklanır. İlan formundaki metin alanına katalogdaki bir ad yazılır. Uygulama eşleşen `skill_id` değerini API’ye gönderir ve katalog dışında kalan adı formda belirtir.
 - **Eşleşmeler ve Takaslarım** karşılıklı beceri önerilerini, teklifleri, durum geçişlerini ve iki taraflı değerlendirmeleri kullanır. Uygun işlemler, kullanıcının gönderen veya alıcı olması ve takas durumuna göre görünür.
-- E-posta kodu modu ayrı bir oturum akışı sağlar. Mesajlaşma, portföy ve şikâyet için API entegrasyonu bekleniyor. Konum, deneyim seviyesi, hizmet biçimi, kategori, ilanı pasife alma ve öncelik kontrolleri mevcut API’deki profil, beceri ve ilan sözleşmesi genişletilince bağlanabilir. API’siz demo bu ekranları denemeye devam eder.
+- E-posta kodu gerçek oturum açar. Mesaj ve şikâyet formları örnek olarak kullanılabilir. Gelişmiş Keşfet filtreleri, sıralamalar ve aktif/pasif ilan işlemleri örnek verilerle denenebilir. Tarayıcıda kaydedilen ilan ve profil ayrıntıları diğer kullanıcılara görünmez ve sunucu eşleşme kuralına katılmaz.
 
 Planned screens: demo user, profile, offered/wanted services, search, reciprocal matches, exchange proposals and status, reviews.
 Use the [API contract](../docs/api-design.md) for screens backed by mock data. The Profile, Services and Search APIs can be tried in [local Swagger](http://127.0.0.1:8000/docs) when their backend code is present on the running branch. Agree API base URL, CORS origins and authentication with the backend team.
@@ -67,6 +68,8 @@ MIS 411 Hizmet Takası projesinde Nesibe’yim. Ali’nin gönderdiği son sür�
 
 SMTP ayarlı bir ekip backend’i veya hazır yerel ayar varsa onu kullan. VITE_API_URL ve VITE_EMAIL_CODE_AUTH=true ayarlarıyla Üye ol ekranını aç ve /health ile /auth/email-code/status uç noktalarını doğrula. SMTP ya da PostgreSQL hazır değilse kurulumu bekletmeden tarayıcı demosunu aç. Son e-posta kodu ekranını da görmek için yerel FastAPI’yi aşağıdaki önizleme modunda ayrı bir portta başlat. Bana açtığın adresi, commit kimliğini ve gerçek e-posta gönderiminin kullanılabilir olup olmadığını söyle. Güncel sürümü açmakla yetin ve değişikliklerimi koru.
 ```
+
+Yeni frontend çalışmasına başlarken taban olarak `origin/feature/frontend-api-integration` dalının güncel commit’ini kullan. Mevcut yerel çalışmalarını koru ve yeni değişiklikleri bu tabandan açtığın kendi çalışma dalına ekle.
 
 E-posta kodu ekranını canlı gönderici olmadan incelemek için backend dizininde mevcut sanal ortamdan aşağıdaki komutu çalıştır. İki port boşsa 8000 ve 5173 kullanılabilir.
 

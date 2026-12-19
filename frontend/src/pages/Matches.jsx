@@ -16,22 +16,27 @@ function Preferences({ close, save }) {
   const { profile } = useApp();
   const [draft, set] = useState(profile);
   const [error, fail] = useState("");
+  const [saving, setSaving] = useState(false);
   return (
     <Modal title="Eşleşme tercihleri" close={close}>
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          setSaving(true);
           try {
-            save(draft);
+            await save(draft);
           } catch (err) {
             fail(err.message);
+          } finally {
+            setSaving(false);
           }
         }}
       >
         <small>
-          Konum ve hizmet biçimi değişiklikleri profilindeki kayıtlara da
-          uygulanır. Yüz yüze öneriler için aynı ilde olman gerekir.
+          {apiBase
+            ? "Bu tercihler tarayıcıda saklanır. Sunucu eşleşmeleri karşılıklı becerilere göre hesaplar."
+            : "Konum ve hizmet biçimi değişiklikleri profilindeki kayıtlara da uygulanır. Yüz yüze öneriler için aynı ilde olman gerekir."}
         </small>
         <Place p={draft} set={set} />
         {["offered", "wanted"].map((kind, i) => (
@@ -50,7 +55,7 @@ function Preferences({ close, save }) {
                     label={item.title}
                     items={modes}
                     required
-                    value={item.mode}
+                    value={item.mode || ""}
                     onChange={(mode) =>
                       set({
                         ...draft,
@@ -70,7 +75,9 @@ function Preferences({ close, save }) {
           </p>
         )}
         <div className="row">
-          <button className="btn">Kaydet ve yenile</button>
+          <button className="btn" disabled={saving}>
+            Kaydet ve yenile
+          </button>
           <button type="button" onClick={close}>
             Vazgeç
           </button>
@@ -134,6 +141,7 @@ function EmptyMatches({ profile, preview, showPreview }) {
 
 import { apiBase } from "../services/api";
 import { fetchMatches } from "../services/community";
+import { saveProfileDetails } from "../services/localProfileDetails";
 
 export default function Matches() {
   const { profile, setProfile, blocked } = useApp();
@@ -150,7 +158,14 @@ export default function Matches() {
     let current = true;
     loading(true);
     fail("");
-    (apiBase ? fetchMatches(profile) : loadMatches(profile, blocked, preview))
+    (apiBase && !preview
+      ? fetchMatches(profile)
+      : loadMatches(
+          apiBase ? { ...profile, hiddenMatches: [] } : profile,
+          apiBase ? [] : blocked,
+          preview,
+        )
+    )
       .then((data) => {
         if (!current) return;
         setRows(data);
@@ -200,7 +215,9 @@ export default function Matches() {
     }
   }
   const visible = rows.filter(
-    (m) => !hidden.includes(m.person.id) && !blocked.includes(m.person.id),
+    (m) =>
+      !hidden.includes(m.person.id) &&
+      ((apiBase && preview) || !blocked.includes(m.person.id)),
   );
   return (
     <section className="matches stack">
@@ -212,7 +229,7 @@ export default function Matches() {
           <p>Senin sunduğunu arayan, aradığını sunan kişiler.</p>
         </div>
         <div className="row">
-          {!apiBase && !preview && (
+          {!preview && (
             <button className="btn white" onClick={() => edit(true)}>
               <SlidersHorizontal />
               Tercihleri düzenle
@@ -280,7 +297,7 @@ export default function Matches() {
         visible.map((match) => (
           <MatchCard
             key={
-              apiBase
+              apiBase && !preview
                 ? `${match.person.listingId}-${match.offer.id}`
                 : match.person.id
             }
@@ -289,12 +306,17 @@ export default function Matches() {
             hide={(id) => changeHidden([...hidden, id])}
           />
         ))
-      ) : apiBase ? (
+      ) : apiBase && !preview ? (
         <div className="paper pad stack">
           <h2>Henüz karşılıklı eşleşme yok</h2>
           <a className="link" href="#/profil/ben">
             Hizmet ve ihtiyaç ilanlarını düzenle
           </a>
+          {!preview && (
+            <button className="link" onClick={toggleExample}>
+              Örnek eşleşmeleri gör
+            </button>
+          )}
         </div>
       ) : (
         <EmptyMatches
@@ -306,9 +328,26 @@ export default function Matches() {
       {editing && (
         <Preferences
           close={() => edit(false)}
-          save={(draft) => {
-            persistProfile(draft);
-            setProfile(draft);
+          save={async (draft) => {
+            if (apiBase) {
+              const { city, district } = draft;
+              const listingDetails = { ...profile.listingDetails };
+              for (const item of [...draft.offered, ...draft.wanted]) {
+                listingDetails[item.id] = {
+                  ...listingDetails[item.id],
+                  mode: item.mode,
+                };
+              }
+              await saveProfileDetails(profile, {
+                city,
+                district,
+                listingDetails,
+              });
+              setProfile({ ...draft, listingDetails });
+            } else {
+              persistProfile(draft);
+              setProfile(draft);
+            }
             edit(false);
             setPreview(false);
             refresh();

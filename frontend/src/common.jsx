@@ -8,6 +8,7 @@ import {
   CloudOff,
 } from "lucide-react";
 import { cities, locationText } from "./data";
+import { apiBase, modeLink } from "./services/api";
 export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 export function Avatar({ p, size = 72 }) {
@@ -128,6 +129,11 @@ export function Failure({ message, retry }) {
 }
 export function PersonCard({ p, service = false, compact = false }) {
   const { action } = useApp();
+  const path = service
+    ? `/hizmet/${p.id}${p.listingId ? `?service=${p.listingId}` : ""}`
+    : `/profil/${p.id}`;
+  const example = apiBase && !p.remote;
+  const href = example ? modeLink(path) : `#${path}`;
   return (
     <article className="paper person stack">
       <Avatar p={p} />
@@ -157,20 +163,11 @@ export function PersonCard({ p, service = false, compact = false }) {
         </small>
       )}
       <div className="row">
-        <a
-          className="btn outline"
-          href={
-            service
-              ? "#/hizmet/" +
-                p.id +
-                (p.listingId ? `?service=${p.listingId}` : "")
-              : "#/profil/" + p.id
-          }
-        >
+        <a className="btn outline" href={href}>
           {service ? "Hizmeti incele" : "Profili incele"}
         </a>
         {!compact && !service && (
-          <button className="link" onClick={() => action("Mesaj gönder", p)}>
+          <button className="link" onClick={() => example ? location.assign(href) : action("Mesaj gönder", p)}>
             Mesaj gönder
           </button>
         )}

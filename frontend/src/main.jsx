@@ -22,9 +22,24 @@ import { Auth, Onboarding } from "./Account";
 import Discover from "./Discover";
 import { Detail } from "./Detail";
 import Profile from "./pages/Profile";
-import { apiBase, apiRequest, emailCodeAuth, localActors, sessionKey } from "./services/api";
+import {
+  apiBase,
+  apiRequest,
+  emailCodeAuth,
+  exampleMode,
+  localActors,
+  modeLink,
+  sessionKey,
+  readSession,
+  clearSession,
+} from "./services/api";
 import { changeListing, fetchPerson } from "./services/community";
+import {
+  restoreProfileDetails,
+  saveProfileDetails,
+} from "./services/localProfileDetails";
 import { SwapForm, Exchanges } from "./pages/Exchanges";
+const blockedStorageKey = apiBase ? "apiBlocked" : "demoBlocked";
 function currentRoute() {
   if (location.hash.split("?")[0] === "#/yonetim") {
     const tab = new URLSearchParams(location.hash.split("?")[1]).get("tab");
@@ -76,6 +91,14 @@ function Header({ member, logout, path, notify }) {
       <nav className={open ? "show" : ""}>
         {link("", "Ana sayfa")}
         {link("kesfet", "Keşfet")}
+        {exampleMode && (
+          <a
+            className="link"
+            href={modeLink(path === "uye" ? "/uye" : "/giris", false)}
+          >
+            Gerçek hesaba dön
+          </a>
+        )}
         {member ? (
           <>
             {link("eslesmeler", "Eşleşmeler")}
@@ -139,15 +162,16 @@ function App() {
     [dialog, setDialog] = useState(null),
     [offers, setOffers] = useState([]),
     [blocked, setBlocked] = useState(() =>
-      JSON.parse(sessionStorage.getItem("demoBlocked") || "[]"),
+      JSON.parse(sessionStorage.getItem(blockedStorageKey) || "[]"),
     );
   useEffect(() => {
     if (apiBase) {
       if (emailCodeAuth) {
-        if (sessionStorage.getItem(sessionKey)) login().catch((error) => {
-          if (error.status === 401) sessionStorage.removeItem(sessionKey);
-          else notify(error.message);
-        });
+        if (readSession())
+          login().catch((error) => {
+            if (error.status === 401) clearSession();
+            else notify(error.message);
+          });
         return;
       }
       const actor = localActors && sessionStorage.getItem("localDemoActor");
@@ -199,16 +223,19 @@ function App() {
   async function login(remember = false, actor, token) {
     if (apiBase) {
       if (emailCodeAuth) {
-        if (token) sessionStorage.setItem(sessionKey, token);
+        if (token) {
+          clearSession();
+          (remember ? localStorage : sessionStorage).setItem(sessionKey, token);
+        }
         const current = await fetchPerson("me");
-        setProfile(current);
+        setProfile(await restoreProfileDetails(current));
         setMember(true);
         return;
       }
       if (!localActors) throw new Error("Oturum servisi henüz bağlı değil.");
       const current = await fetchPerson("me", actor);
       sessionStorage.setItem("localDemoActor", current.id);
-      setProfile(current);
+      setProfile(await restoreProfileDetails(current));
       setMember(true);
       return;
     }
@@ -217,18 +244,23 @@ function App() {
   }
   async function logout() {
     if (emailCodeAuth) {
-      try { await apiRequest("/auth/email-code/logout", "POST"); }
-      catch (error) { if (error.status !== 401) return notify(error.message); }
-      sessionStorage.removeItem(sessionKey);
+      try {
+        await apiRequest("/auth/email-code/logout", "POST");
+      } catch (error) {
+        if (error.status !== 401) return notify(error.message);
+      }
+      clearSession();
     }
-    sessionStorage.removeItem("localDemoActor");
-    delete localStorage.demo;
-    delete sessionStorage.demo;
+    if (apiBase) sessionStorage.removeItem("localDemoActor");
+    else {
+      delete localStorage.demo;
+      delete sessionStorage.demo;
+    }
     setMember(false);
     setProfile(emptyProfile);
     setOffers([]);
     setBlocked([]);
-    sessionStorage.removeItem("demoBlocked");
+    sessionStorage.removeItem(blockedStorageKey);
     hide(false);
     go("/");
   }
@@ -240,18 +272,34 @@ function App() {
       profile.id,
     );
     setProfile((old) => ({ ...old, ...updated, bio: updated.bio ?? "" }));
+    const { image, city, district } = profile;
+    await saveProfileDetails(profile, { image, city, district });
   }
   async function saveListing(kind, index, draft) {
     const saved = await changeListing(profile, kind, index, draft);
     const previousId = profile[kind][index]?.id;
+    const listingDetails = { ...profile.listingDetails };
+    let entry = saved;
+    if (draft) {
+      const { category, mode, level, priority } = draft;
+      const details = { category, mode, level, priority };
+      listingDetails[saved.id] = details;
+      entry = { ...saved, ...details };
+    } else delete listingDetails[previousId];
     setProfile((old) => ({
       ...old,
+      listingDetails,
       [kind]: !draft
         ? old[kind].filter((row) => row.id !== previousId)
         : previousId
-          ? old[kind].map((row) => (row.id === previousId ? saved : row))
-          : [...old[kind], saved],
+          ? old[kind].map((row) => (row.id === previousId ? entry : row))
+          : [...old[kind], entry],
     }));
+    try {
+      await saveProfileDetails(profile, { listingDetails });
+    } catch {
+      notify("İlan işlemi tamamlandı. Ek alanlar tarayıcıya kaydedilemedi.");
+    }
   }
   function action(title, p, want) {
     if (!member)
@@ -293,11 +341,6 @@ function App() {
           />
         ),
       });
-    if (apiBase && !block)
-      return notify(
-        "Bu özellik için sunucu bağlantısı henüz hazır değil.",
-        title,
-      );
     setDialog({
       title,
       body: (
@@ -320,7 +363,7 @@ function App() {
               const next = [...blocked, p.id];
               setBlocked(next);
               try {
-                sessionStorage.setItem("demoBlocked", JSON.stringify(next));
+                sessionStorage.setItem(blockedStorageKey, JSON.stringify(next));
               } catch {
                 return notify(
                   "Engelleme yalnızca sayfa yenilenene kadar geçerli.",
@@ -338,6 +381,9 @@ function App() {
             );
           }}
         >
+          {apiBase && !block && (
+            <small>Örnek form. Girdiklerin gönderilmez.</small>
+          )}
           <p>
             {p.name} ·{" "}
             {swap
@@ -554,7 +600,14 @@ function App() {
               </button>
             ))}
           </div>
-          <small>© 2026 Hizmet Takası · Örnek verilerle çalışan demo </small>
+          <small>
+            © 2026 Hizmet Takası{!apiBase && " · Örnek verilerle çalışan demo"}
+          </small>
+          {apiBase && (
+            <a className="link" href={modeLink("/")}>
+              Örnek uygulamayı aç
+            </a>
+          )}
         </div>
       </footer>
       {dialog && (

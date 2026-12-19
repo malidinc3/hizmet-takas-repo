@@ -14,8 +14,6 @@ import {
 } from "lucide-react";
 import { photo, categories, covers, people } from "./data";
 import { Avatar, PersonCard, useApp } from "./common";
-import { apiBase } from "./services/api";
-import { fetchSkills, useApiData, searchCommunity } from "./services/community";
 const steps = [
   [
     "Profilini oluştur.",
@@ -41,9 +39,7 @@ function HeroVideo() {
         ref={video}
         src="/hero.mp4"
         aria-hidden="true"
-        autoPlay={
-          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        }
+        autoPlay={!window.matchMedia("(prefers-reduced-motion: reduce)").matches}
         muted
         loop
         playsInline
@@ -69,11 +65,6 @@ function HeroVideo() {
 
 export default function Home() {
   const { member, profile, hidden, hide, blocked } = useApp();
-  const community = useApiData(() => searchCommunity("", true, 3), []);
-  const catalog = useApiData(fetchSkills, []);
-  const topics = apiBase
-    ? (catalog.data ?? []).slice(0, covers.length).map((skill) => skill.name)
-    : categories;
   const incomplete = !(
     profile.offered.some((item) => item.active !== false) &&
     profile.wanted.some((item) => item.active !== false) &&
@@ -124,21 +115,12 @@ export default function Home() {
         <div className="row between">
           <h2>Yetenekleri keşfet.</h2>
           <a className="link" href="#/kesfet">
-            {apiBase ? "Tüm hizmetleri keşfet" : "Tüm kategorileri keşfet"}{" "}
-            <ArrowRight />
+            Tüm kategorileri keşfet <ArrowRight />
           </a>
         </div>
         <div className="categories">
-          {topics.map((c, i) => (
-            <a
-              key={c}
-              className="paper category"
-              href={
-                apiBase
-                  ? `#/kesfet?q=${encodeURIComponent(c)}`
-                  : "#/kesfet?cat=" + i
-              }
-            >
+          {categories.map((c, i) => (
+            <a key={c} className="paper category" href={"#/kesfet?cat=" + i}>
               <img src={photo(covers[i])} alt="" />
               <div className="row between">
                 {c}
@@ -202,7 +184,7 @@ export default function Home() {
           </a>
         </div>
         <div className="grid">
-          {(apiBase ? (community.data ?? []) : people)
+          {people
             .filter((p) => !blocked.includes(p.id))
             .slice(0, 3)
             .map((p) => (

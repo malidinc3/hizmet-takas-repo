@@ -1,6 +1,7 @@
 import os
 from uuid import uuid4
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -33,7 +34,7 @@ def test_smtp_mode_cannot_fall_back_to_local_demo(monkeypatch):
 def test_registration_login_logout_and_attempt_limit():
     url = os.getenv("POSTGRES_EMAIL_CODE_TEST_URL")
     if not url:
-        pytest.skip("Requires a disposable PostgreSQL database with migrations 001–005")
+        pytest.skip("Requires a disposable PostgreSQL database with migrations 001–006")
     app = create_app(url, verification_settings={"AUTH_EMAIL_CODE_MODE": "smtp"})
     mailer = TestMailer()
     app.state.email_code_auth = EmailCodeAuth(url, mailer, b"test-key" * 4)
@@ -57,8 +58,6 @@ def test_registration_login_logout_and_attempt_limit():
         assert client.post(f"{CODE}/logout", headers=bearer).status_code == 204
         assert client.get("/users/me", headers=bearer).status_code == 401
 
-        import psycopg
-
         with psycopg.connect(url) as connection:
             connection.execute("UPDATE public.email_login_codes SET issued_at = now() - interval '61 seconds' WHERE email = %s", (email,))
         login_request = client.post(f"{CODE}/request", json={"email": email})
@@ -75,3 +74,39 @@ def test_registration_login_logout_and_attempt_limit():
         for _ in range(5):
             assert client.post(f"{CODE}/confirm", json={**limited, "code": bad}).status_code == 400
         assert client.post(f"{CODE}/confirm", json={**limited, "code": actual}).status_code == 400
+
+
+def test_password_registration_login_and_reset():
+    url = os.getenv("POSTGRES_EMAIL_CODE_TEST_URL")
+    if not url:
+        pytest.skip("Requires a disposable PostgreSQL database with migrations 001–006")
+    app = create_app(url, verification_settings={"AUTH_EMAIL_CODE_MODE": "smtp"})
+    mailer = TestMailer()
+    app.state.email_code_auth = EmailCodeAuth(url, mailer, b"test-key" * 4)
+    email = f"{uuid4().hex}@example.test"
+    credentials = {"email": email, "password": "Testing123"}
+    with TestClient(app) as client:
+        assert client.post("/auth/password/login", json=credentials).status_code == 401
+        registration = client.post("/auth/password/register", json={**credentials, "name": "Test User"})
+        assert registration.status_code == 202
+        assert client.post("/auth/password/login", json=credentials).status_code == 401
+        confirmation = client.post(f"{CODE}/confirm", json={**registration.json(), "code": mailer.messages[email]})
+        assert confirmation.status_code == 200
+        login = client.post("/auth/password/login", json=credentials)
+        assert login.status_code == 200
+        bearer = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        assert client.get("/users/me", headers=bearer).json()["email"] == email
+
+        with psycopg.connect(url) as connection:
+            saved = connection.execute("SELECT password_hash FROM public.user_credentials JOIN public.users ON users.id = user_credentials.user_id WHERE email = %s", (email,)).fetchone()[0]
+            assert saved.startswith("scrypt-v1$") and credentials["password"] not in saved
+            connection.execute("UPDATE public.email_login_codes SET issued_at = now() - interval '61 seconds' WHERE email = %s", (email,))
+        reset = client.post("/auth/password/reset/request", json={"email": email})
+        assert reset.status_code == 202
+        reset_data = {**reset.json(), "code": mailer.messages[email], "password": "NewTesting456"}
+        assert client.post(f"{CODE}/confirm", json={**reset.json(), "code": mailer.messages[email]}).status_code == 400
+        assert client.post("/auth/password/reset/confirm", json=reset_data).status_code == 204
+        assert client.post("/auth/password/reset/confirm", json=reset_data).status_code == 400
+        assert client.get("/users/me", headers=bearer).status_code == 401
+        assert client.post("/auth/password/login", json=credentials).status_code == 401
+        assert client.post("/auth/password/login", json={**credentials, "password": "NewTesting456"}).status_code == 200

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { go, photo, locationText } from "./data";
 import ListingFields from "./components/ListingFields";
-import { emptyListing } from "./services/listingService";
+import { catalogSkillError, emptyListing, findCatalogSkill } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
 function Password({ label, value, set }) {
   const [visible, toggle] = useState(false);
@@ -38,96 +38,14 @@ function Password({ label, value, set }) {
     </label>
   );
 }
-import { apiBase, apiRequest, emailCodeAuth, localActors } from "./services/api";
+import {
+  apiBase,
+  apiRequest,
+  emailCodeAuth,
+  localActors,
+} from "./services/api";
 
 export function Auth({ path, afterLogin = "/" }) {
-  return emailCodeAuth
-    ? <EmailCodeAccount path={path} afterLogin={afterLogin} />
-    : <DemoAccount path={path} afterLogin={afterLogin} />;
-}
-
-function EmailCodeAccount({ path, afterLogin }) {
-  const { login } = useApp();
-  const signup = path === "uye";
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function run(operation) {
-    setBusy(true);
-    setError("");
-    try { await operation(); }
-    catch (failure) { setError(failure.message); }
-    finally { setBusy(false); }
-  }
-
-  function requestCode(event) {
-    event.preventDefault();
-    return run(async () => {
-      const payload = { email: email.trim(), ...(signup && { name: name.trim() }) };
-      const result = await apiRequest("/auth/email-code/request", "POST", payload);
-      setChallenge(result.challenge_id);
-      setCode("");
-    });
-  }
-
-  function confirmCode(event) {
-    event.preventDefault();
-    return run(async () => {
-      const session = await apiRequest("/auth/email-code/confirm", "POST", {
-        challenge_id: challenge,
-        code,
-      });
-      await login(false, undefined, session.access_token);
-      go(signup ? "/basla" : afterLogin);
-    });
-  }
-
-  if (!signup && path !== "giris") return (
-    <section className="narrow paper pad stack">
-      <h1>E-posta koduyla giriş</h1>
-      <a className="btn" href="/#/giris">Giriş ekranına dön</a>
-    </section>
-  );
-
-  return <section className="two account">
-    <div className="mint round pad stack">
-      <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
-      <img className="fill" src={photo(signup ? 7 : 9)} alt="Topluluk" />
-    </div>
-    <div className="paper pad stack">
-      <h1>{challenge ? "E-postanı doğrula" : signup ? "Topluluğumuza katıl!" : "Tekrar hoş geldin!"}</h1>
-      {error && <p className="error" role="alert">{error}</p>}
-      {challenge ? <form onSubmit={confirmCode} className="stack">
-        <p>{email} adresine gönderilen 6 haneli kodu gir.</p>
-        <label>Doğrulama kodu
-          <input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
-            onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
-        </label>
-        <button className="btn" disabled={busy || code.length !== 6}>{busy ? "Doğrulanıyor…" : "Kodu doğrula"}</button>
-        <button type="button" className="link" disabled={busy} onClick={requestCode}>Kodu tekrar gönder</button>
-        <button type="button" className="link" disabled={busy} onClick={() => {
-          setChallenge(null);
-          setError("");
-        }}>E-posta adresini değiştir</button>
-      </form> : <form onSubmit={requestCode} className="stack">
-        {signup && <label>Ad soyad
-          <input value={name} maxLength={100} autoComplete="name" required onChange={(event) => setName(event.target.value)} />
-        </label>}
-        <label>E-posta
-          <input type="email" value={email} maxLength={254} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <button className="btn" disabled={busy || (signup && !name.trim())}>{busy ? "Kod gönderiliyor…" : "E-postama kod gönder"}</button>
-        <a href={signup ? "#/giris" : "#/uye"}>{signup ? "Zaten hesabın var mı? Giriş yap" : "Hesabın yok mu? Üye ol"}</a>
-      </form>}
-    </div>
-  </section>;
-}
-
-function DemoAccount({ path, afterLogin = "/" }) {
   const { profile, setProfile, notify, login } = useApp();
   const [email, setEmail] = useState(
       (apiBase && sessionStorage.getItem("verificationEmail")) ||
@@ -140,7 +58,8 @@ function DemoAccount({ path, afterLogin = "/" }) {
     [state, setState] = useState(""),
     [remember, setRemember] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [code, setCode] = useState("");
   const token =
     location.pathname === "/verify-email" &&
     new URLSearchParams(location.hash.slice(1)).get("token");
@@ -165,7 +84,7 @@ function DemoAccount({ path, afterLogin = "/" }) {
   const actions = {
     uye: "Ücretsiz üye ol",
     giris: "Giriş yap",
-    unuttum: "Yenileme bağlantısı gönder",
+    unuttum: emailCodeAuth ? "Yenileme kodu gönder" : "Yenileme bağlantısı gönder",
     yenile: "Şifremi yenile",
   };
   async function run(operation) {
@@ -181,6 +100,26 @@ function DemoAccount({ path, afterLogin = "/" }) {
   }
   async function submit(e) {
     e.preventDefault();
+    if (emailCodeAuth) return run(async () => {
+      if (signup) {
+        const result = await apiRequest("/auth/password/register", "POST", { name: name.trim(), email, password: pw });
+        sessionStorage.setItem("verificationEmail", email);
+        sessionStorage.setItem("registrationChallenge", result.challenge_id);
+        go("/dogrula");
+      } else if (signin) {
+        const result = await apiRequest("/auth/password/login", "POST", { email, password: pw });
+        await login(remember, undefined, result.access_token);
+        go(afterLogin);
+      } else if (forgot) {
+        await requestReset();
+      } else if (reset) {
+        await apiRequest("/auth/password/reset/confirm", "POST", {
+          challenge_id: sessionStorage.getItem("resetChallenge"), code, password: pw,
+        });
+        sessionStorage.removeItem("resetChallenge");
+        setState("done");
+      }
+    });
     if (apiBase && signup)
       return run(async () => {
         const pendingEmail = sessionStorage.getItem("verificationEmail");
@@ -207,7 +146,13 @@ function DemoAccount({ path, afterLogin = "/" }) {
     if (forgot) setState("sent");
     if (reset) setState("done");
   }
+  async function requestReset() {
+    const result = await apiRequest("/auth/password/reset/request", "POST", { email });
+    sessionStorage.setItem("resetChallenge", result.challenge_id);
+    setState("sent");
+  }
   function resend() {
+    if (emailCodeAuth) return run(requestReset);
     if (apiBase)
       return run(async () => {
         await apiRequest("/auth/email-verification/request", "POST", { email });
@@ -242,14 +187,14 @@ function DemoAccount({ path, afterLogin = "/" }) {
           />
         </label>
       )}
-      {!forgot && !apiBase && (
+      {!forgot && (!apiBase || emailCodeAuth) && (
         <Password
           label={reset ? "Yeni şifre" : "Şifre"}
           value={pw}
           set={setPw}
         />
       )}
-      {!apiBase && (signup || reset) && (
+      {(!apiBase || emailCodeAuth) && (signup || reset) && (
         <>
           <small>
             {checks.map(([n, ok]) => (
@@ -297,6 +242,7 @@ function DemoAccount({ path, afterLogin = "/" }) {
           </div>
         </>
       )}
+      {emailCodeAuth && reset && <CodeField code={code} setCode={setCode} />}
       {signin && (
         <div className="row between">
           <label className="row">
@@ -316,12 +262,12 @@ function DemoAccount({ path, afterLogin = "/" }) {
         className="btn"
         disabled={
           busy ||
-          (!apiBase && (signup || reset) && (strength < 3 || pw !== again))
+          (signup || reset) && (strength < 3 || pw !== again)
         }
       >
         {actions[path]}
       </button>
-      {reset && (
+      {reset && !emailCodeAuth && (
         <button type="button" onClick={() => setState("expired")}>
           Süresi dolmuş bağlantıyı dene
         </button>
@@ -347,8 +293,9 @@ function DemoAccount({ path, afterLogin = "/" }) {
           </>
         ) : (
           <p>
-            Bu adresle kayıtlı bir hesap varsa şifre yenileme bağlantısı
-            gönderilir.
+            {emailCodeAuth
+              ? "Bu adresle kayıtlı bir hesap varsa yenileme kodu gönderilir."
+              : "Bu adresle kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderilir."}
           </p>
         )}
         <p>Spam klasörünü de kontrol et.</p>
@@ -368,7 +315,7 @@ function DemoAccount({ path, afterLogin = "/" }) {
         ) : (
           <>
             <a className="btn" href="#/yenile">
-              Demo bağlantısını aç
+              {emailCodeAuth ? "Yenileme kodunu gir" : "Demo bağlantısını aç"}
             </a>
             <a href="#/giris">Giriş ekranına dön</a>
           </>
@@ -397,7 +344,7 @@ function DemoAccount({ path, afterLogin = "/" }) {
           <button
             className="btn"
             onClick={() => {
-              login();
+              if (!emailCodeAuth) login();
               go("/basla");
             }}
           >
@@ -410,7 +357,7 @@ function DemoAccount({ path, afterLogin = "/" }) {
         )}
       </>
     );
-  if (apiBase && signin)
+  if (apiBase && !emailCodeAuth && signin)
     form = (
       <div className="stack">
         {localActors ? (
@@ -432,11 +379,11 @@ function DemoAccount({ path, afterLogin = "/" }) {
         {localActors && <a href="#/uye">Üye ol</a>}
       </div>
     );
-  if (apiBase && signup && !localActors)
+  if (apiBase && !emailCodeAuth && signup && !localActors)
     form = <p>Üyelik henüz kullanıma açık değil.</p>;
-  if (apiBase && (forgot || reset))
+  if (apiBase && !emailCodeAuth && (forgot || reset))
     form = <p>Şifre yenileme henüz kullanıma açık değil.</p>;
-  if (apiBase && verify)
+  if (apiBase && !emailCodeAuth && verify)
     form = (
       <div className="stack">
         <Mail className="large" />
@@ -497,6 +444,30 @@ function DemoAccount({ path, afterLogin = "/" }) {
         )}
       </div>
     );
+  if (emailCodeAuth && verify && state !== "done") {
+    const challenge = sessionStorage.getItem("registrationChallenge");
+    form = challenge ? <form className="stack" onSubmit={(event) => {
+      event.preventDefault();
+      run(async () => {
+        const result = await apiRequest("/auth/email-code/confirm", "POST", { challenge_id: challenge, code });
+        await login(false, undefined, result.access_token);
+        sessionStorage.removeItem("registrationChallenge");
+        sessionStorage.removeItem("verificationEmail");
+        setState("done");
+      });
+    }}>
+      <Mail className="large" />
+      <small>1 Kayıt → 2 Doğrulama → 3 Profil</small>
+      <b>{email}</b>
+      <p>E-postana gönderilen 6 haneli doğrulama kodunu gir.</p>
+      <CodeField code={code} setCode={setCode} />
+      <button className="btn" disabled={busy}>Kodu doğrula</button>
+      <a href="#/uye">Tekrar gönder veya e-posta adresini değiştir</a>
+    </form> : <a href="#/uye">Kayıt ekranına dön</a>;
+  }
+  if (emailCodeAuth && reset && state !== "done" && !sessionStorage.getItem("resetChallenge")) {
+    form = <a href="#/unuttum">Yeni kod iste</a>;
+  }
   return (
     <section className={signin || signup ? "two account" : "narrow"}>
       {(signin || signup) && (
@@ -514,6 +485,11 @@ function DemoAccount({ path, afterLogin = "/" }) {
               : "Demo · Gerçek şifre kullanma. E-posta gönderilmez."}
           </small>
         )}
+        {!apiBase && (signup || signin || reset) && (
+          <small>
+            Örnek şifre: <code>Demo1234</code>
+          </small>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -523,6 +499,12 @@ function DemoAccount({ path, afterLogin = "/" }) {
       </div>
     </section>
   );
+}
+function CodeField({ code, setCode }) {
+  return <label>Doğrulama kodu
+    <input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
+      onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
+  </label>;
 }
 const steps = [
   "Seni tanıyalım!",
@@ -537,6 +519,7 @@ function Listings({ kind, next }) {
   const initial = emptyListing();
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [titleError, setTitleError] = useState("");
   const [draft, set] = useState(() => {
       const title = new URLSearchParams(location.hash.split("?")[1] || "")
         .get("title")
@@ -651,9 +634,9 @@ function Listings({ kind, next }) {
             title: draft.title.trim(),
             description: draft.description.trim(),
           };
-          if (!(apiBase ? entry.skill_id : entry.title) || !entry.description)
-            return;
+          if (!entry.title || !entry.description) return;
           if (apiBase) {
+            if (!findCatalogSkill(entry.title, profile.skills)) return setTitleError(catalogSkillError);
             if (!(await saveRemote(index, entry))) return;
             resetEditor();
           } else
@@ -665,7 +648,7 @@ function Listings({ kind, next }) {
           if (advance) go(next.slice(1));
         }}
       >
-        <ListingFields draft={draft} set={set} wanted={wanted} />
+        <ListingFields draft={draft} set={(value) => { setTitleError(""); set(value); }} wanted={wanted} errors={{ title: titleError }} />
         <button
           className="btn outline"
           disabled={busy || !draft.description.trim()}
@@ -701,6 +684,7 @@ function Listings({ kind, next }) {
 export function Onboarding({ step }) {
   const { profile: p, setProfile: set, notify, saveProfile } = useApp();
   const [busy, setBusy] = useState(false);
+  const [readingPhoto, setReadingPhoto] = useState(false);
   if (!Number.isInteger(step) || step < 1 || step > 4)
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
@@ -715,28 +699,32 @@ export function Onboarding({ step }) {
       {step === 1 && (
         <>
           <Avatar p={p} />
-          {!apiBase && (
-            <label>
-              Profil fotoğrafı (isteğe bağlı)
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => {
-                  const f = e.target.files[0];
-                  if (!f) return;
-                  if (
-                    f.size > 3000000 ||
-                    !["image/png", "image/jpeg", "image/webp"].includes(f.type)
-                  )
-                    return notify("3 MB altında JPG, PNG veya WebP seç.");
-                  const reader = new FileReader();
-                  reader.onload = () =>
-                    set((old) => ({ ...old, image: reader.result }));
-                  reader.readAsDataURL(f);
-                }}
-              />
-            </label>
-          )}
+          <label>
+            Profil fotoğrafı (isteğe bağlı)
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={readingPhoto || busy}
+              onChange={(event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                if (
+                  file.size > 3000000 ||
+                  !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+                ) {
+                  event.target.value = "";
+                  return notify("3 MB altında JPG, PNG veya WebP seç.");
+                }
+                const reader = new FileReader();
+                setReadingPhoto(true);
+                reader.onload = () =>
+                  set((old) => ({ ...old, image: reader.result }));
+                reader.onerror = () => notify("Fotoğraf okunamadı.");
+                reader.onloadend = () => setReadingPhoto(false);
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
           <label>
             Ad soyad
             <input
@@ -754,15 +742,12 @@ export function Onboarding({ step }) {
             />
             {p.bio.length}/300
           </label>
-          {!apiBase && (
-            <>
-              <Place p={p} set={set} />
-              <small>
-                Yakınındaki yüz yüze hizmetleri göstermek için konumunu
-                kullanırız. Demo listesinde dört il yer alıyor.
-              </small>
-            </>
-          )}
+          <Place p={p} set={set} />
+          <small>
+            {apiBase
+              ? "Fotoğraf ve konum bilgisi bu tarayıcıda saklanır."
+              : "Yakınındaki yüz yüze hizmetleri göstermek için konumunu kullanırız. Demo listesinde dört il yer alıyor."}
+          </small>
         </>
       )}
       {(step === 2 || step === 3) && (
@@ -774,7 +759,7 @@ export function Onboarding({ step }) {
           {apiBase ? (
             <button
               className="btn"
-              disabled={busy || !p.name.trim()}
+              disabled={busy || readingPhoto || !p.name.trim()}
               onClick={async () => {
                 setBusy(true);
                 try {

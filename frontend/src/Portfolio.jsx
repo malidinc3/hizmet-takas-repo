@@ -3,6 +3,8 @@ import { Images, Plus } from "lucide-react";
 import CardActions from "./components/CardActions";
 import { Modal, useApp } from "./common";
 import { persistProfile } from "./services/listingService";
+import { apiBase } from "./services/api";
+import { saveProfileDetails } from "./services/localProfileDetails";
 
 async function preview(file) {
   if (
@@ -59,7 +61,7 @@ export default function Portfolio() {
       setBusy(false);
     }
   }
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     if (busy) return;
     const entry = {
@@ -75,14 +77,18 @@ export default function Portfolio() {
         ? works.map((w) => (w.id === entry.id ? entry : w))
         : [{ ...entry, id: crypto.randomUUID() }, ...works];
     const next = { ...profile, portfolio };
+    setBusy(true);
     try {
-      persistProfile(next);
+      if (apiBase) await saveProfileDetails(profile, { portfolio });
+      else persistProfile(next);
     } catch {
       return setError(
         "Tarayıcıda yeterli alan yok. Daha küçük bir görsel dene.",
       );
+    } finally {
+      setBusy(false);
     }
-    setProfile(next);
+    setProfile((old) => ({ ...old, portfolio }));
     setMessage(
       remove
         ? "Çalışma silindi."
@@ -108,6 +114,9 @@ export default function Portfolio() {
           <Plus /> Çalışma ekle
         </button>
       </div>
+      {apiBase && (
+        <small>Çalışmalar bu tarayıcıda kendi profilinde saklanır.</small>
+      )}
       {!works.length ? (
         <div className="center paper pad">
           <Images className="large" />

@@ -25,7 +25,7 @@ import {
   Failure,
 } from "./common";
 import { apiBase } from "./services/api";
-import { fetchSkills, searchCommunity, useApiData } from "./services/community";
+import { searchCommunity, useApiData } from "./services/community";
 const icons = [
   GraduationCap,
   Palette,
@@ -43,12 +43,19 @@ const orders = [
   "A–Z",
   "Aynı şehirdekiler önce",
 ];
+const filterFields = ["city", "district", "mode", "level", "rating"];
 export default function Discover({ query }) {
   const { blocked, profile } = useApp();
   const initialQuery = query.get("q")?.slice(0, 100) || "";
   const [q, search] = useState(initialQuery),
     [cat, setCat] = useState(query.has("cat") ? Number(query.get("cat")) : -1),
-    [filter, apply] = useState({}),
+    [filter, apply] = useState(() =>
+      apiBase
+        ? {}
+        : Object.fromEntries(
+            filterFields.map((key) => [key, query.get(key) || ""]),
+          ),
+    ),
     [draft, setDraft] = useState(null),
     [users, switchTab] = useState(query.has("people")),
     [sort, order] = useState(orders[0]),
@@ -65,16 +72,16 @@ export default function Discover({ query }) {
     const timer = setTimeout(() => setSearchText(q), 250);
     return () => clearTimeout(timer);
   }, [q]);
+  const useExamples = !apiBase || cat >= 0 || Object.values(filter).some(Boolean) || ![orders[0], orders[3]].includes(sort);
   const remote = useApiData(
-    () => searchCommunity(searchText, users),
-    [users ? "" : searchText, users],
+    () => useExamples ? Promise.resolve([]) : searchCommunity(searchText, users),
+    [useExamples, users ? "" : searchText, users],
   );
-  const catalog = useApiData(fetchSkills, []);
-  const list = (apiBase ? (remote.data ?? []) : people).filter(
+  const list = (useExamples ? people : (remote.data ?? [])).filter(
     (p) =>
-      !blocked.includes(p.id) &&
-      (apiBase || cat === -1 || cat === p.cat) &&
-      ((apiBase && !users) ||
+      ((apiBase && useExamples) || !blocked.includes(p.id)) &&
+      (!useExamples || cat === -1 || cat === p.cat) &&
+      ((!useExamples && !users) ||
         normalize(
           [p.name, p.title, p.description, categories[p.cat], ...p.wants].join(
             " ",
@@ -99,6 +106,7 @@ export default function Discover({ query }) {
   const clear = () => {
     apply({});
     setCat(-1);
+    order(orders[0]);
     search("");
     setPage(1);
   };
@@ -153,10 +161,7 @@ export default function Discover({ query }) {
           </div>
           <div className="row">
             <b>Popüler</b>
-            {(apiBase
-              ? (catalog.data ?? []).slice(0, 3).map((skill) => skill.name)
-              : ["İngilizce", "Logo", "Gitar"]
-            ).map((t) => (
+            {["İngilizce", "Logo", "Gitar"].map((t) => (
               <button
                 key={t}
                 className="link"
@@ -173,32 +178,17 @@ export default function Discover({ query }) {
         <img src={photo(7)} className="fill" alt="" />
       </section>
       <div className="block stack">
-        <h2>{apiBase ? "Becerileri keşfet." : "Kategorileri keşfet."}</h2>
+        <h2>Kategorileri keşfet.</h2>
         <div className="scroll">
-          {[
-            "Tümü",
-            ...(apiBase
-              ? (catalog.data ?? []).map((skill) => skill.name)
-              : categories),
-          ].map((n, i) => {
-            const Icon = !apiBase && icons[i - 1];
+          {["Tümü", ...categories].map((n, i) => {
+            const Icon = icons[i - 1];
             return (
               <button
-                className={
-                  "btn " +
-                  ((apiBase ? q === (i ? n : "") : cat === i - 1)
-                    ? ""
-                    : "white")
-                }
+                className={"btn " + (cat === i - 1 ? "" : "white")}
                 key={n}
                 onClick={() => {
-                  if (apiBase) {
-                    switchTab(false);
-                    find(i ? n : "");
-                  } else {
-                    setCat(i - 1);
-                    setPage(1);
-                  }
+                  setCat(i - 1);
+                  setPage(1);
                 }}
               >
                 {Icon && <Icon />}
@@ -225,11 +215,9 @@ export default function Discover({ query }) {
             ))}
           </div>
           <div className="row">
-            {!apiBase && (
-              <button className="btn outline" onClick={() => setDraft(filter)}>
-                <SlidersHorizontal /> Filtreler
-              </button>
-            )}
+            <button className="btn outline" onClick={() => setDraft(filter)}>
+              <SlidersHorizontal /> Filtreler
+            </button>
             <select
               aria-label="Sıralama"
               value={sort}
@@ -238,7 +226,7 @@ export default function Discover({ query }) {
                 setPage(1);
               }}
             >
-              {(apiBase ? [orders[0], orders[3]] : orders).map((t) => (
+              {orders.map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
@@ -248,7 +236,7 @@ export default function Discover({ query }) {
           <p>Şehir önceliği için profiline il ekle.</p>
         )}
         <div className="row">
-          {list.length} sonuç
+          {list.length} {apiBase && useExamples ? "örnek sonuç" : "sonuç"}
           {Object.entries(filter).map(
             ([k, v]) =>
               v && (
@@ -271,14 +259,18 @@ export default function Discover({ query }) {
               ),
           )}
         </div>
-        {remote.error ? (
+        {!useExamples && remote.error ? (
           <Failure message={remote.error} />
-        ) : (apiBase ? !remote.data : loading) ? (
+        ) : (useExamples ? loading : !remote.data) ? (
           <Loading />
         ) : !list.length ? (
           <div className="paper center pad">
             <h2>Sonuç bulunamadı</h2>
-            <p>{apiBase ? "Katalogdan bir beceri seçerek tekrar dene." : "“Gitar” veya “Tasarım” aramayı dene."}</p>
+            <p>
+              {apiBase
+                ? "Katalogdan bir beceri seçerek tekrar dene."
+                : "“Gitar” veya “Tasarım” aramayı dene."}
+            </p>
             <button className="btn" onClick={clear}>
               Filtreleri temizle
             </button>
@@ -320,6 +312,11 @@ export default function Discover({ query }) {
       </section>
       {draft && (
         <Modal side title="Filtreler" close={() => setDraft(null)}>
+          {apiBase && (
+            <small>
+              Bu filtreleri örnek ilan ve profiller üzerinde deneyebilirsin.
+            </small>
+          )}
           <Place p={draft} set={setDraft} />
           {["mode", "level", "rating"].map((k, i) => (
             <Select
@@ -331,16 +328,16 @@ export default function Discover({ query }) {
               onChange={(v) => setDraft({ ...draft, [k]: v })}
             />
           ))}
-          <button
-            className="btn"
-            onClick={() => {
-              apply(draft);
-              setDraft(null);
-              setPage(1);
-            }}
-          >
-            Sonuçları göster
-          </button>
+            <button
+              className="btn"
+              onClick={() => {
+                apply(draft);
+                setDraft(null);
+                setPage(1);
+              }}
+            >
+              Sonuçları göster
+            </button>
           <button onClick={() => setDraft({})}>Filtreleri temizle</button>
         </Modal>
       )}

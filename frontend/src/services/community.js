@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { emptyProfile, photo } from "../data";
 import { apiBase, apiRequest } from "./api";
+import { catalogSkillError, findCatalogSkill } from "./listingService";
 
 export function useApiData(load, dependencies) {
   const [result, setResult] = useState({});
@@ -118,8 +119,10 @@ export async function changeListing(profile, kind, index, draft) {
       undefined,
       profile.id,
     );
+  const skill = findCatalogSkill(draft.title, profile.skills);
+  if (!skill) throw new Error(catalogSkillError);
   const payload = {
-    skill_id: Number(draft.skill_id),
+    skill_id: skill.id,
     type: kind,
     description: draft.description.trim(),
   };
