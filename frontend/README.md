@@ -41,7 +41,7 @@ Yerel PostgreSQL veritabanına 001–005 migration’larını uygula. Backend’
 
 **Üye ol** sayfasında adını ve e-postanı gir. Gmail SMTP kullanılıyorsa doğrulama kodu gönderici Gmail hesabından gelir. Altı haneli kodu onaylayınca PostgreSQL profili ve 12 saatlik oturum oluşturulur. Sonraki girişlerde aynı e-postayla yeni kod istenir. Kodlar 10 dakika geçerlidir ve beş yanlış denemede kapanır. Aynı adrese yeniden kod göndermek için 60 saniye bekle.
 
-Windows demo kurulumunda bir defalık `postgresql-local/Gmail-gonderici-kur.cmd` dosyası gönderici hesabının Google uygulama şifresini gizli girişle alır. SMTP oturumunu doğrular ve ayarları yerel `postgresql-local/.env.demo-mail` dosyasına kaydeder. Çalışan demo backend yeni ayarları sonraki istekte okur. [Google uygulama şifresi](https://support.google.com/accounts/answer/185833?hl=tr)
+Gmail kullanıyorsan `smtp.gmail.com` ve `465` ayarlarını kullan. Gönderici adresini `VERIFICATION_SMTP_USER` ve `VERIFICATION_SMTP_FROM` alanlarına, Google uygulama şifresini yalnızca backend’in Git dışında kalan `.env` dosyasına gir. Ali’nin Windows demo başlatıcısı ve kayıtlı gönderici ayarları onun bilgisayarında bulunur. [Google uygulama şifresi](https://support.google.com/accounts/answer/185833?hl=tr)
 
 ### Yerel örnek kullanıcıyla geliştirme
 
@@ -59,6 +59,22 @@ Planned screens: demo user, profile, offered/wanted services, search, reciprocal
 Use the [API contract](../docs/api-design.md) for screens backed by mock data. The Profile, Services and Search APIs can be tried in [local Swagger](http://127.0.0.1:8000/docs) when their backend code is present on the running branch. Agree API base URL, CORS origins and authentication with the backend team.
 
 ## Nesibe — Frontend ve API entegrasyonu
+
+### VS Code için tek prompt
+
+```text
+MIS 411 Hizmet Takası projesinde Nesibe’yim. Ali’nin gönderdiği son sürümü bu bilgisayarda açıp görmek istiyorum. Terminalden https://github.com/malidinc3/hizmet-takas-repo deposunun origin/feature/frontend-api-integration dalını getir. Önce mevcut değişiklikleri kontrol et. Çalışmam varsa ona dokunmadan ayrı bir worktree veya klasörde dalı aç. Proje klasörünü VS Code’da aç. frontend/README.md ve backend/.env.example dosyalarını incele. Gereken bağımlılıkları kur, frontend’i çalıştır ve tarayıcıda ana sayfayı aç. Benim yerime komutları sen çalıştır.
+
+SMTP ayarlı bir ekip backend’i veya hazır yerel ayar varsa onu kullan. VITE_API_URL ve VITE_EMAIL_CODE_AUTH=true ayarlarıyla Üye ol ekranını aç ve /health ile /auth/email-code/status uç noktalarını doğrula. SMTP ya da PostgreSQL hazır değilse kurulumu bekletmeden tarayıcı demosunu aç. Son e-posta kodu ekranını da görmek için yerel FastAPI’yi aşağıdaki önizleme modunda ayrı bir portta başlat. Bana açtığın adresi, commit kimliğini ve gerçek e-posta gönderiminin kullanılabilir olup olmadığını söyle. Güncel sürümü açmakla yetin ve değişikliklerimi koru.
+```
+
+E-posta kodu ekranını canlı gönderici olmadan incelemek için backend dizininde mevcut sanal ortamdan aşağıdaki komutu çalıştır. İki port boşsa 8000 ve 5173 kullanılabilir.
+
+```powershell
+python -c "import uvicorn; from app.main import create_app; uvicorn.run(create_app(verification_settings={'AUTH_EMAIL_CODE_MODE':'smtp'}, frontend_origins=('http://127.0.0.1:5173',)), host='127.0.0.1', port=8000, proxy_headers=False)"
+```
+
+Frontend terminalinde `$env:VITE_API_URL='http://127.0.0.1:8000'` ve `$env:VITE_EMAIL_CODE_AUTH='true'` ayarla. `npm.cmd run dev` çalıştırıp [Üye ol](http://127.0.0.1:5173/#/uye) sayfasını aç. Önizlemede `/auth/email-code/status` değeri `available: false` döner. SMTP ayarlı backend’e geçince aynı ekran gerçek kod isteği yapar.
 
 - E-posta doğrulama ekranında `POST /auth/email-verification/request` için `202` geldiğinde genel bir bilgilendirme göster. `/verify-email` sayfasında bağlantının `#token` değerini oku ve kullanıcı onaylayınca `POST /auth/email-verification/confirm` çağrısını yap. `204` başarı, `400` yeniden bağlantı isteme durumudur. [E-posta doğrulama sözleşmesi](../docs/api-design.md#e-posta-doğrulama)
 
