@@ -85,24 +85,22 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
   };
 }
 
-export async function searchCommunity(query = "", peopleOnly = false, limit) {
+export async function searchCommunity(query = "", { catalog, matches } = {}) {
   const params = new URLSearchParams({
     type: "offered",
-    q: peopleOnly ? "" : query,
+    q: query,
   });
-  const [rows, skills] = await Promise.all([
+  const [found, skills] = await Promise.all([
     apiRequest(`/search?${params}`),
-    fetchSkills(),
+    catalog ?? fetchSkills(),
   ]);
-  const ids = [...new Set(rows.map((row) => row.user_id))].slice(0, limit);
+  const rows = matches ? found.filter(matches) : found;
+  const ids = [...new Set(rows.map((row) => row.user_id))];
   const people = await Promise.all(
     ids.map((id) => fetchPerson(id, undefined, false, skills)),
   );
   const profiles = new Map(people.map((person) => [person.id, person]));
-  const matching = peopleOnly
-    ? ids.map((id) => rows.find((row) => row.user_id === id))
-    : rows;
-  return matching.map((row) => ({
+  return rows.map((row) => ({
     ...profiles.get(row.user_id),
     ...listingView(row, skills),
     id: row.user_id,

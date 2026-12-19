@@ -471,7 +471,7 @@ export function Auth({ path, afterLogin = "/" }) {
   return (
     <section className={signin || signup ? "two account" : "narrow"}>
       {(signin || signup) && (
-        <div className="mint round pad stack">
+        <div className={`account-visual round pad stack ${signin ? "lilac" : "mint"}`}>
           <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
           <img className="fill" src={photo(signup ? 7 : 9)} alt="Topluluk" />
         </div>
@@ -508,7 +508,7 @@ function CodeField({ code, setCode }) {
 }
 const steps = [
   "Seni tanıyalım!",
-  "Yeteneklerini paylaş",
+  "Hizmet ekle",
   "İhtiyaçlarını belirle",
   "Hazırsın!",
 ];
@@ -600,6 +600,7 @@ function Listings({ kind, next }) {
           key={i}
         >
           <div>
+            {!wanted && <small className="service-number">{i + 1}. Hizmet</small>}
             <h3>{item.title}</h3>
             <small>
               {item.category} · {item.level} · {item.mode}{" "}
@@ -642,7 +643,7 @@ function Listings({ kind, next }) {
           } else
             save(
               index === -1
-                ? [...list, entry]
+                ? [...list, { ...entry, id: crypto.randomUUID() }]
                 : list.map((item, i) => (i === index ? entry : item)),
             );
           if (advance) go(next.slice(1));
@@ -658,7 +659,7 @@ function Listings({ kind, next }) {
             ? "Değişiklikleri kaydet"
             : wanted
               ? "İhtiyaç ekle"
-              : "Hizmet ekle"}
+              : "Yeni hizmet ekle"}
         </button>
         <small>
           Birden fazla kayıt için her birini ayrı ekle. Kaydet ve devam et, son
@@ -666,7 +667,9 @@ function Listings({ kind, next }) {
         </small>
         <div className="row between">
           <a href={wanted ? "#/basla/2" : "#/basla/1"}>Geri</a>
-          <a href={next}>Adımı atla</a>
+          <button type="button" disabled={busy} onClick={() => go("/")}>
+            Daha sonra tamamla
+          </button>
           <button
             className="btn"
             type="submit"
@@ -688,12 +691,21 @@ export function Onboarding({ step }) {
   if (!Number.isInteger(step) || step < 1 || step > 4)
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
+  const cannotSave = busy || readingPhoto || (!!apiBase && !p.name.trim());
+  async function finishIntroduction(destination) {
+    setBusy(true);
+    try {
+      if (apiBase) await saveProfile();
+      go(destination);
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="narrow paper pad stack">
-      <div className="row between">
-        <small>Adım {step} / 4</small>
-        <a href="#/">Daha sonra tamamla</a>
-      </div>
+      <small>Adım {step} / 4</small>
       <progress value={step} max={4} />
       <h1>{steps[step - 1]}</h1>
       {step === 1 && (
@@ -755,30 +767,16 @@ export function Onboarding({ step }) {
       )}
       {step === 1 ? (
         <div className="row between">
-          <a href={next}>Adımı atla</a>
-          {apiBase ? (
-            <button
-              className="btn"
-              disabled={busy || readingPhoto || !p.name.trim()}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await saveProfile();
-                  go(next.slice(1));
-                } catch (error) {
-                  notify(error.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Kaydet ve devam et
-            </button>
-          ) : (
-            <a className="btn" href={next}>
-              Kaydet ve devam et
-            </a>
-          )}
+          <button disabled={cannotSave} onClick={() => finishIntroduction("/")}>
+            Daha sonra tamamla
+          </button>
+          <button
+            className="btn"
+            disabled={cannotSave}
+            onClick={() => finishIntroduction(next.slice(1))}
+          >
+            Kaydet ve devam et
+          </button>
         </div>
       ) : (
         step === 4 && (

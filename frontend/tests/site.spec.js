@@ -13,11 +13,12 @@ test("Kayıt, profil ve örnek teklif", async ({ page: p }) => {
   await click("Profilini oluştur");
   await p.locator("select").first().selectOption("İzmir");
   await click("Kaydet ve devam et");
+  await expect(p.locator("main h1")).toHaveText("Hizmet ekle");
   for (const title of ["İngilizce konuşma pratiği", "Logo tasarımı"]) {
     await p.getByLabel("Hizmet adı").fill(title);
     await p.locator("select").first().selectOption("Eğitim");
     await p.locator("textarea").fill("Örnek açıklama");
-    await click(title === "Logo tasarımı" ? "İhtiyaç ekle" : "Hizmet ekle");
+    await click(title === "Logo tasarımı" ? "İhtiyaç ekle" : "Yeni hizmet ekle");
     await click("Kaydet ve devam et");
   }
   await click("AI eşleşmelerimi gör");
@@ -35,7 +36,12 @@ test("Kayıt, profil ve örnek teklif", async ({ page: p }) => {
   await expect(p.locator("main")).toContainText("Test Üye");
 });
 test("Arama, sonuçlar, filtre, hizmet ve profil", async ({ page: p }) => {
-  await p.goto("/#/kesfet");
+  await p.goto("/#/kesfet?people=1");
+  await expect(p.locator(".service-directory")).toBeVisible();
+  await expect(p.getByText("Kişiler", { exact: true })).toHaveCount(0);
+  await expect(p.locator(".person")).toHaveCount(0);
+  await p.getByLabel("Hizmet veya kişi ara").fill("a");
+  await p.keyboard.press("Enter");
   await expect(p.locator(".person")).toHaveCount(12);
   await p.getByLabel("Sonraki").click();
   await expect(p.locator(".person")).toHaveCount(4);

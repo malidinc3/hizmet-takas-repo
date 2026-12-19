@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Modal, useApp } from "../common";
 import CardActions from "./CardActions";
-import { Plus, ArrowRight } from "lucide-react";
+import { Plus, ArrowRight, Images } from "lucide-react";
+import Portfolio from "../Portfolio";
 import ListingFields from "./ListingFields";
 import ListingCard from "./ListingCard";
 
@@ -40,12 +41,37 @@ function listingErrors(draft, wanted, skills) {
   };
 }
 
+function PortfolioPreview({ works, onOpen }) {
+  if (!works.length) return null;
+  return (
+    <button className="portfolio-preview" onClick={onOpen}>
+      <span>Portföy · {works.length} çalışma</span>
+      <span className="portfolio-thumbnails">
+        {works.slice(0, 3).map((work) => (
+          <img key={work.id} src={work.image} alt="" loading="lazy" />
+        ))}
+        {works.length > 3 && (
+          <span aria-hidden="true">+{works.length - 3}</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 export default function OwnListings({ wanted }) {
   const section = sections[wanted ? 1 : 0];
   const { profile, setProfile, setDialog, saveListing } = useApp();
   const { kind, add, empty, hint } = section;
 
   const list = profile[kind];
+  const [portfolio, setPortfolio] = useState(null);
+  const worksByService = new Map(list.map((item) => [item.id, []]));
+  const unassigned = [];
+  if (!wanted) {
+    for (const work of profile.portfolio ?? []) {
+      (worksByService.get(work.serviceId) ?? unassigned).push(work);
+    }
+  }
   const [editor, setEditor] = useState(null);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
@@ -186,24 +212,26 @@ export default function OwnListings({ wanted }) {
                   }
                 />
                 {!wanted && (
-                  <button
-                    className="link"
-                    onClick={() =>
-                      setDialog({
-                        title: item.title,
-                        body: (
-                          <>
-                            <p>{item.description}</p>
-                            <small>
-                              {item.category} · {item.level} · {item.mode}
-                            </small>
-                          </>
-                        ),
-                      })
-                    }
-                  >
-                    Hizmeti incele <ArrowRight />
-                  </button>
+                  <PortfolioPreview
+                    works={worksByService.get(item.id)}
+                    onOpen={() => setPortfolio({ item })}
+                  />
+                )}
+                {!wanted && (
+                  <div className="row between service-tools">
+                    <button
+                      className="btn"
+                      onClick={() => setPortfolio({ item, adding: true })}
+                    >
+                      <Plus aria-hidden="true" /> Portföy ekle
+                    </button>
+                    <button
+                      className="link"
+                      onClick={() => setPortfolio({ item })}
+                    >
+                      Hizmeti incele <ArrowRight />
+                    </button>
+                  </div>
                 )}
               </ListingCard>
             ))}
@@ -214,6 +242,22 @@ export default function OwnListings({ wanted }) {
           <h3>{empty}</h3>
           <p>{hint}</p>
         </section>
+      )}
+      {unassigned.length > 0 && (
+        <button className="link" onClick={() => setPortfolio({})}>
+          <Images /> Hizmete bağlanmamış çalışmalar ({unassigned.length})
+        </button>
+      )}
+      {portfolio && (
+        <Portfolio
+          item={portfolio.item}
+          adding={portfolio.adding}
+          works={
+            portfolio.item ? worksByService.get(portfolio.item.id) : unassigned
+          }
+          close={() => setPortfolio(null)}
+          onSaved={setMessage}
+        />
       )}
       {editor && (
         <Modal title={title} close={close}>

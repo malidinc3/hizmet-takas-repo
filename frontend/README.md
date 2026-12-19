@@ -24,7 +24,9 @@ Windows'ta ilk kurulumdan sonra `baslat.cmd` dosyasına çift tıklayın. Site a
 
 ### Demo hizmet ve portföy yönetimi
 
-**Profilim** sayfasında ilgili sekmeden **Hizmet ekle**, **İhtiyaç ekle** veya **Çalışma ekle** seçeneğini kullanın. Kartın sağ üstündeki üç noktadan düzenleme ve silme işlemlerine erişilir. Hizmetler ve ihtiyaçlar aynı menüden pasif veya aktif yapılabilir. Pasif kayıtlar yalnızca sahibinin profilinde görünür ve eşleşmelere katılmaz. Eski yönetim bağlantıları ilgili profil sekmesine yönlendirilir.
+**Profilim** sayfasında ilgili sekmeden **Hizmet ekle** veya **İhtiyaç ekle** seçeneğini kullanın. Kartın sağ üstündeki üç noktadan düzenleme, silme ve durum değiştirme işlemlerine erişilir. Pasif kayıtları yalnızca sahibi görür.
+
+**Hizmetler** sekmesinde ilgili karttan **Portföy ekle** ile çalışma kaydedin. **Hizmeti incele** o hizmete bağlı çalışmaları açar. Çalışmanın üç nokta menüsünden düzenleme ve silme yapılabilir. Eski portföy sekmesinin bağlantısı Hizmetler’i açar. Önceden eklenen veya hizmeti silinen çalışmaları **Hizmete bağlanmamış çalışmalar** bölümünde düzenleyerek bir hizmete bağlayabilirsiniz.
 
 Bu ekran yalnızca yerel demo verisine yazar. İlan durumu, seviye, öncelik, hizmet biçimi ve portföy yükleme kuralları sunucuyla netleştirilmeli. Görsel başına 5 MB sınırı bu demoya özgüdür. İzinler ve kayıt sahipliği sunucuda doğrulanmalıdır.
 
@@ -51,7 +53,8 @@ Gmail kullanıyorsan `smtp.gmail.com` ve `465` ayarlarını kullan. Gönderici a
 3. Yerel PostgreSQL üzerinde yazma işlemleri için backend’de `PROFILE_DEMO_MODE=local` ve `PROFILE_DEMO_ACTORS=local`, frontend’de `VITE_LOCAL_DEMO_ACTORS=true` ayarla. Uvicorn’u loopback adresinde `--no-proxy-headers` ile çalıştır. Giriş sayfasından **Yerel demo ile giriş yap** düğmesini kullan. İki kullanıcıyla denemek için ayrı tarayıcı oturumlarında iki demo profili oluşturup doğrulama bağlantılarını aynı oturumlarda aç.
 4. E-posta bağlantıları için backend’de `VERIFICATION_FRONTEND_URL=http://127.0.0.1:5173/verify-email` ve SMTP ayarlarını gir. E-posta bağlantısı Nesibe’nin doğrulama ekranını açar. **E-postamı doğrula** düğmesi bağlantıyı backend’e gönderir.
 
-- **Keşfet ve hizmet detayı** etkin hizmet ilanlarını API’den okur. Kişiler sekmesi hizmet sunan profilleri adlarıyla birlikte arar. Ana sayfanın sekiz kategori kartı korunur. Kategori, gelişmiş filtre ve konum veya puan sıralaması örnek sonuçları kullanır.
+- **Keşfet ve hizmet detayı** etkin ilanları API’den okur. Ana sayfanın sekiz kategori kartı korunur. Keşfet’in 13 kategorisi, 224 hizmeti ve alternatif adları `src/discoverCatalog.js` içindedir. `/skills` adları kataloğa bağlanır, eşleşmeyenler Diğer altında görünür. Sonuçlar `/search` içindeki `skill_id` ile ayrılır. Filtreler ve sıralama API modunda yalnızca dönen verileri kullanır. Konum, biçim, seviye, puan ve takas sayısı eksik olduğunda ilgili filtre sonuç vermeyebilir veya sıralama değişmeyebilir.
+- Her hizmetin `id`, `slug`, `name`, `aliases` ve `categoryIds` alanları vardır. Birden fazla grupta aynı ad kullanıldığında tek kayıt oluşur. Sağlıklı Yaşam için `credentialType` ileride tanımlanabilecek yeterlilik türünü belirtir. Şu an boştur ve kullanıcı doğrulaması yapılmaz.
 - **Profilim** ad ve tanıtımı API’ye kaydeder. Profil fotoğrafı, konum, portföy, kategori, ilan biçimi, deneyim seviyesi ve öncelik API bağlı modda hesap bazında bu tarayıcıda saklanır. İlan formundaki metin alanına katalogdaki bir ad yazılır. Uygulama eşleşen `skill_id` değerini API’ye gönderir ve katalog dışında kalan adı formda belirtir.
 - **Eşleşmeler ve Takaslarım** karşılıklı beceri önerilerini, teklifleri, durum geçişlerini ve iki taraflı değerlendirmeleri kullanır. Uygun işlemler, kullanıcının gönderen veya alıcı olması ve takas durumuna göre görünür.
 - E-posta kodu gerçek oturum açar. Mesaj ve şikâyet formları örnek olarak kullanılabilir. Gelişmiş Keşfet filtreleri, sıralamalar ve aktif/pasif ilan işlemleri örnek verilerle denenebilir. Tarayıcıda kaydedilen ilan ve profil ayrıntıları diğer kullanıcılara görünmez ve sunucu eşleşme kuralına katılmaz.

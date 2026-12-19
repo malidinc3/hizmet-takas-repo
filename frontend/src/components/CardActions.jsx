@@ -33,7 +33,10 @@ export default function CardActions({
       className="work-actions"
       ref={box}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && open) choose();
+        if (e.key === "Escape" && open) {
+          e.preventDefault();
+          choose();
+        }
       }}
     >
       <button

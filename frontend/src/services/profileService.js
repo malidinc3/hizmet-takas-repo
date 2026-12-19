@@ -28,7 +28,7 @@ export function publicWorks(p) {
     image: photo([20, 19, 21, 2, 10, 6][i]),
     description: "Örnek çalışma " + (i + 1),
     service: p.offers[i % p.offers.length],
-  }));
+  })).filter((work) => work.service === p.title);
 }
 
 export function publishedReviews(p) {
@@ -78,7 +78,6 @@ export function profileContent(p, own) {
     own || p.remote
       ? p.wanted.filter(active)
       : p.wants.map((title, i) => listing(p, title, i, true));
-  const works = own ? (p.portfolio ?? []) : publicWorks(p);
   const reviews = publishedReviews(own ? { reviews: p.reviews ?? [] } : p);
-  return { offers, needs, works, reviews };
+  return { offers, needs, reviews };
 }

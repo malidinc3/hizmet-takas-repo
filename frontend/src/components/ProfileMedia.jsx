@@ -14,7 +14,7 @@ export function Gallery({ p, works = publicWorks(p) }) {
         {works.slice(0, more ? works.length : 3).map((work) => (
           <button
             className="paper category"
-            key={work.title}
+            key={work.id ?? work.title}
             onClick={() =>
               setDialog({
                 title: work.title,

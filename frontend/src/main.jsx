@@ -46,7 +46,7 @@ function currentRoute() {
     history.replaceState(
       null,
       "",
-      "#/profil/ben" + (["1", "2"].includes(tab) ? "?tab=" + tab : ""),
+      "#/profil/ben" + (tab === "1" ? "?tab=1" : ""),
     );
   }
   return location.hash;
@@ -149,12 +149,15 @@ function Header({ member, logout, path, notify }) {
 }
 function App() {
   const [hash, setHash] = useState(currentRoute),
-    [profile, setProfile] = useState(
-      () =>
-        (!apiBase &&
-          JSON.parse(sessionStorage.getItem("demoProfile") || "null")) ||
-        emptyProfile,
-    ),
+    [profile, setProfile] = useState(() => {
+      const saved = !apiBase && JSON.parse(sessionStorage.getItem("demoProfile") || "null");
+      if (!saved) return emptyProfile;
+      // Earlier onboarding sessions saved listings without identifiers.
+      return {
+        ...saved,
+        offered: saved.offered.map(item => ({ ...item, id: item.id ?? crypto.randomUUID() })),
+      };
+    }),
     [member, setMember] = useState(
       !apiBase && !!(sessionStorage.demo || localStorage.demo),
     ),

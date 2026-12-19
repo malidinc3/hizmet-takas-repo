@@ -21,7 +21,7 @@ test("Profil sekmeleri, misafir işlemleri ve hizmet sahibi", async ({
 }) => {
   await page.goto("/#/profil/0");
   const tabs = page.getByRole("tab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(3);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await tabs.first().press("ArrowRight");
   await expect(page.getByRole("tabpanel")).toContainText("Öncelik");
@@ -37,6 +37,8 @@ test("Profil sekmeleri, misafir işlemleri ve hizmet sahibi", async ({
   }
   await page.getByText("Hizmeti incele").nth(1).click();
   await expect(page.locator("h1")).toHaveText("Dijital illüstrasyon");
+  await expect(page.getByText("Örnek çalışma 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("Örnek çalışma 1", { exact: true })).toHaveCount(0);
   await expect(page.locator("main")).toContainText("Elif Yılmaz");
 });
 test("Kendi profili, şikâyet ve engelleme onayı", async ({ page }) => {
@@ -47,10 +49,20 @@ test("Kendi profili, şikâyet ve engelleme onayı", async ({ page }) => {
   await page.getByLabel("Profil menüsü").click();
   await page.getByText("Profilim", { exact: true }).click();
   await expect(page.locator(".profile-head")).toContainText("Profili düzenle");
+  const share = page.getByRole("button", { name: "Profili paylaş" });
+  await expect(share).toHaveText("");
+  await share.click();
+  await expect(page.locator("dialog")).toContainText("Demo profilin");
+  await page.keyboard.press("Escape");
   await expect(page.locator("main")).not.toContainText(
     /Mesaj gönder|Takas teklifi gönder|Kullanıcıyı engelle|demo@example/,
   );
+  const matches = page.getByRole("link", { name: "AI eşleşmelerimi gör" });
+  await matches.click();
+  await expect(page).toHaveURL(/#\/eslesmeler$/);
   await page.goto("/#/profil/0");
+  await expect(share).toBeVisible();
+  await expect(matches).toHaveCount(0);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   await click("Kullanıcıyı şikâyet et");

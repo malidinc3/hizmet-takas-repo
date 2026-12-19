@@ -7,7 +7,7 @@ async function login(page) {
   await page.locator("form input[type=email]").fill("demo@example.test");
   await page.locator("input[type=password]").fill("Demo1234");
   await page.locator("form .btn").click();
-  await expect(page.getByRole("tab")).toHaveCount(4);
+  await expect(page.getByRole("tab")).toHaveCount(3);
 }
 test("Yönetimde doğrulama, durum değişikliği ve silme onayı", async ({
   page,
@@ -86,8 +86,8 @@ test("Eski yönetim bağlantıları doğru profil sekmesini açar", async ({
   await login(page);
   for (const i of [1, 2]) {
     await page.goto("/#/yonetim?tab=" + i);
-    await expect(page).toHaveURL(new RegExp("#/profil/ben[?]tab=" + i + "$"));
-    await expect(page.getByRole("tab").nth(i)).toHaveAttribute(
+    await expect(page).toHaveURL(i === 1 ? /#\/profil\/ben\?tab=1$/ : /#\/profil\/ben$/);
+    await expect(page.getByRole("tab").nth(i === 1 ? 1 : 0)).toHaveAttribute(
       "aria-selected",
       "true",
     );

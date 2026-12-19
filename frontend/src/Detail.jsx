@@ -21,7 +21,7 @@ export function Detail({ id, service }) {
     : Number.isInteger(person?.id)
       ? getService(person, Number(service ?? 0))
       : null;
-  const { blocked, action, member } = useApp(),
+  const { blocked, action, member, profile } = useApp(),
     share = useShare();
   const [selected, choose] = useState(0),
     [all, expand] = useState(false),
@@ -181,7 +181,12 @@ export function Detail({ id, service }) {
           </button>
         )}
       </section>
-      <Gallery p={p} />
+      <Gallery
+        p={p}
+        works={p.remote && member && profile.id === p.id
+          ? profile.portfolio?.filter(work => work.serviceId === p.listingId)
+          : undefined}
+      />
       <Reviews p={p} />
       <div className="row">
         {["Hizmeti şikâyet et", "Kullanıcıyı engelle"].map((t) => (

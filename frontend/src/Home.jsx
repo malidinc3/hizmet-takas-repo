@@ -7,13 +7,12 @@ import {
   Repeat2,
   Handshake,
   Sparkles,
-  Pause,
-  Play,
   ArrowLeftRight,
   X,
 } from "lucide-react";
 import { photo, categories, covers, people } from "./data";
-import { Avatar, PersonCard, useApp } from "./common";
+import { Avatar, useApp } from "./common";
+import HeroVideo from "./components/HeroVideo";
 const steps = [
   [
     "Profilini oluştur.",
@@ -28,43 +27,9 @@ const steps = [
   ],
   ["Birlikte tamamla.", "Takasınızı onaylayıp deneyimini paylaş.", Handshake],
 ];
-function HeroVideo() {
-  const video = React.useRef(null);
-  const [playing, setPlaying] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
-  if (failed) return null;
-  return (
-    <>
-      <video
-        ref={video}
-        src="/hero.mp4"
-        aria-hidden="true"
-        autoPlay={!window.matchMedia("(prefers-reduced-motion: reduce)").matches}
-        muted
-        loop
-        playsInline
-        onPlaying={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onError={() => setFailed(true)}
-      />
-      <button
-        type="button"
-        className="hero-toggle"
-        aria-label={playing ? "Videoyu duraklat" : "Videoyu oynat"}
-        onClick={() => {
-          const player = video.current;
-          if (player.paused) player.play().catch(() => setPlaying(false));
-          else player.pause();
-        }}
-      >
-        {playing ? <Pause size={18} /> : <Play size={18} />}
-      </button>
-    </>
-  );
-}
 
 export default function Home() {
-  const { member, profile, hidden, hide, blocked } = useApp();
+  const { member, profile, hidden, hide } = useApp();
   const incomplete = !(
     profile.offered.some((item) => item.active !== false) &&
     profile.wanted.some((item) => item.active !== false) &&
@@ -72,8 +37,8 @@ export default function Home() {
   );
   return (
     <>
-      <section className="hero mint">
-        <HeroVideo />
+      <section className="hero lilac">
+        <HeroVideo src="/hero.mp4" />
         <div>
           <span className="badge">
             <Sparkles /> Birlikte daha güzel!
@@ -175,39 +140,6 @@ export default function Home() {
         <a className="btn" href="#/eslesmeler">
           Eşleşmelerini keşfet <ArrowRight />
         </a>
-      </section>
-      <section className="block">
-        <div className="row between">
-          <h2>Takas arkadaşlarını keşfet.</h2>
-          <a className="link" href="#/kesfet?people=1">
-            Tümünü gör <ArrowRight />
-          </a>
-        </div>
-        <div className="grid">
-          {people
-            .filter((p) => !blocked.includes(p.id))
-            .slice(0, 3)
-            .map((p) => (
-              <PersonCard p={p} compact key={p.id} />
-            ))}
-        </div>
-      </section>
-      <section className="block two paper cta">
-        <div className="pad stack">
-          <h2>Senin de paylaşacak bir yeteneğin var!</h2>
-          <p>
-            Yeteneklerini paylaşmaya ve yeni insanlarla tanışmaya bugün başla.
-          </p>
-          <a className="btn" href={member ? "#/kesfet" : "#/uye"}>
-            {member ? "Keşfet" : "Ücretsiz üye ol"} <ArrowRight />
-          </a>
-        </div>
-        <img
-          className="fill"
-          loading="lazy"
-          src={photo(5)}
-          alt="Birlikte yemek yapan arkadaşlar"
-        />
       </section>
     </>
   );

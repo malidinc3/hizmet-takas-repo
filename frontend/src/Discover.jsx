@@ -1,20 +1,13 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Search,
   X,
   SlidersHorizontal,
-  GraduationCap,
-  Palette,
-  Monitor,
-  Languages,
-  Music,
-  Leaf,
-  Camera,
-  Users,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
-import { categories, people, photo, modes, levels, normalize } from "./data";
+import { categories, people, modes, levels, normalize } from "./data";
+import HeroVideo from "./components/HeroVideo";
 import {
   PersonCard,
   Modal,
@@ -25,17 +18,15 @@ import {
   Failure,
 } from "./common";
 import { apiBase } from "./services/api";
-import { searchCommunity, useApiData } from "./services/community";
-const icons = [
-  GraduationCap,
-  Palette,
-  Monitor,
-  Languages,
-  Music,
-  Leaf,
-  Camera,
-  Users,
-];
+import { fetchSkills, searchCommunity, useApiData } from "./services/community";
+import { buildCatalog } from "./discoverCatalog";
+import {
+  CategorySlider,
+  ServiceDirectory,
+  serviceLink,
+} from "./ServiceDirectory";
+import "./discover.css";
+
 const orders = [
   "En yeni",
   "En yüksek puan",
@@ -44,11 +35,81 @@ const orders = [
   "Aynı şehirdekiler önce",
 ];
 const filterFields = ["city", "district", "mode", "level", "rating"];
+const searchExamples = [
+  "Logo Tasarımı",
+  "Gitar Eğitimi",
+  "Python Programlama",
+  "Köpek Eğitimi",
+];
+const searchLabel = "Hizmet veya kişi ara";
+
+function SearchInput({ value, onFocus, ...props }) {
+  const [focused, setFocused] = useState(false);
+  const [hint, setHint] = useState(searchLabel);
+  const idle = !focused && !value;
+
+  useEffect(() => {
+    if (!idle) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer;
+    function start() {
+      clearTimeout(timer);
+      setHint(searchLabel);
+      if (motion.matches) return;
+      let index = 0;
+      let length = 0;
+      let deleting = false;
+      function tick() {
+        const example = searchExamples[index];
+        length += deleting ? -1 : 1;
+        setHint(example.slice(0, length));
+        if (length === example.length) {
+          deleting = true;
+          timer = setTimeout(tick, 1500);
+        } else if (length === 0) {
+          deleting = false;
+          index = (index + 1) % searchExamples.length;
+          timer = setTimeout(tick, 350);
+        } else {
+          timer = setTimeout(tick, deleting ? 50 : 105);
+        }
+      }
+      timer = setTimeout(tick, 900);
+    }
+    start();
+    motion.addEventListener("change", start);
+    return () => {
+      clearTimeout(timer);
+      motion.removeEventListener("change", start);
+    };
+  }, [idle]);
+
+  return (
+    <input
+      {...props}
+      value={value}
+      aria-label={searchLabel}
+      placeholder={idle ? hint : searchLabel}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus(event);
+      }}
+      onBlur={() => setFocused(false)}
+    />
+  );
+}
+
 export default function Discover({ query }) {
   const { blocked, profile } = useApp();
+  const skills = useApiData(fetchSkills, []);
+  const catalog = useMemo(() => buildCatalog(skills.data), [skills.data]);
+  const panel = useRef(null);
   const initialQuery = query.get("q")?.slice(0, 100) || "";
   const [q, search] = useState(initialQuery),
-    [cat, setCat] = useState(query.has("cat") ? Number(query.get("cat")) : -1),
+    [categoryId, setCat] = useState(
+      query.has("cat") ? Number(query.get("cat")) : -1,
+    ),
+    [serviceId, setService] = useState(query.get("service")),
     [filter, apply] = useState(() =>
       apiBase
         ? {}
@@ -57,44 +118,72 @@ export default function Discover({ query }) {
           ),
     ),
     [draft, setDraft] = useState(null),
-    [users, switchTab] = useState(query.has("people")),
     [sort, order] = useState(orders[0]),
     [page, setPage] = useState(1),
     [focus, setFocus] = useState(false),
-    [loading, load] = useState(true),
     [searchText, setSearchText] = useState(initialQuery);
+  const service = catalog.services.find((s) => s.id === serviceId);
+  const category = catalog.categories.find((c) => c.id === categoryId);
+  const cat = category?.id ?? -1;
+  const term = normalize(q);
+  const results = Boolean(
+    service || term || Object.values(filter).some(Boolean),
+  );
   useEffect(() => {
-    const id = setTimeout(() => load(false), 180);
-    return () => clearTimeout(id);
-  }, []);
+    if (service) {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [service]);
   useEffect(() => {
     if (!apiBase) return;
     const timer = setTimeout(() => setSearchText(q), 250);
     return () => clearTimeout(timer);
   }, [q]);
-  const useExamples = !apiBase || cat >= 0 || Object.values(filter).some(Boolean) || ![orders[0], orders[3]].includes(sort);
   const remote = useApiData(
-    () => useExamples ? Promise.resolve([]) : searchCommunity(searchText, users),
-    [useExamples, users ? "" : searchText, users],
+    () =>
+      results && skills.data
+        ? searchCommunity(searchText, {
+            catalog: skills.data,
+            matches: service
+              ? (row) => catalog.serviceFor(row) === service
+              : undefined,
+          })
+        : Promise.resolve([]),
+    [results, searchText, service, skills.data],
   );
-  const list = (useExamples ? people : (remote.data ?? [])).filter(
-    (p) =>
-      ((apiBase && useExamples) || !blocked.includes(p.id)) &&
-      (!useExamples || cat === -1 || cat === p.cat) &&
-      ((!useExamples && !users) ||
+  const pending = apiBase && (!skills.data || !remote.data || q !== searchText);
+  const list = (apiBase ? (remote.data ?? []) : people).filter((p) => {
+    const offered = catalog.serviceFor(p);
+    return (
+      !blocked.includes(p.id) &&
+      (!service || offered === service) &&
+      (cat === -1 ||
+        (offered ? offered.categoryIds.includes(cat) : p.cat === cat)) &&
+      (apiBase ||
         normalize(
-          [p.name, p.title, p.description, categories[p.cat], ...p.wants].join(
-            " ",
-          ),
-        ).includes(normalize(q))) &&
+          [
+            p.name,
+            p.title,
+            p.description,
+            categories[p.cat],
+            offered?.name,
+            ...(offered?.aliases ?? []),
+            ...catalog.categories
+              .filter((c) => offered?.categoryIds.includes(c.id))
+              .map((c) => c.name),
+            ...p.wants,
+          ].join(" "),
+        ).includes(term)) &&
       Object.entries(filter).every(
         ([k, v]) =>
           !v ||
           (k === "rating"
             ? p.rating >= Number(v)
             : p[k] === v || (k === "mode" && p.mode === modes[2])),
-      ),
-  );
+      )
+    );
+  });
   const compare = [
     (a, b) => (b.listingId ?? b.id) - (a.listingId ?? a.id),
     (a, b) => b.rating - a.rating,
@@ -103,32 +192,66 @@ export default function Discover({ query }) {
     (a, b) => Number(b.city === profile.city) - Number(a.city === profile.city),
   ];
   list.sort(compare[orders.indexOf(sort)]);
-  const clear = () => {
+  const clear = (id = -1) => {
+    setService(null);
     apply({});
-    setCat(-1);
+    setCat(id);
     order(orders[0]);
     search("");
     setPage(1);
   };
+  function chooseCategory(id) {
+    clear(id);
+    if (query.has("service")) location.hash = "/kesfet?cat=" + id;
+  }
   function find(s) {
+    setService(null);
     search(s);
     setPage(1);
   }
+  const exactService = catalog.findByName(term);
+  const suggestions = [
+    ...catalog.categories
+      .filter((c) => normalize(c.name).includes(term))
+      .map((c) => ({ name: c.name, category: c })),
+    ...catalog.services
+      .filter((s) =>
+        [s.name, ...s.aliases].some((name) => normalize(name).includes(term)),
+      )
+      .sort((a, b) => Number(b === exactService) - Number(a === exactService))
+      .map((s) => ({
+        name: s.name,
+        service: s,
+        categoryId: s.categoryIds.includes(cat) ? cat : s.categoryIds[0],
+      })),
+  ].slice(0, 6);
   return (
-    <>
-      <section className="searchHero mint round">
-        <div className="stack pad">
+    <div className="discover">
+      <section className="searchHero">
+        <div className="search-video lilac">
+          <HeroVideo src="/discover-hero.mp4" />
+        </div>
+        <div className="stack">
           <h1>Aradığın yetenek, belki de çok yakınında.</h1>
-          <div className="search">
+          <div
+            className="search"
+            role="search"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setFocus(false);
+            }}
+          >
             <Search />
-            <input
+            <SearchInput
               maxLength={100}
-              aria-label="Hizmet veya kişi ara"
               value={q}
-              placeholder="Hizmet veya kişi ara"
-              onChange={(e) => find(e.target.value)}
+              onChange={(e) => {
+                find(e.target.value);
+                setFocus(true);
+              }}
               onFocus={() => setFocus(true)}
-              onBlur={() => setFocus(false)}
               onKeyDown={(e) => {
                 if (["Enter", "Escape"].includes(e.key)) e.target.blur();
               }}
@@ -142,14 +265,41 @@ export default function Discover({ query }) {
                 <X />
               </button>
             )}
-            {focus && q && list.length > 0 && (
+            {focus && term && (suggestions.length > 0 || list.length > 0) && (
               <div className="suggest paper stack">
+                {suggestions.map((item) =>
+                  item.service ? (
+                    <a
+                      key={item.service.id}
+                      href={serviceLink(item.service, item.categoryId)}
+                      onClick={() => {
+                        if (item.service.id === query.get("service")) {
+                          clear(item.categoryId);
+                          setService(item.service.id);
+                          setFocus(false);
+                        }
+                      }}
+                    >
+                      {item.name}
+                    </a>
+                  ) : (
+                    <button
+                      key={item.category.id}
+                      onClick={() => {
+                        chooseCategory(item.category.id);
+                        setFocus(false);
+                      }}
+                    >
+                      {item.name} · Kategori
+                    </button>
+                  ),
+                )}
                 {list.slice(0, 4).map((p) => (
                   <button
                     key={p.listingId ?? p.id}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      find(users ? p.name : p.title);
+                      find(p.title);
                       setFocus(false);
                     }}
                   >
@@ -175,46 +325,30 @@ export default function Discover({ query }) {
             ))}
           </div>
         </div>
-        <img src={photo(7)} className="fill" alt="" />
       </section>
-      <div className="block stack">
-        <h2>Kategorileri keşfet.</h2>
-        <div className="scroll">
-          {["Tümü", ...categories].map((n, i) => {
-            const Icon = icons[i - 1];
-            return (
-              <button
-                className={"btn " + (cat === i - 1 ? "" : "white")}
-                key={n}
-                onClick={() => {
-                  setCat(i - 1);
-                  setPage(1);
-                }}
-              >
-                {Icon && <Icon />}
-                {n}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <section className="stack block">
-        <div className="row between">
-          <div className="row">
-            {["Hizmetler", "Kişiler"].map((t, i) => (
-              <button
-                className={users === !!i ? "tab active" : "tab"}
-                key={t}
-                onClick={() => {
-                  switchTab(!!i);
-                  setPage(1);
-                }}
-              >
-                {t}
-              </button>
-            ))}
+      <CategorySlider
+        categories={catalog.categories}
+        active={cat}
+        choose={chooseCategory}
+      />
+      <section
+        className="stack block directory-panel"
+        ref={panel}
+        tabIndex={service ? -1 : undefined}
+      >
+        {service && (
+          <div className="stack result-heading">
+            <a className="link" href={"#/kesfet?cat=" + cat}>
+              <ChevronLeft /> Geri dön
+            </a>
+            <h2>
+              {category?.name} &gt; {service.name}
+            </h2>
+            <p>{service.name} hizmeti sunan kullanıcılar</p>
           </div>
-          <div className="row">
+        )}
+        {results && (
+          <div className="row" style={{ alignSelf: "flex-end" }}>
             <button className="btn outline" onClick={() => setDraft(filter)}>
               <SlidersHorizontal /> Filtreler
             </button>
@@ -231,82 +365,104 @@ export default function Discover({ query }) {
               ))}
             </select>
           </div>
-        </div>
-        {sort === orders[4] && !profile.city && (
-          <p>Şehir önceliği için profiline il ekle.</p>
         )}
-        <div className="row">
-          {list.length} {apiBase && useExamples ? "örnek sonuç" : "sonuç"}
-          {Object.entries(filter).map(
-            ([k, v]) =>
-              v && (
-                <button
-                  className="badge"
-                  key={k}
-                  onClick={() => {
-                    apply({
-                      ...filter,
-                      [k]: "",
-                      ...(k === "city" ? { district: "" } : {}),
-                    });
-                    setPage(1);
-                  }}
-                >
-                  {k === "rating" ? "En az " : ""}
-                  {v}
-                  <X />
-                </button>
-              ),
-          )}
-        </div>
-        {!useExamples && remote.error ? (
-          <Failure message={remote.error} />
-        ) : (useExamples ? loading : !remote.data) ? (
-          <Loading />
-        ) : !list.length ? (
-          <div className="paper center pad">
-            <h2>Sonuç bulunamadı</h2>
-            <p>
-              {apiBase
-                ? "Katalogdan bir beceri seçerek tekrar dene."
-                : "“Gitar” veya “Tasarım” aramayı dene."}
-            </p>
-            <button className="btn" onClick={clear}>
-              Filtreleri temizle
-            </button>
-          </div>
+        {!results ? (
+          <>
+            {skills.error && <Failure message={skills.error} />}
+            <ServiceDirectory categories={catalog.categories} active={cat} />
+          </>
         ) : (
           <>
-            <div className="grid">
-              {list.slice((page - 1) * 12, page * 12).map((p) => (
-                <PersonCard key={p.listingId ?? p.id} p={p} service={!users} />
-              ))}
-            </div>
-            <div className="row pages">
-              {Array.from(
-                { length: Math.ceil(list.length / 12) + 2 },
-                (_, i) => {
-                  const last = i === Math.ceil(list.length / 12) + 1,
-                    target = !i ? page - 1 : last ? page + 1 : i;
-                  return (
+            {sort === orders[4] && !profile.city && (
+              <p>Şehir önceliği için profiline il ekle.</p>
+            )}
+            <div className="row">
+              {!pending && !remote.error && <span>{list.length} sonuç</span>}
+              {Object.entries(filter).map(
+                ([k, v]) =>
+                  v && (
                     <button
-                      key={i}
-                      className={"icon " + (page === i ? "selected" : "")}
-                      disabled={
-                        target < 1 || target > Math.ceil(list.length / 12)
-                      }
-                      aria-label={!i ? "Önceki" : last ? "Sonraki" : String(i)}
-                      onClick={(e) => {
-                        setPage(target);
-                        e.currentTarget.closest("section").scrollIntoView();
+                      className="badge"
+                      key={k}
+                      onClick={() => {
+                        apply({
+                          ...filter,
+                          [k]: "",
+                          ...(k === "city" ? { district: "" } : {}),
+                        });
+                        setPage(1);
                       }}
                     >
-                      {!i ? <ChevronLeft /> : last ? <ChevronRight /> : i}
+                      {k === "rating" ? "En az " : ""}
+                      {v}
+                      <X />
                     </button>
-                  );
-                },
+                  ),
               )}
             </div>
+            {skills.error || remote.error ? (
+              <Failure message={skills.error || remote.error} />
+            ) : pending ? (
+              <Loading />
+            ) : !list.length ? (
+              <div className="paper center pad">
+                {service ? (
+                  <>
+                    <h2>Bu hizmeti sunan kullanıcı henüz bulunmuyor.</h2>
+                    <a className="btn" href="#/kesfet">
+                      Başka hizmetleri keşfet
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <h2>Sonuç bulunamadı</h2>
+                    <p>
+                      {apiBase
+                        ? "Katalogdan bir beceri seçerek tekrar dene."
+                        : "“Gitar” veya “Tasarım” aramayı dene."}
+                    </p>
+                    <button className="btn" onClick={() => clear()}>
+                      Filtreleri temizle
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="grid">
+                  {list.slice((page - 1) * 12, page * 12).map((p) => (
+                    <PersonCard key={p.listingId ?? p.id} p={p} service />
+                  ))}
+                </div>
+                <div className="row pages">
+                  {Array.from(
+                    { length: Math.ceil(list.length / 12) + 2 },
+                    (_, i) => {
+                      const last = i === Math.ceil(list.length / 12) + 1,
+                        target = !i ? page - 1 : last ? page + 1 : i;
+                      return (
+                        <button
+                          key={i}
+                          className={"icon " + (page === i ? "selected" : "")}
+                          disabled={
+                            target < 1 || target > Math.ceil(list.length / 12)
+                          }
+                          aria-label={
+                            !i ? "Önceki" : last ? "Sonraki" : String(i)
+                          }
+                          onClick={(e) => {
+                            setPage(target);
+                            e.currentTarget.closest("section").scrollIntoView();
+                          }}
+                        >
+                          {!i ? <ChevronLeft /> : last ? <ChevronRight /> : i}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
       </section>
@@ -314,7 +470,7 @@ export default function Discover({ query }) {
         <Modal side title="Filtreler" close={() => setDraft(null)}>
           {apiBase && (
             <small>
-              Bu filtreleri örnek ilan ve profiller üzerinde deneyebilirsin.
+              Yalnızca seçtiğin bilgileri içeren ilanlar gösterilir.
             </small>
           )}
           <Place p={draft} set={setDraft} />
@@ -328,19 +484,19 @@ export default function Discover({ query }) {
               onChange={(v) => setDraft({ ...draft, [k]: v })}
             />
           ))}
-            <button
-              className="btn"
-              onClick={() => {
-                apply(draft);
-                setDraft(null);
-                setPage(1);
-              }}
-            >
-              Sonuçları göster
-            </button>
+          <button
+            className="btn"
+            onClick={() => {
+              apply(draft);
+              setDraft(null);
+              setPage(1);
+            }}
+          >
+            Sonuçları göster
+          </button>
           <button onClick={() => setDraft({})}>Filtreleri temizle</button>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

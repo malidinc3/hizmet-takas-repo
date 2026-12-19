@@ -1,5 +1,52 @@
 import { test, expect } from "@playwright/test";
 
+test("Önceki portföy çalışması hizmete bağlanır ve başlık değişince korunur", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    sessionStorage.demo = "1";
+    sessionStorage.demoProfile = JSON.stringify({
+      name: "Demo Üye",
+      offered: [
+        {
+          title: "Logo",
+          category: "Tasarım",
+          description: "Çizim",
+          mode: "Çevrim içi",
+          level: "Orta",
+        },
+      ],
+      wanted: [],
+      portfolio: [
+        {
+          id: "old",
+          title: "İlk logo",
+          description: "Örnek",
+          image: "/photos/p2.jpg",
+        },
+      ],
+    });
+  });
+  await page.reload();
+  await page.goto("/#/profil/ben?tab=2");
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Hizmete bağlanmamış çalışmalar (1)");
+  await click("İlk logo işlemleri");
+  await click("Düzenle");
+  await page.getByLabel("İlgili hizmet").selectOption({ label: "Logo" });
+  await click("Kaydet");
+  await click("Logo işlemleri");
+  await click("Düzenle");
+  await page.locator("dialog input").fill("Yeni hizmet adı");
+  await click("Kaydet");
+  await page.reload();
+  await click("Hizmeti incele");
+  await expect(page.locator("dialog")).toContainText("Yeni hizmet adı");
+  await expect(page.locator("dialog")).toContainText("İlk logo");
+});
+
 async function checkMenuLayout(page) {
   const panel = page.locator(".work-options");
   await expect(panel).toBeVisible();
@@ -31,10 +78,18 @@ test("Portföye çalışma ekleme, saklama, düzenleme ve silme", async ({
     "Çıkış yap",
   ]);
   await page.getByText("Profilim", { exact: true }).click();
-  await page.getByRole("tab", { name: "Portföy (0)" }).click();
+  await expect(page.getByRole("tab", { name: /Portföy/ })).toHaveCount(0);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("Çalışma ekle");
+  for (const name of ["Logo", "Afiş"]) {
+    await click("Hizmet ekle");
+    await page.locator("dialog input").fill(name);
+    await page.locator("dialog select").first().selectOption("Tasarım");
+    await page.locator("dialog textarea").fill(name + " tasarımı");
+    await click("Kaydet");
+  }
+  const cards = page.locator(".listing");
+  await cards.first().getByText("Portföy ekle").click();
   await page.getByLabel("Çalışma adı").fill("Kıyı logosu");
   const file = page.locator("dialog input[type=file]");
   await file.setInputFiles({
@@ -48,14 +103,27 @@ test("Portföye çalışma ekleme, saklama, düzenleme ve silme", async ({
   await page.locator("dialog textarea").fill("Logo taslağı");
   await click("Kaydet");
   await expect(page.getByText("Çalışma eklendi.")).toBeVisible();
+  const preview = cards.first().locator(".portfolio-preview");
+  await expect(preview).toContainText("1 çalışma");
+  await expect(preview.locator("img")).toBeVisible();
+  await expect(cards.last().locator(".portfolio-preview")).toHaveCount(0);
+  await preview.click();
+  await expect(page.locator("dialog")).toHaveCSS("width", "550px");
+  await expect(page.locator(".portfolio-card img")).toHaveCSS("aspect-ratio", "16 / 9");
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Düzenle", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByText("Portföy (1)")).toBeVisible();
   await page.reload();
+  await cards.last().getByText("Hizmeti incele").click();
+  await expect(page.getByText("Portföy (0)")).toBeVisible();
+  await expect(page.getByText("Logo taslağı")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await cards.first().getByText("Hizmeti incele").click();
+  await expect(page.getByText("Portföy (1)")).toBeVisible();
   await expect(page.getByText("Logo taslağı")).toBeVisible();
   await click("Kıyı logosu");
-  await expect(page.locator("dialog img")).toBeVisible();
+  await expect(page.getByRole("dialog").last().locator("img")).toBeVisible();
   await page.keyboard.press("Escape");
   const menu = page.getByRole("button", { name: "Kıyı logosu işlemleri" });
   await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -80,7 +148,11 @@ test("Portföye çalışma ekleme, saklama, düzenleme ve silme", async ({
   await click("Sil");
   await click("Evet, sil");
   await expect(page.getByText("Portföy (0)")).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await page.goto("/#/profil/0?tab=2");
-  await expect(page.getByText("Portföy (6)")).toBeVisible();
-  await expect(page.getByText("Çalışma ekle")).toHaveCount(0);
+  await expect(page.getByRole("tab").first()).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByText("Portföy ekle")).toHaveCount(0);
 });

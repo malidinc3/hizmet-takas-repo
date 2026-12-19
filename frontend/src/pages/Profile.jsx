@@ -9,16 +9,16 @@ import {
   MessagesSquare,
   Repeat2,
   Share2,
+  Sparkles,
   ArrowRight,
 } from "lucide-react";
 import { people, locationText } from "../data";
 import { Avatar, useApp, Failure, Loading, useShare } from "../common";
 import { profileContent } from "../services/profileService";
-import { Gallery, Reviews } from "../components/ProfileMedia";
+import { Reviews } from "../components/ProfileMedia";
 import Tabs from "../components/Tabs";
 import ListingCard from "../components/ListingCard";
 import OwnListings from "../components/OwnListings";
-import Portfolio from "../Portfolio";
 import { apiBase } from "../services/api";
 import { fetchPerson, useApiData } from "../services/community";
 
@@ -69,8 +69,10 @@ export default function Profile({ id, tab }) {
     : apiBase
       ? remote.data
       : people[id];
-  const index = [0, 1, 2, 3].includes(+tab) ? +tab : 0;
-  if (apiBase && (!own || index === 3)) {
+  // Preserve existing review links. Former portfolio links open services.
+  const tabIds = [0, 1, 3];
+  const index = Math.max(0, tabIds.indexOf(Number(tab)));
+  if (apiBase && (!own || index === 2)) {
     if (remote.error) return <Failure message={remote.error} />;
     if (!remote.data) return <Loading />;
   }
@@ -80,20 +82,17 @@ export default function Profile({ id, tab }) {
     return (
       <Failure message="Bu kullanıcıyı engelledin. Yeni mesaj veya teklif gönderemezsin." />
     );
-  const { offers, needs, works, reviews } = profileContent(p, own);
+  const { offers, needs, reviews } = profileContent(p, own);
   const average = reviews.length
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(
         1,
       )
     : null;
-  const items = ["Hizmetler", "İhtiyaçlar", "Portföy", "Değerlendirmeler"].map(
-    (name, i) => ({
-      name,
-      count: [own ? p.offered : offers, own ? p.wanted : needs, works, reviews][
-        i
-      ].length,
-    }),
-  );
+  const items = [
+    { name: "Hizmetler", count: (own ? p.offered : offers).length },
+    { name: "İhtiyaçlar", count: (own ? p.wanted : needs).length },
+    { name: "Değerlendirmeler", count: reviews.length },
+  ];
   return (
     <div className="stack profile">
       <section className="paper pad row profile-head">
@@ -107,9 +106,14 @@ export default function Profile({ id, tab }) {
         </div>
         <div className="row profile-actions">
           {own ? (
-            <a className="btn" href="#/basla">
-              <Pencil /> Profili düzenle
-            </a>
+            <>
+              <a className="btn" href="#/basla">
+                <Pencil /> Profili düzenle
+              </a>
+              <a className="btn outline" href="#/eslesmeler">
+                <Sparkles aria-hidden="true" /> AI eşleşmelerimi gör
+              </a>
+            </>
           ) : (
             <>
               <button
@@ -126,10 +130,15 @@ export default function Profile({ id, tab }) {
               </button>
             </>
           )}
-          <button className="btn outline" onClick={share}>
-            <Share2 /> Profili paylaş
-          </button>
         </div>
+        <button
+          className="icon profile-share"
+          aria-label="Profili paylaş"
+          title="Profili paylaş"
+          onClick={share}
+        >
+          <Share2 aria-hidden="true" />
+        </button>
       </section>
       <section className="paper pad">
         <div className="bio">
@@ -169,7 +178,7 @@ export default function Profile({ id, tab }) {
         items={items}
         selected={index}
         onSelect={(i) => {
-          location.hash = "/profil/" + id + (i ? "?tab=" + i : "");
+          location.hash = "/profil/" + id + (i ? "?tab=" + tabIds[i] : "");
         }}
       >
         {index < 2 ? (
@@ -179,12 +188,6 @@ export default function Profile({ id, tab }) {
             own={own}
             wanted={index === 1}
           />
-        ) : index === 2 ? (
-          own ? (
-            <Portfolio />
-          ) : (
-            <Gallery p={p} works={works} />
-          )
         ) : (
           <Reviews p={p} rows={reviews} average={average} />
         )}

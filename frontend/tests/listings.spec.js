@@ -1,5 +1,63 @@
 import { test, expect } from "@playwright/test";
 
+test("Tanıtımı kaydedip hizmet ve ihtiyaçları sonraya bırakma", async ({ page }) => {
+  await page.goto("/#/giris");
+  await page.locator("form input[type=email]").fill("demo@example.test");
+  await page.locator("input[type=password]").fill("Demo1234");
+  await page.locator("form .btn").click();
+  await page.getByText("Profilimi düzenle").click();
+  await page.getByLabel("Ad soyad").fill("Nesibe");
+  await page.locator("textarea").fill("Tasarım yapıyorum.");
+  const later = page.getByRole("button", { name: "Daha sonra tamamla" });
+  await expect(page.getByText("Adımı atla")).toHaveCount(0);
+  await later.click();
+  await expect(page).toHaveURL(/#\/$/);
+  await page.reload();
+  await page.getByText("Profilimi düzenle").click();
+  await expect(page.getByLabel("Ad soyad")).toHaveValue("Nesibe");
+  await expect(page.locator("textarea")).toHaveValue("Tasarım yapıyorum.");
+  for (const step of [2, 3]) {
+    await page.goto("/#/basla/" + step);
+    await page.getByLabel("Hizmet adı").fill("Taslak");
+    await later.click();
+    await expect(page).toHaveURL(/#\/$/);
+  }
+  await page.goto("/#/profil/ben");
+  await expect(page.getByText("Hizmetler (0)")).toBeVisible();
+  await expect(page.getByText("İhtiyaçlar (0)")).toBeVisible();
+});
+
+test("Üyelikte yalnızca sunulan hizmetler numaralanır", async ({ page }) => {
+  await page.goto("/#/giris");
+  await page.locator("form input[type=email]").fill("demo@example.test");
+  await page.locator("input[type=password]").fill("Demo1234");
+  await page.locator("form .btn").click();
+  await page.getByText("Profilimi düzenle").click();
+  await page.getByText("Kaydet ve devam et").click();
+  await expect(page.locator("main h1")).toHaveText("Hizmet ekle");
+  for (const title of ["Gitar", "Piyano", "Keman"]) {
+    await page.getByLabel("Hizmet adı").fill(title);
+    await page.locator("select").first().selectOption("Müzik ve sanat");
+    await page.locator("textarea").fill("Ders veriyorum.");
+    await page.getByRole("button", { name: "Yeni hizmet ekle" }).click();
+  }
+  const services = page.locator("main .mint h3");
+  const numbers = page.locator("main .service-number");
+  await expect(numbers).toHaveText(["1. Hizmet", "2. Hizmet", "3. Hizmet"]);
+  await expect(numbers.first()).toHaveCSS("font-size", "12px");
+  await expect(services).toHaveText(["Gitar", "Piyano", "Keman"]);
+  await page.getByRole("button", { name: "Sil", exact: true }).nth(1).click();
+  await page.getByText("Evet, sil").click();
+  await expect(numbers).toHaveText(["1. Hizmet", "2. Hizmet"]);
+  await expect(services).toHaveText(["Gitar", "Keman"]);
+  await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
+  await page.getByLabel("Hizmet adı").fill("Resim");
+  await page.locator("select").first().selectOption("Müzik ve sanat");
+  await page.locator("textarea").fill("Ders almak istiyorum.");
+  await page.getByRole("button", { name: "İhtiyaç ekle" }).click();
+  await expect(page.locator("main .lilac h3")).toHaveText("Resim");
+});
+
 test("Kaydet ve devam et son hizmeti ve ihtiyacı bir kez kaydeder", async ({
   page,
 }) => {
@@ -8,7 +66,7 @@ test("Kaydet ve devam et son hizmeti ve ihtiyacı bir kez kaydeder", async ({
   await page.locator("input[type=password]").fill("Demo1234");
   await page.locator("form .btn").click();
   await page.getByText("Profilimi düzenle").click();
-  await page.getByText("Adımı atla").click();
+  await page.getByText("Kaydet ve devam et").click();
   const advance = () =>
     page.getByText("Kaydet ve devam et", { exact: true }).click();
   for (const title of ["Gitar dersi", "Keratin bakımı"]) {
