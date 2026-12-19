@@ -78,28 +78,55 @@ test("Küçük ekranlarda taşma ve JS hatası yok", async ({ page: p }) => {
   }
   expect(errors).toEqual([]);
 });
-test("API sözleşmesi ile arama ve ilan oluşturma", async ({ page: p }) => {
-  let sent;
+test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
+  page: p,
+}) => {
+  let sent = null;
+  const listing = {
+    id: 26,
+    user_id: 20,
+    skill_id: 7,
+    type: "offered",
+    description: "Gerçek katalog ilanı",
+  };
   await p.route("http://127.0.0.1:8199/**", (route) => {
     const url = new URL(route.request().url());
     const data = {
-      "/openapi.json": { paths: { "/skills": {}, "/search": {} } },
       "/skills": [{ id: 7, name: "Tasarım" }],
       "/users/me": { id: 15, name: "Demo" },
-      "/search": [],
+      "/users/20": { id: 20, name: "Nesibe" },
+      "/users/20/services": [listing],
+      "/users/20/reviews": [],
+      "/users/15": { id: 15, name: "Demo" },
+      "/users/15/reviews": [],
+      "/search": url.searchParams.get("q") === "Tasarım" ? [listing] : [],
       "/users/15/services": [],
     };
-    if (url.pathname === "/services") sent = route.request().postDataJSON();
+    if (url.pathname === "/services" && route.request().method() === "POST") {
+      sent = route.request().postDataJSON();
+      expect(route.request().headers()["x-local-demo-user"]).toBe("15");
+      data["/services"] = { ...sent, id: 27, user_id: 15 };
+    }
     return route.fulfill({
       json: data[url.pathname] || {},
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "*",
+      },
     });
   });
-  await p.goto("/#/api");
-  await p.getByText("Yerel demo profilimi aç").click();
-  await p.getByLabel("Beceri").selectOption("7");
+  await p.goto("http://127.0.0.1:5190/#/kesfet");
+  await expect(p.getByText("Backend servisleri")).toHaveCount(0);
+  await p.getByLabel("Hizmet veya kişi ara").fill("Tasarım");
+  await p.getByRole("link", { name: "Hizmeti incele" }).click();
+  await expect(p.locator("main h1")).toHaveText("Tasarım");
+  await expect(p.locator("main")).toContainText("Gerçek katalog ilanı");
+  await p.goto("http://127.0.0.1:5190/#/profil/ben");
+  await p.getByRole("button", { name: "Yerel demo ile giriş yap" }).click();
+  await p.getByRole("button", { name: "Hizmet ekle" }).click();
+  await p.getByLabel("Hizmet adı").selectOption("7");
   await p.getByLabel("Açıklama").fill("Örnek");
-  await p.getByText("İlan ekle").click();
-  await expect(p.locator("main")).toContainText("İlan kaydedildi");
+  await p.locator("dialog button[type=submit]").click();
+  await expect(p.locator("main")).toContainText("Hizmet eklendi.");
   expect(sent).toEqual({ skill_id: 7, type: "offered", description: "Örnek" });
 });

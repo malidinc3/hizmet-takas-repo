@@ -135,23 +135,37 @@ export function PersonCard({ p, service = false, compact = false }) {
         <h3>{p.name}</h3>
         <small>
           <MapPin />
-          {locationText(p)} · <Star />
-          {p.rating}/5
+          {locationText(p) || "Konum belirtilmedi"}
+          {p.rating != null && (
+            <>
+              {" "}
+              · <Star />
+              {p.rating}/5
+            </>
+          )}
         </small>
       </div>
       {!compact && <p>{service ? p.description : p.bio}</p>}
       <div className="tags">
         <span className="mint">Sunuyor · {p.title}</span>
-        <span className="lilac">Arıyor · {p.wants[0]}</span>
+        {p.wants[0] && <span className="lilac">Arıyor · {p.wants[0]}</span>}
       </div>
-      <small>
-        {p.mode}
-        {!compact && (service ? " · " + p.level : " · " + p.swaps + " takas")}
-      </small>
+      {!p.remote && (
+        <small>
+          {p.mode}
+          {!compact && (service ? " · " + p.level : " · " + p.swaps + " takas")}
+        </small>
+      )}
       <div className="row">
         <a
           className="btn outline"
-          href={service ? "#/hizmet/" + p.id : "#/profil/" + p.id}
+          href={
+            service
+              ? "#/hizmet/" +
+                p.id +
+                (p.listingId ? `?service=${p.listingId}` : "")
+              : "#/profil/" + p.id
+          }
         >
           {service ? "Hizmeti incele" : "Profili incele"}
         </a>
@@ -165,18 +179,22 @@ export function PersonCard({ p, service = false, compact = false }) {
   );
 }
 export function useShare() {
-  const { notify } = useApp();
+  const { notify, profile } = useApp();
   return async () => {
-    if (location.hash.split("?")[0] === "#/profil/ben")
+    const own = location.hash.split("?")[0] === "#/profil/ben";
+    if (own && !profile.remote)
       return notify(
         "Demo profilin yalnızca bu sekmede kayıtlı. Paylaşılabilir profil bağlantısı henüz yok.",
         "Profili paylaş",
       );
+    const link = own
+      ? `${location.origin}${location.pathname}#/profil/${profile.id}`
+      : location.href;
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(link);
       notify("Bağlantı kopyalandı");
     } catch {
-      notify(location.href);
+      notify(link);
     }
   };
 }

@@ -132,6 +132,9 @@ function EmptyMatches({ profile, preview, showPreview }) {
   );
 }
 
+import { apiBase } from "../services/api";
+import { fetchMatches } from "../services/community";
+
 export default function Matches() {
   const { profile, setProfile, blocked } = useApp();
   const [editing, edit] = useState(false);
@@ -147,7 +150,7 @@ export default function Matches() {
     let current = true;
     loading(true);
     fail("");
-    loadMatches(profile, blocked, preview)
+    (apiBase ? fetchMatches(profile) : loadMatches(profile, blocked, preview))
       .then((data) => {
         if (!current) return;
         setRows(data);
@@ -185,7 +188,7 @@ export default function Matches() {
       if (preview) omit(ids);
       else {
         const next = { ...profile, hiddenMatches: ids };
-        persistProfile(next);
+        if (!apiBase) persistProfile(next);
         setProfile(next);
       }
       setNotice(
@@ -196,7 +199,9 @@ export default function Matches() {
       setStorageError(err.message);
     }
   }
-  const visible = rows.filter((m) => !hidden.includes(m.person.id));
+  const visible = rows.filter(
+    (m) => !hidden.includes(m.person.id) && !blocked.includes(m.person.id),
+  );
   return (
     <section className="matches stack">
       <div className="match-heading row between">
@@ -207,7 +212,7 @@ export default function Matches() {
           <p>Senin sunduğunu arayan, aradığını sunan kişiler.</p>
         </div>
         <div className="row">
-          {!preview && (
+          {!apiBase && !preview && (
             <button className="btn white" onClick={() => edit(true)}>
               <SlidersHorizontal />
               Tercihleri düzenle
@@ -221,8 +226,9 @@ export default function Matches() {
       </div>
       <div className="match-note row between">
         <small>
-          Demo · Yapay zekâ servisi bağlı değil. Örnek puanlar başarı garantisi
-          vermez.
+          {apiBase
+            ? "Öneriler, karşılıklı hizmet ve ihtiyaç ilanlarına göre hesaplanır."
+            : "Demo · Yapay zekâ servisi bağlı değil. Örnek puanlar başarı garantisi vermez."}
         </small>
         {hidden.length > 0 && (
           <button className="link" onClick={() => changeHidden([])}>
@@ -242,6 +248,7 @@ export default function Matches() {
           </button>
         </div>
       ) : (
+        !apiBase &&
         (!profile.city || !profile.name?.trim()) && (
           <div className="paper round row between reminder">
             <p>
@@ -272,12 +279,23 @@ export default function Matches() {
       ) : visible.length ? (
         visible.map((match) => (
           <MatchCard
-            key={match.person.id}
+            key={
+              apiBase
+                ? `${match.person.listingId}-${match.offer.id}`
+                : match.person.id
+            }
             preview={preview}
             match={match}
             hide={(id) => changeHidden([...hidden, id])}
           />
         ))
+      ) : apiBase ? (
+        <div className="paper pad stack">
+          <h2>Henüz karşılıklı eşleşme yok</h2>
+          <a className="link" href="#/profil/ben">
+            Hizmet ve ihtiyaç ilanlarını düzenle
+          </a>
+        </div>
       ) : (
         <EmptyMatches
           profile={profile}

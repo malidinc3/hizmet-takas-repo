@@ -1,5 +1,18 @@
 # API design v0.1 — proposed contract
 
+## E-posta koduyla kayıt ve oturum
+
+`AUTH_EMAIL_CODE_MODE=smtp` etkin olduğunda kayıt ve giriş için aynı kod akışı kullanılır. Yeni kayıt isteği `name` ve `email`, giriş isteği `email` gönderir.
+
+| İşlem | İstek | Yanıt |
+|---|---|---|
+| `GET /auth/email-code/status` | Gövde yok | `200` ve gönderici yapılandırması için `available` |
+| `POST /auth/email-code/request` | `{ "name": "Ali", "email": "ali@example.com" }` | `202` ve `challenge_id` |
+| `POST /auth/email-code/confirm` | `{ "challenge_id": "…", "code": "012345" }` | `200`, `access_token` ve `token_type` |
+| `POST /auth/email-code/logout` | `Authorization: Bearer …` | `204` |
+
+Özel uç noktalar `Authorization: Bearer …` başlığını kullanır. Kod gönderimi SMTP yapılandırmasına bağlıdır. Geçersiz veya süresi dolan kod `400`, geçersiz oturum `401`, gönderim sınırı `429`, gönderici ya da depolama erişim sorunu `503` döndürür. E-posta kodu modunda profil oluşturma kod onayıyla gerçekleşir.
+
 ### E-posta doğrulama
 
 - `POST /auth/email-verification/request` isteği `{"email":"user@example.test"}` alır. Geçerli isteklerde kullanıcı kaydı, mevcut doğrulama durumu veya yeniden gönderim sınırından bağımsız olarak aynı `202` yanıtını verir. Uygun kullanıcı için arka planda e-posta hazırlanır. `202`, teslimat onayı değildir.

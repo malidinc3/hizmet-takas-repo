@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, status
 
+from app.routers.email_code_auth import bearer_token, get_auth
 from app.models.profile import Profile
 from app.schemas.profile import PrivateProfile, ProfileCreate, ProfileUpdate, PublicProfile
 from app.services.profile_repository import EmailAlreadyExists
@@ -17,7 +18,14 @@ def get_profile_service(request: Request) -> ProfileService:
 def get_current_profile_id(
     request: Request,
     actor: Annotated[str | None, Header(alias="X-Local-Demo-User")] = None,
+    authorization: Annotated[str | None, Header()] = None,
 ) -> int:
+    if request.app.state.email_code_mode:
+        token = bearer_token(authorization)
+        user_id = get_auth(request).session(token)
+        if user_id is None:
+            raise HTTPException(401, "Invalid session")
+        return user_id
     resolve_demo_profile_id = request.app.state.resolve_demo_profile_id
     if (
         resolve_demo_profile_id is None
@@ -40,7 +48,9 @@ CurrentProfileId = Annotated[int, Depends(get_current_profile_id)]
 
 
 @router.post("", response_model=PrivateProfile, status_code=status.HTTP_201_CREATED)
-def create_profile(data: ProfileCreate, service: ProfileServiceDep) -> Profile:
+def create_profile(data: ProfileCreate, service: ProfileServiceDep, request: Request) -> Profile:
+    if request.app.state.email_code_mode:
+        raise HTTPException(403, "Use email code registration")
     try:
         return service.create(data)
     except EmailAlreadyExists as error:

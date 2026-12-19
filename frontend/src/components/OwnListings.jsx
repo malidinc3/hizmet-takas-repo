@@ -28,9 +28,19 @@ const sections = [
     hint: "Destek almak istediğin konuyu ve tercihlerini belirt.",
   },
 ];
+import { apiBase } from "../services/api";
+
+function listingErrors(draft, wanted) {
+  if (!apiBase) return validateListing(draft, wanted);
+  return {
+    ...(!draft.skill_id && { title: "Bir beceri seç." }),
+    ...(!draft.description.trim() && { description: "Kısa bir açıklama yaz." }),
+  };
+}
+
 export default function OwnListings({ wanted }) {
   const section = sections[wanted ? 1 : 0];
-  const { profile, setProfile, setDialog } = useApp();
+  const { profile, setProfile, setDialog, saveListing } = useApp();
   const { kind, add, empty, hint } = section;
 
   const list = profile[kind];
@@ -38,6 +48,7 @@ export default function OwnListings({ wanted }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState("");
+  const [busy, setBusy] = useState(false);
   function open(index, remove = false) {
     setMessage("");
     setFailure("");
@@ -53,16 +64,23 @@ export default function OwnListings({ wanted }) {
     setFailure("");
     setErrors({});
   }
-  function commit(index, item, success) {
-    const next = updateListings(profile, kind, index, item);
+  async function commit(index, item, success) {
+    if (busy) return;
+    setBusy(true);
     try {
-      persistProfile(next);
+      if (apiBase) await saveListing(kind, index, item);
+      else {
+        const next = updateListings(profile, kind, index, item);
+        persistProfile(next);
+        setProfile(next);
+      }
     } catch (error) {
       setMessage("");
       setFailure(error.message);
       return;
+    } finally {
+      setBusy(false);
     }
-    setProfile(next);
     close();
     setMessage(success);
   }
@@ -70,7 +88,7 @@ export default function OwnListings({ wanted }) {
     event.preventDefault();
     const { index, remove, draft } = editor;
     if (remove) return commit(index, null, "Kayıt silindi.");
-    const invalid = validateListing(draft, wanted);
+    const invalid = listingErrors(draft, wanted);
     setErrors(invalid);
     if (Object.keys(invalid).length) return;
     commit(
@@ -109,7 +127,7 @@ export default function OwnListings({ wanted }) {
         </p>
       )}
       <div className="row between own-tools">
-        <small>Pasif kayıtları yalnızca sen görebilirsin.</small>
+        {!apiBase && <small>Pasif kayıtları yalnızca sen görebilirsin.</small>}
         <button className="btn" onClick={() => open(-1)}>
           <Plus />
           {add}
@@ -130,14 +148,17 @@ export default function OwnListings({ wanted }) {
                   onEdit={() => open(i)}
                   onDelete={() => open(i, true)}
                   active={item.active !== false}
-                  onToggle={() =>
-                    commit(
-                      i,
-                      { ...item, active: item.active === false },
-                      item.active === false
-                        ? "Kayıt aktif hale getirildi."
-                        : "Kayıt pasif hale getirildi.",
-                    )
+                  onToggle={
+                    apiBase
+                      ? undefined
+                      : () =>
+                          commit(
+                            i,
+                            { ...item, active: item.active === false },
+                            item.active === false
+                              ? "Kayıt aktif hale getirildi."
+                              : "Kayıt pasif hale getirildi.",
+                          )
                   }
                 />
                 {!wanted && (
@@ -187,7 +208,7 @@ export default function OwnListings({ wanted }) {
                 set={(draft) => {
                   setEditor({ ...editor, draft });
                   if (Object.keys(errors).length)
-                    setErrors(validateListing(draft, wanted));
+                    setErrors(listingErrors(draft, wanted));
                 }}
               />
             )}
@@ -199,6 +220,7 @@ export default function OwnListings({ wanted }) {
             <div className="row">
               <button
                 type="submit"
+                disabled={busy}
                 className={editor.remove ? "btn danger-btn" : "btn"}
               >
                 {editor.remove ? "Evet, sil" : "Kaydet"}

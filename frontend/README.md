@@ -11,9 +11,9 @@ npm.cmd ci
 .\baslat.cmd
 ```
 
-Windows'ta ilk kurulumdan sonra `baslat.cmd` dosyasına çift tıklayın. Site açıksa mevcut sunucuyu kullanır. Diğer sistemlerde `npm ci` ve `npm run dev` kullanın. `npm.cmd run build` üretim dosyalarını `dist/` klasörüne yazar. `npm.cmd run preview` bu derlemeyi sunar. `npm.cmd test` Microsoft Edge ile Playwright testlerini çalıştırır. Testler ayrı bir Vite sunucusu için 5189 numaralı portu kullanır. API yanıtları test içinde taklit edilir.
+Windows'ta ilk kurulumdan sonra `baslat.cmd` dosyasına çift tıklayın. Site açıksa mevcut sunucuyu kullanır. Diğer sistemlerde `npm ci` ve `npm run dev` kullanın. `npm.cmd run build` üretim dosyalarını `dist/` klasörüne yazar. `npm.cmd run preview` bu derlemeyi sunar. `npm.cmd test` Microsoft Edge ile Playwright testlerini çalıştırır. Test sunucuları sırasıyla 5189, 5190 ve 5191 portlarında API’siz demo, API bağlantılı sayfalar ve e-posta kodu akışını sınar.
 
-## Demo kapsamı
+## API adresi verilmeden çalışan demo
 
 - Ana sayfa, üyelik ve giriş, e-posta doğrulama, şifre kurtarma, dört adımlı profil oluşturma, Keşfet, hizmet detayları ve profil görünümü hazır. Profilde çizgili sekmeler, örnek ilanlar, portföy ve yayımlanmış yorumlar bulunur. Kendi demo profilinin dışarıdan erişilen bir adresi yoktur.
 - Örnek e-posta ve şifreyle deneyin. Gerçek hesap açılmaz, şifre kaydedilmez. Üyelikte en az sekiz karakter, bir büyük harf ve bir rakam geçici kurallardır. E-posta bağlantıları ekrandaki demo düğmesiyle canlandırılır.
@@ -21,21 +21,39 @@ Windows'ta ilk kurulumdan sonra `baslat.cmd` dosyasına çift tıklayın. Site a
 - Eşleşme denemek için İngilizce konuşma pratiği sunup Logo tasarımı isteyin. Demo karşılıklı ad eşitliğine bakar. AI, mesajlaşma, e-posta, moderasyon, tam takas yönetimi, sosyal bağlantılar ve hukuki metinler henüz bağlı değildir.
 - Örnek fotoğrafların kaynakları ve lisansı [SOURCES.txt](public/photos/SOURCES.txt) dosyasındadır.
 
-## Hizmet ve portföy yönetimi
+### Demo hizmet ve portföy yönetimi
 
 **Profilim** sayfasında ilgili sekmeden **Hizmet ekle**, **İhtiyaç ekle** veya **Çalışma ekle** seçeneğini kullanın. Kartın sağ üstündeki üç noktadan düzenleme ve silme işlemlerine erişilir. Hizmetler ve ihtiyaçlar aynı menüden pasif veya aktif yapılabilir. Pasif kayıtlar yalnızca sahibinin profilinde görünür ve eşleşmelere katılmaz. Eski yönetim bağlantıları ilgili profil sekmesine yönlendirilir.
 
 Bu ekran yalnızca yerel demo verisine yazar. İlan durumu, seviye, öncelik, hizmet biçimi ve portföy yükleme kuralları sunucuyla netleştirilmeli. Görsel başına 5 MB sınırı bu demoya özgüdür. İzinler ve kayıt sahipliği sunucuda doğrulanmalıdır.
 
-## Eşleşmeler
+### Demo eşleşmeleri
 
 `/#/eslesmeler` ekranında aktif hizmetler ve ihtiyaçlar iki yönde de adlarına göre karşılaştırılır. Çevrim içi hizmetler için iki tarafın da çevrim içi çalışabilmesi gerekir. Yüz yüze öneriler aynı il ve uyumlu hizmet biçimi gerektirir. Bu kurallar yalnızca demo içindir. Tercihleri düzenlemek profil konumunu ve kayıtların hizmet biçimini de değiştirir. Gizlenen kişiler sekme oturumunda saklanır. Engellenen kişiler önerilmez.
 
 Örnek profil, eşleşme olmadığında **Örnek eşleşmeleri gör** ile açılır ve kendi kayıtlarınızı değiştirmez. Teklif göndermeyi kendi kayıtlarınızla deneyin. Kartlardaki puan ve açıklamalar örnek veridir. Gerçek model çalıştırılmaz. API sözleşmesi kesinleştiğinde `src/services/matchingService.js` üzerinden sunucunun sağladığı puan ve açıklama kullanılmalıdır. Taslaktaki puan ölçeği henüz kesinleşmemiştir.
 
-## İsteğe bağlı API denemesi
+## Backend servislerini tarayıcıdan kullanma
 
-Backend yerelde çalışırken `/openapi.json` içeriğini kontrol edin. `frontend/.env.local` dosyasına `VITE_API_URL=http://127.0.0.1:8000` ekleyip Vite'ı yeniden başlatın. `/#/api` sayfasında arama, beceri listesi, profil görüntüleme, kendi profilini güncelleme ve ilan ekleme, düzenleme, silme denenebilir. İstekler doğrudan seçilen sunucuya gider. Yalnızca yerel test verisi kullanın. CORS izni ve özel işlemler için backend demo kimliği gerekir. Demo giriş ekranı backend kimliği sağlamaz. Ana ekranlar bundan bağımsız sentetik veri kullanır.
+### E-posta koduyla gerçek kayıt
+
+Yerel PostgreSQL veritabanına 001–005 migration’larını uygula. Backend’de `AUTH_EMAIL_CODE_MODE=smtp` ve rastgele en az 32 karakterlik `AUTH_EMAIL_CODE_KEY` ayarla. `VERIFICATION_SMTP_HOST`, `VERIFICATION_SMTP_PORT`, `VERIFICATION_SMTP_USER`, `VERIFICATION_SMTP_FROM` ve `VERIFICATION_SMTP_PASSWORD` alanları backend’de kalır. Frontend’e yalnızca `VITE_API_URL` ve `VITE_EMAIL_CODE_AUTH=true` ver.
+
+**Üye ol** sayfasında adını ve e-postanı gir. Gmail SMTP kullanılıyorsa doğrulama kodu gönderici Gmail hesabından gelir. Altı haneli kodu onaylayınca PostgreSQL profili ve 12 saatlik oturum oluşturulur. Sonraki girişlerde aynı e-postayla yeni kod istenir. Kodlar 10 dakika geçerlidir ve beş yanlış denemede kapanır. Aynı adrese yeniden kod göndermek için 60 saniye bekle.
+
+Windows demo kurulumunda bir defalık `postgresql-local/Gmail-gonderici-kur.cmd` dosyası gönderici hesabının Google uygulama şifresini gizli girişle alır. SMTP oturumunu doğrular ve ayarları yerel `postgresql-local/.env.demo-mail` dosyasına kaydeder. Çalışan demo backend yeni ayarları sonraki istekte okur. [Google uygulama şifresi](https://support.google.com/accounts/answer/185833?hl=tr)
+
+### Yerel örnek kullanıcıyla geliştirme
+
+1. Backend’in `.env` dosyasında `FRONTEND_ORIGINS=http://127.0.0.1:5173` ayarla. Yerel PostgreSQL kullanıyorsan `DATABASE_URL` değerini gir. Takas, eşleşme ve yorumlar için migration 001–002, e-posta doğrulaması için 004 gerekir. Demo beceri kataloğu için `backend/db/demo_seed.sql` dosyasını uygula.
+2. `frontend/.env.local` dosyasında backend adresini, örneğin `VITE_API_URL=http://127.0.0.1:8000` olarak ayarla. Vite’ı yeniden başlat ve [ana sayfayı](http://127.0.0.1:5173/) aç.
+3. Yerel PostgreSQL üzerinde yazma işlemleri için backend’de `PROFILE_DEMO_MODE=local` ve `PROFILE_DEMO_ACTORS=local`, frontend’de `VITE_LOCAL_DEMO_ACTORS=true` ayarla. Uvicorn’u loopback adresinde `--no-proxy-headers` ile çalıştır. Giriş sayfasından **Yerel demo ile giriş yap** düğmesini kullan. İki kullanıcıyla denemek için ayrı tarayıcı oturumlarında iki demo profili oluşturup doğrulama bağlantılarını aynı oturumlarda aç.
+4. E-posta bağlantıları için backend’de `VERIFICATION_FRONTEND_URL=http://127.0.0.1:5173/verify-email` ve SMTP ayarlarını gir. E-posta bağlantısı Nesibe’nin doğrulama ekranını açar. **E-postamı doğrula** düğmesi bağlantıyı backend’e gönderir.
+
+- **Keşfet ve hizmet detayı** beceri kataloğunu ve etkin hizmet ilanlarını API’den okur. Kişiler sekmesi, hizmet sunan profilleri onların adlarıyla birlikte arar. Ana sayfadaki beceri ve profil bağlantıları aynı kayıtları açar.
+- **Profilim** ad ve tanıtımı kaydeder. Profil ve başlangıç adımlarından `offered` ve `wanted` ilanları eklenebilir, düzenlenebilir ve silinebilir. İlan formu katalogdan `skill_id` seçtirir.
+- **Eşleşmeler ve Takaslarım** karşılıklı beceri önerilerini, teklifleri, durum geçişlerini ve iki taraflı değerlendirmeleri kullanır. Uygun işlemler, kullanıcının gönderen veya alıcı olması ve takas durumuna göre görünür.
+- E-posta kodu modu ayrı bir oturum akışı sağlar. Mesajlaşma, portföy ve şikâyet için API entegrasyonu bekleniyor. Konum, deneyim seviyesi, hizmet biçimi, kategori, ilanı pasife alma ve öncelik kontrolleri mevcut API’deki profil, beceri ve ilan sözleşmesi genişletilince bağlanabilir. API’siz demo bu ekranları denemeye devam eder.
 
 Planned screens: demo user, profile, offered/wanted services, search, reciprocal matches, exchange proposals and status, reviews.
 Use the [API contract](../docs/api-design.md) for screens backed by mock data. The Profile, Services and Search APIs can be tried in [local Swagger](http://127.0.0.1:8000/docs) when their backend code is present on the running branch. Agree API base URL, CORS origins and authentication with the backend team.
@@ -51,4 +69,4 @@ Use the [API contract](../docs/api-design.md) for screens backed by mock data. T
 - Arama ekranı için `GET /search` çağrısına isteğe bağlı `q` (en fazla 100 karakter) ve `type` (`offered` veya `wanted`) gönder. Tüm türler seçiliyse `type` parametresini gönderme. Sonuçlar ilan dizisi olarak gelir. Beceri adını göstermek için `skill_id` değerini `GET /skills` yanıtıyla eşleştir. `200` ve boş dizi, sonuç bulunmadığı anlamına gelir. [Arama sözleşmesi](../docs/api-design.md#manual-search-mock-contract)
 - Takas ekranı `status`, `sender_confirmed` ve `receiver_confirmed` alanlarını kullanır. Yorumlar iki kullanıcı da değerlendirme gönderince herkese görünür. Eşleşmeler karşılıklı beceri ilanlarından hesaplanır. İki kullanıcıyla denemek için [yerel demo](../README.md#local-profile-demo) adımlarını izle. [API sözleşmesi](../docs/api-design.md#exchanges-reviews-and-matching)
 
-> MIS 411 projesinde Nesibe olarak frontend ve API entegrasyonu üzerinde çalışıyorum. Önce `frontend/README.md`, `docs/api-design.md` ve mevcut Git dalını incele. Profile API `feature/profile`, Services API `feature/services` ve manuel arama `feature/search` dalında geliştirildi. Çalıştırdığım backend’in `/openapi.json` çıktısından ilgili endpoint’lerin erişilebilirliğini doğrula. Erişilebilir API’lerle entegrasyon görevimde ilerle. Henüz erişilemeyen endpoint’ler için API taslağıyla uyumlu mock veri kullan. Beklenen yüklenme, boş liste ve hata durumlarını arayüzde ele al. Framework seçimi, CORS ve kimlik doğrulama için ekipte alınmış kararları kontrol et ve açık entegrasyon noktalarını belirt.
+> MIS 411 projesinde Nesibe olarak mevcut arayüzü geliştiriyorum. `feature/frontend-api-integration` dalında `frontend/README.md` ve `docs/api-design.md` dosyalarını oku. `VITE_API_URL` ayarlı olduğunda Keşfet, Profilim, Eşleşmeler, Takaslarım ve e-posta doğrulama kendi sayfalarından FastAPI’ye istek yapar. Ortak istekler `src/services/api.js`, veri uyarlamaları `src/services/community.js` içinde. Yeni özellikleri ilgili sayfanın akışında geliştir. Profil ve ilan formlarına sunucu alanı eklemeden önce Halil ve Ali ile sözleşmeyi netleştir. `npm.cmd test` ile API’li ve API’siz akışları sına.

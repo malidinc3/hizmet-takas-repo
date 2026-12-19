@@ -22,6 +22,7 @@ const comments = [
 ];
 
 export function publicWorks(p) {
+  if (p.remote) return [];
   return workTitles.map((title, i) => ({
     title,
     image: photo([20, 19, 21, 2, 10, 6][i]),
@@ -69,12 +70,14 @@ export function getService(person, index) {
 
 export function profileContent(p, own) {
   const active = (item) => item.active !== false;
-  const offers = own
-    ? p.offered.filter(active)
-    : p.offers.map((title, i) => listing(p, title, i, false));
-  const needs = own
-    ? p.wanted.filter(active)
-    : p.wants.map((title, i) => listing(p, title, i, true));
+  const offers =
+    own || p.remote
+      ? p.offered.filter(active)
+      : p.offers.map((title, i) => listing(p, title, i, false));
+  const needs =
+    own || p.remote
+      ? p.wanted.filter(active)
+      : p.wants.map((title, i) => listing(p, title, i, true));
   const works = own ? (p.portfolio ?? []) : publicWorks(p);
   const reviews = publishedReviews(own ? { reviews: p.reviews ?? [] } : p);
   return { offers, needs, works, reviews };

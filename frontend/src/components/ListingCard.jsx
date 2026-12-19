@@ -8,7 +8,9 @@ export default function ListingCard({
   return (
     <article className="paper stack listing">
       <div className="row between listing-labels">
-        <span className={wanted ? "lilac" : "mint"}>{item.category}</span>
+        <span className={wanted ? "lilac" : "mint"}>
+          {item.category || (wanted ? "İhtiyaç" : "Hizmet")}
+        </span>
         {management && (
           <small
             className={
@@ -21,13 +23,15 @@ export default function ListingCard({
       </div>
       <h3>{item.title}</h3>
       <p>{item.description}</p>
-      <div className="listing-info">
-        <small>
-          {wanted ? "Beklenen seviye" : "Deneyim"} · {item.level}
-        </small>
-        <small>Hizmet biçimi · {item.mode}</small>
-        {wanted && <small>Öncelik · {item.priority}</small>}
-      </div>
+      {item.mode && (
+        <div className="listing-info">
+          <small>
+            {wanted ? "Beklenen seviye" : "Deneyim"} · {item.level}
+          </small>
+          <small>Hizmet biçimi · {item.mode}</small>
+          {wanted && <small>Öncelik · {item.priority}</small>}
+        </div>
+      )}
       {children}
     </article>
   );

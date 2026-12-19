@@ -12,13 +12,15 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { people, locationText } from "../data";
-import { Avatar, useApp, Failure, useShare } from "../common";
+import { Avatar, useApp, Failure, Loading, useShare } from "../common";
 import { profileContent } from "../services/profileService";
 import { Gallery, Reviews } from "../components/ProfileMedia";
 import Tabs from "../components/Tabs";
 import ListingCard from "../components/ListingCard";
 import OwnListings from "../components/OwnListings";
 import Portfolio from "../Portfolio";
+import { apiBase } from "../services/api";
+import { fetchPerson, useApiData } from "../services/community";
 
 function Listings({ items, person, own, wanted }) {
   if (own) return <OwnListings key={String(wanted)} wanted={wanted} />;
@@ -34,7 +36,15 @@ function Listings({ items, person, own, wanted }) {
               {!wanted && (
                 <a
                   className="link"
-                  href={"#/hizmet/" + person.id + (i ? "?service=" + i : "")}
+                  href={
+                    "#/hizmet/" +
+                    person.id +
+                    (person.remote
+                      ? "?service=" + item.id
+                      : i
+                        ? "?service=" + i
+                        : "")
+                  }
                 >
                   Hizmeti incele <ArrowRight />
                 </a>
@@ -49,9 +59,21 @@ function Listings({ items, person, own, wanted }) {
 export default function Profile({ id, tab }) {
   const { profile, blocked, action } = useApp(),
     own = id === "ben",
-    p = own ? profile : people[id],
     share = useShare();
+  const remote = useApiData(
+    () => fetchPerson(own ? profile.id : Number(id), undefined, true),
+    [id, own && profile.id],
+  );
+  const p = own
+    ? { ...profile, reviews: remote.data?.reviews ?? profile.reviews }
+    : apiBase
+      ? remote.data
+      : people[id];
   const index = [0, 1, 2, 3].includes(+tab) ? +tab : 0;
+  if (apiBase && (!own || index === 3)) {
+    if (remote.error) return <Failure message={remote.error} />;
+    if (!remote.data) return <Loading />;
+  }
   if (!p || (!own && !Number.isInteger(p.id)))
     return <Failure message="Profil bulunamadı" />;
   if (!own && blocked.includes(p.id))
@@ -115,8 +137,14 @@ export default function Profile({ id, tab }) {
           <p>{p.bio || "Henüz bir tanıtım eklenmedi."}</p>
           <small>
             <MapPin />
-            {locationText(p) || "Belirtilmedi"} <CalendarDays />
-            {own ? "Demo üyeliği" : "Kasım 2026'dan beri üye"}
+            {locationText(p) || "Belirtilmedi"}
+            {!p.remote && (
+              <>
+                {" "}
+                <CalendarDays />
+                {own ? "Demo üyeliği" : "Kasım 2026'dan beri üye"}
+              </>
+            )}
           </small>
         </div>
       </section>
@@ -124,7 +152,7 @@ export default function Profile({ id, tab }) {
         {[
           [Star, "Ortalama puan", average ? average + "/5" : "Henüz puan yok"],
           [MessagesSquare, "Değerlendirme sayısı", reviews.length],
-          [Repeat2, "Tamamlanan takas", p.swaps || 0],
+          ...(!p.remote ? [[Repeat2, "Tamamlanan takas", p.swaps || 0]] : []),
         ].map(([I, t, n]) => (
           <div key={t} className="paper row">
             <I />
@@ -152,7 +180,7 @@ export default function Profile({ id, tab }) {
             wanted={index === 1}
           />
         ) : index === 2 ? (
-          own ? (
+          own && !apiBase ? (
             <Portfolio />
           ) : (
             <Gallery p={p} works={works} />

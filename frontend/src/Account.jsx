@@ -38,14 +38,112 @@ function Password({ label, value, set }) {
     </label>
   );
 }
+import { apiBase, apiRequest, emailCodeAuth, localActors } from "./services/api";
+
 export function Auth({ path, afterLogin = "/" }) {
+  return emailCodeAuth
+    ? <EmailCodeAccount path={path} afterLogin={afterLogin} />
+    : <DemoAccount path={path} afterLogin={afterLogin} />;
+}
+
+function EmailCodeAccount({ path, afterLogin }) {
+  const { login } = useApp();
+  const signup = path === "uye";
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function run(operation) {
+    setBusy(true);
+    setError("");
+    try { await operation(); }
+    catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+
+  function requestCode(event) {
+    event.preventDefault();
+    return run(async () => {
+      const payload = { email: email.trim(), ...(signup && { name: name.trim() }) };
+      const result = await apiRequest("/auth/email-code/request", "POST", payload);
+      setChallenge(result.challenge_id);
+      setCode("");
+    });
+  }
+
+  function confirmCode(event) {
+    event.preventDefault();
+    return run(async () => {
+      const session = await apiRequest("/auth/email-code/confirm", "POST", {
+        challenge_id: challenge,
+        code,
+      });
+      await login(false, undefined, session.access_token);
+      go(signup ? "/basla" : afterLogin);
+    });
+  }
+
+  if (!signup && path !== "giris") return (
+    <section className="narrow paper pad stack">
+      <h1>E-posta koduyla giriş</h1>
+      <a className="btn" href="/#/giris">Giriş ekranına dön</a>
+    </section>
+  );
+
+  return <section className="two account">
+    <div className="mint round pad stack">
+      <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
+      <img className="fill" src={photo(signup ? 7 : 9)} alt="Topluluk" />
+    </div>
+    <div className="paper pad stack">
+      <h1>{challenge ? "E-postanı doğrula" : signup ? "Topluluğumuza katıl!" : "Tekrar hoş geldin!"}</h1>
+      {error && <p className="error" role="alert">{error}</p>}
+      {challenge ? <form onSubmit={confirmCode} className="stack">
+        <p>{email} adresine gönderilen 6 haneli kodu gir.</p>
+        <label>Doğrulama kodu
+          <input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
+            onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
+        </label>
+        <button className="btn" disabled={busy || code.length !== 6}>{busy ? "Doğrulanıyor…" : "Kodu doğrula"}</button>
+        <button type="button" className="link" disabled={busy} onClick={requestCode}>Kodu tekrar gönder</button>
+        <button type="button" className="link" disabled={busy} onClick={() => {
+          setChallenge(null);
+          setError("");
+        }}>E-posta adresini değiştir</button>
+      </form> : <form onSubmit={requestCode} className="stack">
+        {signup && <label>Ad soyad
+          <input value={name} maxLength={100} autoComplete="name" required onChange={(event) => setName(event.target.value)} />
+        </label>}
+        <label>E-posta
+          <input type="email" value={email} maxLength={254} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />
+        </label>
+        <button className="btn" disabled={busy || (signup && !name.trim())}>{busy ? "Kod gönderiliyor…" : "E-postama kod gönder"}</button>
+        <a href={signup ? "#/giris" : "#/uye"}>{signup ? "Zaten hesabın var mı? Giriş yap" : "Hesabın yok mu? Üye ol"}</a>
+      </form>}
+    </div>
+  </section>;
+}
+
+function DemoAccount({ path, afterLogin = "/" }) {
   const { profile, setProfile, notify, login } = useApp();
-  const [email, setEmail] = useState(profile.email || ""),
+  const [email, setEmail] = useState(
+      (apiBase && sessionStorage.getItem("verificationEmail")) ||
+        profile.email ||
+        "",
+    ),
     [name, setName] = useState(profile.name || ""),
     [pw, setPw] = useState(""),
     [again, setAgain] = useState(""),
     [state, setState] = useState(""),
-    [remember, setRemember] = useState(false);
+    [remember, setRemember] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const token =
+    location.pathname === "/verify-email" &&
+    new URLSearchParams(location.hash.slice(1)).get("token");
   const signup = path === "uye",
     signin = path === "giris",
     verify = path === "dogrula",
@@ -70,8 +168,33 @@ export function Auth({ path, afterLogin = "/" }) {
     unuttum: "Yenileme bağlantısı gönder",
     yenile: "Şifremi yenile",
   };
-  function submit(e) {
+  async function run(operation) {
+    setBusy(true);
+    setError("");
+    try {
+      await operation();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit(e) {
     e.preventDefault();
+    if (apiBase && signup)
+      return run(async () => {
+        const pendingEmail = sessionStorage.getItem("verificationEmail");
+        if (pendingEmail !== email.trim().toLowerCase()) {
+          const created = await apiRequest("/users", "POST", {
+            name: name.trim(),
+            email,
+          });
+          sessionStorage.setItem("verificationEmail", created.email);
+          sessionStorage.setItem("verificationActor", created.id);
+        }
+        await apiRequest("/auth/email-verification/request", "POST", { email });
+        go("/dogrula");
+      });
     if (signup) {
       setProfile({ ...profile, name: name.trim(), email });
       go("/dogrula");
@@ -85,6 +208,11 @@ export function Auth({ path, afterLogin = "/" }) {
     if (reset) setState("done");
   }
   function resend() {
+    if (apiBase)
+      return run(async () => {
+        await apiRequest("/auth/email-verification/request", "POST", { email });
+        setState("sent");
+      });
     setState(forgot ? "sent" : "");
     notify("Demo bağlantısı yenilendi. Gerçek e-posta gönderilmedi.");
   }
@@ -114,14 +242,14 @@ export function Auth({ path, afterLogin = "/" }) {
           />
         </label>
       )}
-      {!forgot && (
+      {!forgot && !apiBase && (
         <Password
           label={reset ? "Yeni şifre" : "Şifre"}
           value={pw}
           set={setPw}
         />
       )}
-      {(signup || reset) && (
+      {!apiBase && (signup || reset) && (
         <>
           <small>
             {checks.map(([n, ok]) => (
@@ -186,7 +314,10 @@ export function Auth({ path, afterLogin = "/" }) {
       )}
       <button
         className="btn"
-        disabled={(signup || reset) && (strength < 3 || pw !== again)}
+        disabled={
+          busy ||
+          (!apiBase && (signup || reset) && (strength < 3 || pw !== again))
+        }
       >
         {actions[path]}
       </button>
@@ -279,6 +410,93 @@ export function Auth({ path, afterLogin = "/" }) {
         )}
       </>
     );
+  if (apiBase && signin)
+    form = (
+      <div className="stack">
+        {localActors ? (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await login(false, sessionStorage.getItem("verifiedDemoActor"));
+                go(afterLogin);
+              })
+            }
+          >
+            Yerel demo ile giriş yap
+          </button>
+        ) : (
+          <p>Hesap oturumu henüz kullanıma açık değil.</p>
+        )}
+        {localActors && <a href="#/uye">Üye ol</a>}
+      </div>
+    );
+  if (apiBase && signup && !localActors)
+    form = <p>Üyelik henüz kullanıma açık değil.</p>;
+  if (apiBase && (forgot || reset))
+    form = <p>Şifre yenileme henüz kullanıma açık değil.</p>;
+  if (apiBase && verify)
+    form = (
+      <div className="stack">
+        <Mail className="large" />
+        {state === "done" ? (
+          <>
+            <h3>E-posta doğrulandı</h3>
+            <a className="btn" href="/#/giris">
+              Giriş ekranına dön
+            </a>
+          </>
+        ) : token ? (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await apiRequest("/auth/email-verification/confirm", "POST", {
+                  token,
+                });
+                const actor = sessionStorage.getItem("verificationActor");
+                if (actor && localActors)
+                  sessionStorage.setItem("verifiedDemoActor", actor);
+                sessionStorage.removeItem("verificationActor");
+                sessionStorage.removeItem("verificationEmail");
+                history.replaceState(null, "", "/verify-email");
+                setState("done");
+              })
+            }
+          >
+            E-postamı doğrula
+          </button>
+        ) : (
+          <>
+            <label>
+              E-posta{" "}
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <button
+              className="btn"
+              disabled={busy || !email.trim()}
+              onClick={resend}
+            >
+              {state === "sent"
+                ? "Tekrar gönder"
+                : "Doğrulama bağlantısı gönder"}
+            </button>
+            {state === "sent" && (
+              <p>
+                Adres uygunsa doğrulama bağlantısı gönderilir. Spam klasörünü de
+                kontrol et.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    );
   return (
     <section className={signin || signup ? "two account" : "narrow"}>
       {(signin || signup) && (
@@ -289,7 +507,18 @@ export function Auth({ path, afterLogin = "/" }) {
       )}
       <div className="paper pad stack">
         <h1>{titles[path]}</h1>
-        <small>Demo · Gerçek şifre kullanma. E-posta gönderilmez.</small>
+        {(!apiBase || localActors) && (
+          <small>
+            {apiBase
+              ? "Yerel demo"
+              : "Demo · Gerçek şifre kullanma. E-posta gönderilmez."}
+          </small>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         {form}
       </div>
     </section>
@@ -302,11 +531,12 @@ const steps = [
   "Hazırsın!",
 ];
 function Listings({ kind, next }) {
-  const { profile, setProfile } = useApp(),
+  const { profile, setProfile, saveListing, notify } = useApp(),
     wanted = kind === "wanted",
     list = profile[kind];
   const initial = emptyListing();
   const [deleting, setDeleting] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [draft, set] = useState(() => {
       const title = new URLSearchParams(location.hash.split("?")[1] || "")
         .get("title")
@@ -329,8 +559,24 @@ function Listings({ kind, next }) {
 
   function save(next) {
     setProfile({ ...profile, [kind]: next });
+    resetEditor();
+  }
+  function resetEditor() {
     edit(-1);
     set(initial);
+  }
+  async function saveRemote(position, entry) {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      await saveListing(kind, position, entry);
+      return true;
+    } catch (error) {
+      notify(error.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
@@ -343,11 +589,15 @@ function Listings({ kind, next }) {
           <div className="row">
             <button
               className="btn danger-btn"
-              onClick={() => {
-                setProfile({
-                  ...profile,
-                  [kind]: list.filter((_, i) => i !== deleting),
-                });
+              disabled={busy}
+              onClick={async () => {
+                if (apiBase) {
+                  if (!(await saveRemote(deleting, null))) return;
+                } else
+                  setProfile({
+                    ...profile,
+                    [kind]: list.filter((_, i) => i !== deleting),
+                  });
                 if (index === deleting) {
                   edit(-1);
                   set(initial);
@@ -392,7 +642,7 @@ function Listings({ kind, next }) {
       ))}
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const advance = e.nativeEvent.submitter?.value === "continue";
           if (advance && untouched) return go(next.slice(1));
@@ -401,17 +651,25 @@ function Listings({ kind, next }) {
             title: draft.title.trim(),
             description: draft.description.trim(),
           };
-          if (!entry.title || !entry.description) return;
-          save(
-            index === -1
-              ? [...list, entry]
-              : list.map((item, i) => (i === index ? entry : item)),
-          );
+          if (!(apiBase ? entry.skill_id : entry.title) || !entry.description)
+            return;
+          if (apiBase) {
+            if (!(await saveRemote(index, entry))) return;
+            resetEditor();
+          } else
+            save(
+              index === -1
+                ? [...list, entry]
+                : list.map((item, i) => (i === index ? entry : item)),
+            );
           if (advance) go(next.slice(1));
         }}
       >
         <ListingFields draft={draft} set={set} wanted={wanted} />
-        <button className="btn outline" disabled={!draft.description.trim()}>
+        <button
+          className="btn outline"
+          disabled={busy || !draft.description.trim()}
+        >
           <Plus />
           {index >= 0
             ? "Değişiklikleri kaydet"
@@ -430,6 +688,7 @@ function Listings({ kind, next }) {
             className="btn"
             type="submit"
             value="continue"
+            disabled={busy}
             formNoValidate={untouched}
           >
             Kaydet ve devam et
@@ -440,7 +699,8 @@ function Listings({ kind, next }) {
   );
 }
 export function Onboarding({ step }) {
-  const { profile: p, setProfile: set, notify } = useApp();
+  const { profile: p, setProfile: set, notify, saveProfile } = useApp();
+  const [busy, setBusy] = useState(false);
   if (!Number.isInteger(step) || step < 1 || step > 4)
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
@@ -455,26 +715,28 @@ export function Onboarding({ step }) {
       {step === 1 && (
         <>
           <Avatar p={p} />
-          <label>
-            Profil fotoğrafı (isteğe bağlı)
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => {
-                const f = e.target.files[0];
-                if (!f) return;
-                if (
-                  f.size > 3000000 ||
-                  !["image/png", "image/jpeg", "image/webp"].includes(f.type)
-                )
-                  return notify("3 MB altında JPG, PNG veya WebP seç.");
-                const reader = new FileReader();
-                reader.onload = () =>
-                  set((old) => ({ ...old, image: reader.result }));
-                reader.readAsDataURL(f);
-              }}
-            />
-          </label>
+          {!apiBase && (
+            <label>
+              Profil fotoğrafı (isteğe bağlı)
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const f = e.target.files[0];
+                  if (!f) return;
+                  if (
+                    f.size > 3000000 ||
+                    !["image/png", "image/jpeg", "image/webp"].includes(f.type)
+                  )
+                    return notify("3 MB altında JPG, PNG veya WebP seç.");
+                  const reader = new FileReader();
+                  reader.onload = () =>
+                    set((old) => ({ ...old, image: reader.result }));
+                  reader.readAsDataURL(f);
+                }}
+              />
+            </label>
+          )}
           <label>
             Ad soyad
             <input
@@ -492,11 +754,15 @@ export function Onboarding({ step }) {
             />
             {p.bio.length}/300
           </label>
-          <Place p={p} set={set} />
-          <small>
-            Yakınındaki yüz yüze hizmetleri göstermek için konumunu kullanırız.
-            Demo listesinde dört il yer alıyor.
-          </small>
+          {!apiBase && (
+            <>
+              <Place p={p} set={set} />
+              <small>
+                Yakınındaki yüz yüze hizmetleri göstermek için konumunu
+                kullanırız. Demo listesinde dört il yer alıyor.
+              </small>
+            </>
+          )}
         </>
       )}
       {(step === 2 || step === 3) && (
@@ -505,9 +771,29 @@ export function Onboarding({ step }) {
       {step === 1 ? (
         <div className="row between">
           <a href={next}>Adımı atla</a>
-          <a className="btn" href={next}>
-            Kaydet ve devam et
-          </a>
+          {apiBase ? (
+            <button
+              className="btn"
+              disabled={busy || !p.name.trim()}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await saveProfile();
+                  go(next.slice(1));
+                } catch (error) {
+                  notify(error.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Kaydet ve devam et
+            </button>
+          ) : (
+            <a className="btn" href={next}>
+              Kaydet ve devam et
+            </a>
+          )}
         </div>
       ) : (
         step === 4 && (

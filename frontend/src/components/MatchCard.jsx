@@ -47,7 +47,9 @@ export default function MatchCard({ match, hide, preview }) {
             {score}
             <span>/100</span>
           </b>
-          <small>Örnek uyum puanı</small>
+          <small>
+            {person.remote ? "Karşılıklı eşleşme" : "Örnek uyum puanı"}
+          </small>
         </div>
       </div>
       <div className="match-exchange">

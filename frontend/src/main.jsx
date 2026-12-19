@@ -22,7 +22,9 @@ import { Auth, Onboarding } from "./Account";
 import Discover from "./Discover";
 import { Detail } from "./Detail";
 import Profile from "./pages/Profile";
-import Backend from "./Backend";
+import { apiBase, apiRequest, emailCodeAuth, localActors, sessionKey } from "./services/api";
+import { changeListing, fetchPerson } from "./services/community";
+import { SwapForm, Exchanges } from "./pages/Exchanges";
 function currentRoute() {
   if (location.hash.split("?")[0] === "#/yonetim") {
     const tab = new URLSearchParams(location.hash.split("?")[1]).get("tab");
@@ -126,11 +128,12 @@ function App() {
   const [hash, setHash] = useState(currentRoute),
     [profile, setProfile] = useState(
       () =>
-        JSON.parse(sessionStorage.getItem("demoProfile") || "null") ||
+        (!apiBase &&
+          JSON.parse(sessionStorage.getItem("demoProfile") || "null")) ||
         emptyProfile,
     ),
     [member, setMember] = useState(
-      !!(sessionStorage.demo || localStorage.demo),
+      !apiBase && !!(sessionStorage.demo || localStorage.demo),
     ),
     [hidden, hide] = useState(false),
     [dialog, setDialog] = useState(null),
@@ -139,6 +142,24 @@ function App() {
       JSON.parse(sessionStorage.getItem("demoBlocked") || "[]"),
     );
   useEffect(() => {
+    if (apiBase) {
+      if (emailCodeAuth) {
+        if (sessionStorage.getItem(sessionKey)) login().catch((error) => {
+          if (error.status === 401) sessionStorage.removeItem(sessionKey);
+          else notify(error.message);
+        });
+        return;
+      }
+      const actor = localActors && sessionStorage.getItem("localDemoActor");
+      if (actor)
+        login(false, actor).catch(() =>
+          sessionStorage.removeItem("localDemoActor"),
+        );
+      return;
+    }
+  }, []);
+  useEffect(() => {
+    if (apiBase) return;
     if (member) {
       try {
         persistProfile(profile);
@@ -175,11 +196,32 @@ function App() {
   const close = () => setDialog(null);
   const notify = (text, title = "Hizmet Takası") =>
     setDialog({ title, body: <p>{text}</p> });
-  function login(remember = false) {
+  async function login(remember = false, actor, token) {
+    if (apiBase) {
+      if (emailCodeAuth) {
+        if (token) sessionStorage.setItem(sessionKey, token);
+        const current = await fetchPerson("me");
+        setProfile(current);
+        setMember(true);
+        return;
+      }
+      if (!localActors) throw new Error("Oturum servisi henüz bağlı değil.");
+      const current = await fetchPerson("me", actor);
+      sessionStorage.setItem("localDemoActor", current.id);
+      setProfile(current);
+      setMember(true);
+      return;
+    }
     (remember ? localStorage : sessionStorage).demo = "1";
     setMember(true);
   }
-  function logout() {
+  async function logout() {
+    if (emailCodeAuth) {
+      try { await apiRequest("/auth/email-code/logout", "POST"); }
+      catch (error) { if (error.status !== 401) return notify(error.message); }
+      sessionStorage.removeItem(sessionKey);
+    }
+    sessionStorage.removeItem("localDemoActor");
     delete localStorage.demo;
     delete sessionStorage.demo;
     setMember(false);
@@ -189,6 +231,27 @@ function App() {
     sessionStorage.removeItem("demoBlocked");
     hide(false);
     go("/");
+  }
+  async function saveProfile() {
+    const updated = await apiRequest(
+      "/users/me",
+      "PATCH",
+      { name: profile.name.trim(), bio: profile.bio },
+      profile.id,
+    );
+    setProfile((old) => ({ ...old, ...updated, bio: updated.bio ?? "" }));
+  }
+  async function saveListing(kind, index, draft) {
+    const saved = await changeListing(profile, kind, index, draft);
+    const previousId = profile[kind][index]?.id;
+    setProfile((old) => ({
+      ...old,
+      [kind]: !draft
+        ? old[kind].filter((row) => row.id !== previousId)
+        : previousId
+          ? old[kind].map((row) => (row.id === previousId ? saved : row))
+          : [...old[kind], saved],
+    }));
   }
   function action(title, p, want) {
     if (!member)
@@ -204,11 +267,37 @@ function App() {
           </>
         ),
       });
-    if (p === profile || !Number.isInteger(p.id) || blocked.includes(p.id))
+    if (
+      p === profile ||
+      (apiBase && p.id === profile.id) ||
+      !Number.isInteger(p.id) ||
+      blocked.includes(p.id)
+    )
       return notify("Bu kullanıcıyla yeni bir işlem başlatamazsın.");
     const swap = title === "Takas teklif et",
-      report = title === "Kullanıcıyı şikâyet et",
+      report = title.includes("şikâyet"),
       block = title === "Kullanıcıyı engelle";
+    if (apiBase && swap)
+      return setDialog({
+        title,
+        body: (
+          <SwapForm
+            profile={profile}
+            person={p}
+            want={want}
+            close={close}
+            done={() => {
+              close();
+              go("/takaslar");
+            }}
+          />
+        ),
+      });
+    if (apiBase && !block)
+      return notify(
+        "Bu özellik için sunucu bağlantısı henüz hazır değil.",
+        title,
+      );
     setDialog({
       title,
       body: (
@@ -338,34 +427,30 @@ function App() {
     blocked,
     close,
     setDialog,
+    saveProfile,
+    saveListing,
   };
   const auth = ["giris", "uye", "dogrula", "unuttum", "yenile"];
   const own = member && (!id || id === "ben");
   let page;
-  if (!path) page = <Home />;
+  if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
+  else if (!path) page = <Home />;
   else if (auth.includes(path)) page = <Auth path={path} />;
   else if (path === "kesfet") page = <Discover query={query} />;
   else if (path === "hizmet")
-    page = <Detail id={id} service={query.get("service") ?? 0} />;
+    page = <Detail id={id} service={query.get("service")} />;
   else if (path === "profil" && id !== "ben")
     page = <Profile id={id} tab={query.get("tab")} />;
-  else if (path === "api") page = <Backend />;
   else if (
     !member &&
     ["basla", "profil", "eslesmeler", "takaslar"].includes(path)
   )
-    page = (
-      <Auth
-        path="giris"
-        afterLogin={
-          path === "eslesmeler" || path === "profil" ? hash.slice(1) : "/"
-        }
-      />
-    );
+    page = <Auth path="giris" afterLogin={hash.slice(1)} />;
   else if (path === "basla") page = <Onboarding step={Number(id) || 1} />;
   else if (path === "profil" && own)
     page = <Profile id="ben" tab={query.get("tab")} />;
   else if (path === "eslesmeler") page = <Matches />;
+  else if (path === "takaslar" && apiBase) page = <Exchanges />;
   else if (path === "takaslar") {
     page = (
       <section className="paper pad stack">
@@ -469,10 +554,7 @@ function App() {
               </button>
             ))}
           </div>
-          <small>
-            © 2026 Hizmet Takası · Örnek verilerle çalışan demo{" "}
-            {import.meta.env.VITE_API_URL && <a href="#/api">API denemesi</a>}
-          </small>
+          <small>© 2026 Hizmet Takası · Örnek verilerle çalışan demo </small>
         </div>
       </footer>
       {dialog && (

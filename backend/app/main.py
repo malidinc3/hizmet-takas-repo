@@ -5,8 +5,10 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.routers.email_code_auth import router as email_code_router
 from app.routers.email_verification import router as email_verification_router
 from app.routers.exchanges import router as exchanges_router
 from app.routers.profiles import router as profiles_router
@@ -14,6 +16,7 @@ from app.routers.search import router as search_router
 from app.routers.services import router as services_router
 from app.services.postgres_listings import ListingStoreUnavailable, PostgresListingRepository
 from app.services.email_verification import configured_verification
+from app.services.email_code_auth import CodeUnavailable, configured_code_auth
 from app.services.exchanges import (
     ExchangeConflict, ExchangeForbidden, ExchangeNotFound, ExchangeService, ExchangeStoreUnavailable,
 )
@@ -35,11 +38,28 @@ def health() -> dict[str, str]:
 
 
 def create_app(
-    database_url: str | None = None, *, verification_settings: Mapping[str, str | None] | None = None
+    database_url: str | None = None,
+    *,
+    verification_settings: Mapping[str, str | None] | None = None,
+    frontend_origins: tuple[str, ...] = (),
 ) -> FastAPI:
     app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
+    if frontend_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=frontend_origins,
+            allow_methods=["GET", "POST", "PATCH", "DELETE"],
+            allow_headers=["Content-Type", "X-Local-Demo-User", "Authorization"],
+        )
+    auth_settings = verification_settings or {}
+    app.state.email_code_mode = auth_settings.get("AUTH_EMAIL_CODE_MODE") == "smtp"
+    app.state.email_code_auth = (
+        configured_code_auth(database_url, auth_settings)
+        if database_url and app.state.email_code_mode else None
+    )
     app.state.email_verification = (
         configured_verification(database_url, verification_settings) if database_url and verification_settings
+        and not app.state.email_code_mode
         else None
     )
     postgres_profiles = PostgresProfileRepository(database_url) if database_url else None
@@ -74,9 +94,13 @@ def create_app(
     async def listings_unavailable(request: Request, error: ListingStoreUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": "Listing storage unavailable"})
 
+    @app.exception_handler(CodeUnavailable)
+    async def email_code_unavailable(request: Request, error: CodeUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": "Email code service unavailable"})
+
     app.state.resolve_demo_profile_id = None
     app.state.allow_demo_actor_override = False
-    if os.getenv("PROFILE_DEMO_MODE") == "local" and (
+    if not app.state.email_code_mode and os.getenv("PROFILE_DEMO_MODE") == "local" and (
         not database_url or is_local_database(database_url)
     ):
         demo_data = {
@@ -102,11 +126,17 @@ def create_app(
     app.include_router(search_router)
     app.include_router(exchanges_router)
     app.include_router(email_verification_router)
+    app.include_router(email_code_router)
     return app
 
 
 settings = dotenv_values(Path(__file__).resolve().parents[1] / ".env", interpolate=False)
+environment = {**settings, **os.environ}
 app = create_app(
-    database_url=os.environ.get("DATABASE_URL", settings.get("DATABASE_URL")),
-    verification_settings={**settings, **os.environ},
+    database_url=environment.get("DATABASE_URL"),
+    verification_settings=environment,
+    frontend_origins=tuple(
+        origin.strip() for origin in (environment.get("FRONTEND_ORIGINS") or "").split(",")
+        if origin.strip() and origin.strip() != "*"
+    ),
 )

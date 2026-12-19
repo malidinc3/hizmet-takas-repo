@@ -38,7 +38,22 @@ class SMTPVerificationMailer:
             f"E-posta adresini doğrulamak için şu bağlantıyı aç:\n{link}\n\n"
             "Bağlantı 30 dakika geçerlidir. Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
         )
-        with smtplib.SMTP_SSL(self.host, self.port, timeout=10, context=ssl.create_default_context()) as smtp:
+        self._send_message(message)
+
+    def send_code(self, recipient: str, code: str) -> None:
+        message = EmailMessage()
+        message["From"] = self.sender
+        message["To"] = recipient
+        message["Subject"] = "Hizmet Takası doğrulama kodu"
+        message.set_content(
+            f"Doğrulama kodun: {code}\n\n"
+            "Kodu Hizmet Takası ekranına gir. Kod 10 dakika geçerlidir. "
+            "Bu işlemi sen başlatmadıysan e-postayı yok sayabilirsin."
+        )
+        self._send_message(message)
+
+    def _send_message(self, message: EmailMessage) -> None:
+        with smtplib.SMTP_SSL(self.host, self.port, timeout=6, context=ssl.create_default_context()) as smtp:
             if self.username:
                 smtp.login(self.username, self.password)
             smtp.send_message(message)
