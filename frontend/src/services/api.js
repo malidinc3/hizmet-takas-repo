@@ -40,6 +40,15 @@ export async function apiRequest(path, method = "GET", payload, actor) {
     ),
   });
   if (!response.ok) {
+    if (path === "/auth/email-code/confirm" && response.status === 409) {
+      const conflict = await response.json().catch(() => null);
+      if (conflict?.detail?.code === "email_already_registered") {
+        const error = new Error("Bu e-posta adresi zaten kayıtlı.");
+        error.code = conflict.detail.code;
+        error.status = 409;
+        throw error;
+      }
+    }
     const error = new Error(
       {
         400:

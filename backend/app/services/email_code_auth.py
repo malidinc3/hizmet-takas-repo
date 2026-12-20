@@ -1,5 +1,6 @@
 from collections import deque
 from collections.abc import Mapping
+from enum import Enum
 from hashlib import sha256
 from hmac import compare_digest, digest
 from secrets import randbelow, token_urlsafe
@@ -21,6 +22,10 @@ class CodeUnavailable(Exception):
 
 class CodeRateLimited(Exception):
     pass
+
+
+class RegistrationConflict(Enum):
+    EMAIL_ALREADY_REGISTERED = "email_already_registered"
 
 
 class CodeMailer(Protocol):
@@ -93,7 +98,7 @@ class EmailCodeAuth:
             raise CodeUnavailable from None
         return challenge
 
-    def confirm(self, challenge: UUID, code: str) -> str | None:
+    def confirm(self, challenge: UUID, code: str) -> str | RegistrationConflict | None:
         try:
             with database_connection(self.database_url, connect_timeout=5) as connection:
                 row = self._consume_code(connection, challenge, code, ["code", "register"])
@@ -110,7 +115,7 @@ class EmailCodeAuth:
                         (user[0], pending),
                     ).fetchone()
                     if credential is None:
-                        return None
+                        return RegistrationConflict.EMAIL_ALREADY_REGISTERED
                 elif connection.execute(
                     "SELECT 1 FROM public.user_credentials WHERE user_id = %s", (user[0],)
                 ).fetchone():

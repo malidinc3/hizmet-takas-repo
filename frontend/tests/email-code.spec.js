@@ -132,6 +132,35 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   await expect(page.getByRole("button", { name: "Profil menüsü" })).toBeVisible();
 });
 
+test("Kayıtlı e-posta doğrulanınca giriş ve şifre yenileme gösterilir", async ({ page }) => {
+  const email = "ali@example.test";
+  const challenge = "79eef4af-2fa7-4c99-9923-e67c7d6340cd";
+  await page.addInitScript(({ email, challenge }) => {
+    if (!location.hash.includes("dogrula")) return;
+    sessionStorage.setItem("verificationEmail", email);
+    sessionStorage.setItem("registrationChallenge", challenge);
+  }, { email, challenge });
+  await page.route("http://127.0.0.1:8199/auth/email-code/confirm", async (route) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    expect(route.request().postDataJSON()).toEqual({ challenge_id: challenge, code: "012345" });
+    return route.fulfill({ status: 409, json: { detail: { code: "email_already_registered" } }, headers });
+  });
+  await page.goto("http://127.0.0.1:5191/#/dogrula");
+  await page.getByRole("textbox", { name: "Doğrulama kodu" }).fill("012345");
+  await page.getByRole("button", { name: "Kodu doğrula" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Bu e-posta adresi zaten kayıtlı.");
+  const card = page.locator(".narrow .paper");
+  await expect(card.getByRole("link", { name: "Şifremi unuttum" })).toHaveAttribute("href", "#/unuttum");
+  await expect(page.getByRole("textbox", { name: "Doğrulama kodu" })).toHaveCount(0);
+  await card.getByRole("link", { name: "Giriş yap" }).click();
+  await expect(page).toHaveURL(/#\/giris$/);
+  await expect(page.getByRole("textbox", { name: "E-posta", exact: true })).toHaveValue(email);
+});
+
 test("API bağlı sürümden örnek şifreyle kayıt ekranına geçilir", async ({
   page,
 }) => {

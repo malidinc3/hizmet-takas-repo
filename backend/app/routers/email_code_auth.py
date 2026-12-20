@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.schemas.profile import Email, Name
-from app.services.email_code_auth import CodeRateLimited, EmailCodeAuth
+from app.services.email_code_auth import CodeRateLimited, EmailCodeAuth, RegistrationConflict
 
 router = APIRouter(prefix="/auth/email-code", tags=["Email code authentication"])
 Mailbox = re.compile(r"[A-Za-z0-9_+.'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", re.ASCII)
@@ -59,6 +59,8 @@ def request_code(data: CodeRequest, request: Request) -> dict[str, UUID]:
 @router.post("/confirm")
 def confirm_code(data: CodeConfirmation, request: Request, response: Response) -> dict[str, str]:
     token = get_auth(request).confirm(data.challenge_id, data.code)
+    if token is RegistrationConflict.EMAIL_ALREADY_REGISTERED:
+        raise HTTPException(409, {"code": token.value}, headers={"Cache-Control": "no-store"})
     if token is None:
         raise HTTPException(400, "Invalid or expired code")
     response.headers["Cache-Control"] = "no-store"

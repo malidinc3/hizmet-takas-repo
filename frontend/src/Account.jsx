@@ -448,12 +448,26 @@ export function Auth({ path, afterLogin = "/" }) {
         )}
       </div>
     );
-  if (emailCodeAuth && verify && state !== "done") {
+  if (emailCodeAuth && verify && state === "alreadyRegistered") {
+    form = (
+      <>
+        <p className="error" role="alert">Bu e-posta adresi zaten kayıtlı.</p>
+        <a className="btn" href="#/giris">Giriş yap</a>
+        <a href="#/unuttum">Şifremi unuttum</a>
+      </>
+    );
+  } else if (emailCodeAuth && verify && state !== "done") {
     const challenge = sessionStorage.getItem("registrationChallenge");
     form = challenge ? <form className="stack" onSubmit={(event) => {
       event.preventDefault();
       run(async () => {
-        const result = await apiRequest("/auth/email-code/confirm", "POST", { challenge_id: challenge, code });
+        const result = await apiRequest("/auth/email-code/confirm", "POST", { challenge_id: challenge, code }).catch((failure) => {
+          if (failure.code !== "email_already_registered") throw failure;
+          sessionStorage.removeItem("registrationChallenge");
+          setState("alreadyRegistered");
+          return null;
+        });
+        if (!result) return;
         await login(false, undefined, result.access_token);
         sessionStorage.removeItem("registrationChallenge");
         sessionStorage.removeItem("verificationEmail");

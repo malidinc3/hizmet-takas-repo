@@ -101,6 +101,27 @@ def test_password_registration_login_and_reset():
             saved = connection.execute("SELECT password_hash FROM public.user_credentials JOIN public.users ON users.id = user_credentials.user_id WHERE email = %s", (email,)).fetchone()[0]
             assert saved.startswith("scrypt-v1$") and credentials["password"] not in saved
             connection.execute("UPDATE public.email_login_codes SET issued_at = now() - interval '61 seconds' WHERE email = %s", (email,))
+
+        duplicate = client.post("/auth/password/register", json={
+            "email": email.upper(), "name": "Another Name", "password": "Another123",
+        })
+        assert duplicate.status_code == 202
+        assert set(duplicate.json()) == {"challenge_id"}
+        duplicate_code = mailer.messages[email]
+        wrong = "000000" if duplicate_code != "000000" else "111111"
+        assert client.post(f"{CODE}/confirm", json={**duplicate.json(), "code": wrong}).status_code == 400
+        duplicate_data = {**duplicate.json(), "code": duplicate_code}
+        conflict = client.post(f"{CODE}/confirm", json=duplicate_data)
+        assert conflict.status_code == 409
+        assert conflict.json() == {"detail": {"code": "email_already_registered"}}
+        assert conflict.headers["cache-control"] == "no-store"
+        assert client.post(f"{CODE}/confirm", json=duplicate_data).status_code == 400
+        assert client.get("/users/me", headers=bearer).json()["name"] == "Test User"
+        assert client.post("/auth/password/login", json=credentials).status_code == 200
+        assert client.post("/auth/password/login", json={**credentials, "password": "Another123"}).status_code == 401
+        with psycopg.connect(url) as connection:
+            connection.execute("UPDATE public.email_login_codes SET issued_at = now() - interval '61 seconds' WHERE email = %s", (email,))
+
         reset = client.post("/auth/password/reset/request", json={"email": email})
         assert reset.status_code == 202
         reset_data = {**reset.json(), "code": mailer.messages[email], "password": "NewTesting456"}
