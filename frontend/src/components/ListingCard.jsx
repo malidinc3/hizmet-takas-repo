@@ -17,7 +17,7 @@ export default function ListingCard({
               "listing-state " + (item.active === false ? "inactive" : "")
             }
           >
-            {item.active === false ? "Pasif" : "Aktif"}
+            {item.category_status === "pending" ? "Onay bekliyor" : item.category_status === "rejected" ? "Kategori reddedildi" : item.active === false ? "Pasif" : "Aktif"}
           </small>
         )}
       </div>

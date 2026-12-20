@@ -18,7 +18,8 @@ import {
   Failure,
 } from "./common";
 import { apiBase } from "./services/api";
-import { fetchSkills, searchCommunity, useApiData } from "./services/community";
+import { codeFor, deliveryNames, fetchCategories, fetchCities, fetchSkills, levelNames, searchCommunity, useApiData } from "./services/community";
+import { apiRequest } from "./services/api";
 import { buildCatalog } from "./discoverCatalog";
 import {
   CategorySlider,
@@ -102,7 +103,9 @@ function SearchInput({ value, onFocus, ...props }) {
 export default function Discover({ query }) {
   const { blocked, profile } = useApp();
   const skills = useApiData(fetchSkills, []);
-  const catalog = useMemo(() => buildCatalog(skills.data), [skills.data]);
+  const approvedCategories = useApiData(fetchCategories, []);
+  const cities = useApiData(fetchCities, []);
+  const catalog = useMemo(() => buildCatalog(skills.data, approvedCategories.data), [skills.data, approvedCategories.data]);
   const panel = useRef(null);
   const initialQuery = query.get("q")?.slice(0, 100) || "";
   const [q, search] = useState(initialQuery),
@@ -127,8 +130,24 @@ export default function Discover({ query }) {
   const cat = category?.id ?? -1;
   const term = normalize(q);
   const results = Boolean(
-    service || term || Object.values(filter).some(Boolean),
+    service || term || Object.values(filter).some(Boolean) || (apiBase && category && category.backendIds?.length && query.has("sonuclar")),
   );
+  const cityId = cities.data?.find((city) => city.name === filter.city)?.id;
+  const draftCityId = cities.data?.find((city) => city.name === draft?.city)?.id;
+  const districts = useApiData(() => draftCityId ? apiRequest(`/cities/${draftCityId}/districts`) : Promise.resolve([]), [draftCityId]);
+  const remoteFilters = {
+    city_id: cityId,
+    district_id: filter.districtId,
+    delivery_mode: codeFor(deliveryNames, filter.mode),
+    experience_level: codeFor(levelNames, filter.level),
+    min_rating: filter.rating,
+    preferred_city_id: cities.data?.find((city) => city.name === profile.city)?.id,
+    category_id: category?.backendIds?.length === 1 ? category.backendIds[0] : undefined,
+    skill_ids: service ? skills.data?.filter((skill) => catalog.serviceFor({ skill_id: skill.id }) === service).map((skill) => skill.id) : undefined,
+    sort: ["newest", "rating", "completed", "name", "same_city"][orders.indexOf(sort)],
+    limit: 13,
+    offset: (page - 1) * 12,
+  };
   useEffect(() => {
     if (service) {
       panel.current?.focus({ preventScroll: true });
@@ -145,12 +164,13 @@ export default function Discover({ query }) {
       results && skills.data
         ? searchCommunity(searchText, {
             catalog: skills.data,
+            filters: remoteFilters,
             matches: service
               ? (row) => catalog.serviceFor(row) === service
               : undefined,
           })
         : Promise.resolve([]),
-    [results, searchText, service, skills.data],
+    [results, searchText, service, skills.data, JSON.stringify(remoteFilters)],
   );
   const pending = apiBase && (!skills.data || !remote.data || q !== searchText);
   const list = (apiBase ? (remote.data ?? []) : people).filter((p) => {
@@ -175,13 +195,13 @@ export default function Discover({ query }) {
             ...p.wants,
           ].join(" "),
         ).includes(term)) &&
-      Object.entries(filter).every(
+      (apiBase || Object.entries(filter).every(
         ([k, v]) =>
           !v ||
           (k === "rating"
             ? p.rating >= Number(v)
             : p[k] === v || (k === "mode" && p.mode === modes[2])),
-      )
+      ))
     );
   });
   const compare = [
@@ -191,7 +211,7 @@ export default function Discover({ query }) {
     (a, b) => a.name.localeCompare(b.name, "tr"),
     (a, b) => Number(b.city === profile.city) - Number(a.city === profile.city),
   ];
-  list.sort(compare[orders.indexOf(sort)]);
+  if (!apiBase) list.sort(compare[orders.indexOf(sort)]);
   const clear = (id = -1) => {
     setService(null);
     apply({});
@@ -202,7 +222,7 @@ export default function Discover({ query }) {
   };
   function chooseCategory(id) {
     clear(id);
-    if (query.has("service")) location.hash = "/kesfet?cat=" + id;
+    if (query.has("service") || query.has("sonuclar")) location.hash = "/kesfet?cat=" + id;
   }
   function find(s) {
     setService(null);
@@ -369,6 +389,9 @@ export default function Discover({ query }) {
         {!results ? (
           <>
             {skills.error && <Failure message={skills.error} />}
+            {apiBase && Boolean(category?.backendIds?.length) && (
+              <a className="btn outline" href={`#/kesfet?cat=${cat}&sonuclar=1`}>Kategorideki ilanları göster</a>
+            )}
             <ServiceDirectory categories={catalog.categories} active={cat} />
           </>
         ) : (
@@ -380,7 +403,7 @@ export default function Discover({ query }) {
               {!pending && !remote.error && <span>{list.length} sonuç</span>}
               {Object.entries(filter).map(
                 ([k, v]) =>
-                  v && (
+                  k !== "districtId" && v && (
                     <button
                       className="badge"
                       key={k}
@@ -388,7 +411,7 @@ export default function Discover({ query }) {
                         apply({
                           ...filter,
                           [k]: "",
-                          ...(k === "city" ? { district: "" } : {}),
+                          ...(k === "city" || k === "district" ? { district: "", districtId: undefined } : {}),
                         });
                         setPage(1);
                       }}
@@ -421,7 +444,7 @@ export default function Discover({ query }) {
                         ? "Katalogdan bir beceri seçerek tekrar dene."
                         : "“Gitar” veya “Tasarım” aramayı dene."}
                     </p>
-                    <button className="btn" onClick={() => clear()}>
+                    <button className="btn" onClick={() => chooseCategory(-1)}>
                       Filtreleri temizle
                     </button>
                   </>
@@ -430,11 +453,15 @@ export default function Discover({ query }) {
             ) : (
               <>
                 <div className="grid">
-                  {list.slice((page - 1) * 12, page * 12).map((p) => (
+                  {(apiBase ? list.slice(0, 12) : list.slice((page - 1) * 12, page * 12)).map((p) => (
                     <PersonCard key={p.listingId ?? p.id} p={p} service />
                   ))}
                 </div>
-                <div className="row pages">
+                {apiBase ? <div className="row pages">
+                  <button className="icon" aria-label="Önceki" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft /></button>
+                  <span>{page}</span>
+                  <button className="icon" aria-label="Sonraki" disabled={(remote.data?.length ?? 0) < 13} onClick={() => setPage(page + 1)}><ChevronRight /></button>
+                </div> : <div className="row pages">
                   {Array.from(
                     { length: Math.ceil(list.length / 12) + 2 },
                     (_, i) => {
@@ -460,7 +487,7 @@ export default function Discover({ query }) {
                       );
                     },
                   )}
-                </div>
+                </div>}
               </>
             )}
           </>
@@ -473,7 +500,8 @@ export default function Discover({ query }) {
               Yalnızca seçtiğin bilgileri içeren ilanlar gösterilir.
             </small>
           )}
-          <Place p={draft} set={setDraft} />
+          <Place p={draft} set={setDraft} cityOptions={apiBase ? cities.data?.map((city) => city.name) : undefined}
+            districtOptions={apiBase ? (districts.data ?? []).map((district) => district.name) : undefined} />
           {["mode", "level", "rating"].map((k, i) => (
             <Select
               key={k}
@@ -487,7 +515,7 @@ export default function Discover({ query }) {
           <button
             className="btn"
             onClick={() => {
-              apply(draft);
+              apply({ ...draft, districtId: districts.data?.find((district) => district.name === draft.district)?.id });
               setDraft(null);
               setPage(1);
             }}

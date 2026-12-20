@@ -280,7 +280,7 @@ const aliases = {
   "Video Düzenleme": ["Video Editörü"],
 };
 
-export function buildCatalog(skills = []) {
+export function buildCatalog(skills = [], approvedCategories = []) {
   const byName = new Map();
   const bySkill = new Map();
   const services = [];
@@ -322,11 +322,21 @@ export function buildCatalog(skills = []) {
     return { id, name, services: [...members] };
   });
   const other = categories.find((c) => c.id === OTHER);
+  const byCategory = new Map(approvedCategories.map((entry) => {
+    let category = categories.find((item) => normalize(item.name) === normalize(entry.name));
+    if (!category) {
+      category = { id: 1000000 + entry.id, name: entry.name, services: [] };
+      categories.push(category);
+    }
+    category.backendIds = [...(category.backendIds ?? []), entry.id];
+    return [entry.id, category];
+  }));
   for (const skill of skills) {
     const service = register(skill.name, "api-" + skill.id);
-    if (!service.categoryIds.length) {
-      service.categoryIds.push(OTHER);
-      other.services.push(service);
+    const category = byCategory.get(skill.category_id) || (!service.categoryIds.length ? other : null);
+    if (category && !service.categoryIds.includes(category.id)) {
+      service.categoryIds.push(category.id);
+      category.services.push(service);
     }
     bySkill.set(skill.id, service);
   }

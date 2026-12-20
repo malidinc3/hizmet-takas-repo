@@ -3,8 +3,10 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-Bio = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+from app.schemas.input import ValidateText
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), ValidateText]
+Bio = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), ValidateText]
 Email = Annotated[
     str,
     StringConstraints(
@@ -13,6 +15,7 @@ Email = Annotated[
         max_length=254,
         pattern=r"^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$",
     ),
+    ValidateText,
 ]
 
 

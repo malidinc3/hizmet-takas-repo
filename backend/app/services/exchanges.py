@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import psycopg
 from psycopg.rows import dict_row
 
+from app.services.database import database_connection
 from app.schemas.exchange import ExchangeAction, ExchangeCreate, ExchangeRead, Match, ReviewCreate, ReviewRead
 
 
@@ -41,7 +42,7 @@ class ExchangeService:
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection]:
         try:
-            with psycopg.connect(self._database_url, connect_timeout=10, row_factory=dict_row) as connection:
+            with database_connection(self._database_url, connect_timeout=10, row_factory=dict_row) as connection:
                 yield connection
         except (psycopg.errors.UniqueViolation, psycopg.errors.ForeignKeyViolation,
                 psycopg.errors.CheckViolation):
@@ -53,6 +54,11 @@ class ExchangeService:
         if actor == data.receiver_id:
             raise ExchangeConflict
         with self._connect() as connection:
+            if connection.execute(
+                "SELECT 1 FROM public.user_blocks WHERE (blocker_id, blocked_id) IN ((%s, %s), (%s, %s))",
+                (actor, data.receiver_id, data.receiver_id, actor),
+            ).fetchone():
+                raise ExchangeForbidden
             row = connection.execute(
                 """
                 INSERT INTO public.exchanges
@@ -138,21 +144,23 @@ class ExchangeService:
                 """
                 SELECT DISTINCT candidate.user_id, candidate.id AS offered_service_id,
                        own_offer.id AS suggested_exchange_service_id
-                FROM public.user_services candidate
-                JOIN public.user_services own_offer
+                FROM public.discoverable_services candidate
+                JOIN public.discoverable_services own_offer
                   ON own_offer.user_id = %s AND own_offer.type = 'offered'
-                 AND own_offer.archived_at IS NULL
-                WHERE candidate.type = 'offered' AND candidate.archived_at IS NULL
+                 AND own_offer.archived_at IS NULL AND own_offer.paused_at IS NULL
+                WHERE candidate.type = 'offered' AND candidate.archived_at IS NULL AND candidate.paused_at IS NULL
                   AND candidate.user_id <> own_offer.user_id
+                  AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE (b.blocker_id, b.blocked_id)
+                      IN ((candidate.user_id, own_offer.user_id), (own_offer.user_id, candidate.user_id)))
                   AND EXISTS (
-                      SELECT 1 FROM public.user_services wanted
+                      SELECT 1 FROM public.discoverable_services wanted
                       WHERE wanted.user_id = own_offer.user_id AND wanted.type = 'wanted'
-                        AND wanted.skill_id = candidate.skill_id AND wanted.archived_at IS NULL
+                        AND wanted.skill_id = candidate.skill_id AND wanted.archived_at IS NULL AND wanted.paused_at IS NULL
                   )
                   AND EXISTS (
-                      SELECT 1 FROM public.user_services wanted
+                      SELECT 1 FROM public.discoverable_services wanted
                       WHERE wanted.user_id = candidate.user_id AND wanted.type = 'wanted'
-                        AND wanted.skill_id = own_offer.skill_id AND wanted.archived_at IS NULL
+                        AND wanted.skill_id = own_offer.skill_id AND wanted.archived_at IS NULL AND wanted.paused_at IS NULL
                   )
                 ORDER BY candidate.user_id, offered_service_id, suggested_exchange_service_id
                 LIMIT 100

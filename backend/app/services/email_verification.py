@@ -10,6 +10,8 @@ from urllib.parse import urlencode, urlsplit
 
 import psycopg
 
+from app.services.database import database_connection
+
 logger = logging.getLogger(__name__)
 
 
@@ -68,7 +70,7 @@ class EmailVerificationService:
     def request(self, email: str) -> None:
         token = token_urlsafe(32)
         try:
-            with psycopg.connect(self._database_url, connect_timeout=10) as connection:
+            with database_connection(self._database_url, connect_timeout=10) as connection:
                 user = connection.execute(
                     "SELECT id FROM public.users WHERE email = %s AND email_verified_at IS NULL FOR UPDATE",
                     (email,),
@@ -95,7 +97,7 @@ class EmailVerificationService:
     def confirm(self, token: str) -> bool:
         digest = sha256(token.encode()).digest()
         try:
-            with psycopg.connect(self._database_url, connect_timeout=10) as connection:
+            with database_connection(self._database_url, connect_timeout=10) as connection:
                 user = connection.execute(
                     """
                     SELECT u.id FROM public.users u JOIN public.email_verifications v

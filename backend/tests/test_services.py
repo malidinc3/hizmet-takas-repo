@@ -40,6 +40,28 @@ def test_list_skills_without_demo(monkeypatch):
     assert len({skill["id"] for skill in skills}) == len(skills)
 
 
+def test_catalog_metadata_pause_and_search_filters(client, payload):
+    city = client.get("/cities").json()[0]
+    category = client.get("/categories").json()[0]
+    skills = client.get("/skills", params={"category_id": category["id"], "include_category": True}).json()
+    assert skills == [{"id": payload["skill_id"], "name": "English lessons", "category_id": category["id"]}]
+    assert client.post("/services", json={**payload, "delivery_mode": "hybrid"}).status_code == 422
+    response = client.post("/services", json={**payload, "delivery_mode": "hybrid", "city_id": city["id"], "experience_level": "advanced"})
+    assert response.status_code == 201
+    listing = response.json()
+    query = {"category_id": category["id"], "city_id": city["id"], "delivery_mode": "hybrid", "limit": 1}
+    assert client.get("/search", params=query).json() == [listing]
+    assert client.get("/search", params={**query, "offset": 1}).json() == []
+    path = f"/services/{listing['id']}/availability"
+    assert client.patch(path, json={"active": False}).json()["paused"] is True
+    assert client.get("/search", params=query).json() == []
+    assert client.get(f"/users/{listing['user_id']}/services").json() == []
+    assert client.get("/users/me/services").json()[0]["paused"] is True
+    assert client.patch(path, json={"active": True}).json() == listing
+    assert client.delete(f"/services/{listing['id']}").status_code == 204
+    assert client.patch(path, json={"active": True}).status_code == 404
+
+
 @pytest.mark.parametrize("kind", ["offered", "wanted"])
 def test_create_and_list_service(client, payload, kind):
     owner_id = client.get("/users/me").json()["id"]

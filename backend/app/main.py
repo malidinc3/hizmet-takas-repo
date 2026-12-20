@@ -5,16 +5,24 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.request_limits import RequestLimits
 from app.routers.email_code_auth import router as email_code_router
 from app.routers.password_auth import router as password_auth_router
 from app.routers.email_verification import router as email_verification_router
 from app.routers.exchanges import router as exchanges_router
 from app.routers.profiles import router as profiles_router
+from app.routers.profile_details import router as profile_details_router
+from app.routers.communication import router as communication_router
+from app.routers.portfolio import router as portfolio_router
+from app.routers.research import router as research_router
+from app.routers.category_moderation import router as category_moderation_router
 from app.routers.search import router as search_router
 from app.routers.services import router as services_router
+from app.models.service import InvalidListingDetails
 from app.services.postgres_listings import ListingStoreUnavailable, PostgresListingRepository
 from app.services.email_verification import configured_verification
 from app.services.email_code_auth import CodeUnavailable, configured_code_auth
@@ -28,8 +36,10 @@ from app.services.profile_repository import (
     ProfileStoreUnavailable,
 )
 from app.services.profiles import ProfileService
-from app.services.service_repository import InMemoryServiceRepository
-from app.services.services import ServiceListingService
+from app.services.profile_details import DetailsUnavailable, InvalidLocation, ProfileDetails, configured_avatars
+from app.services.communication import Communication, CommunicationForbidden, CommunicationNotFound, CommunicationUnavailable
+from app.services.service_repository import CustomCatalogUnavailable, InMemoryServiceRepository
+from app.services.services import CityNotFound, ServiceListingService
 from app.services.skill_catalog import SkillCatalogUnavailable
 
 
@@ -45,11 +55,12 @@ def create_app(
     frontend_origins: tuple[str, ...] = (),
 ) -> FastAPI:
     app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
+    app.add_middleware(RequestLimits)
     if frontend_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=frontend_origins,
-            allow_methods=["GET", "POST", "PATCH", "DELETE"],
+            allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
             allow_headers=["Content-Type", "X-Local-Demo-User", "Authorization"],
         )
     auth_settings = verification_settings or {}
@@ -67,9 +78,27 @@ def create_app(
     repository: ProfileRepository = postgres_profiles or InMemoryProfileRepository()
     profile_service = ProfileService(repository)
     app.state.profile_service = profile_service
+    storage_settings = {**dotenv_values(Path(__file__).resolve().parents[1] / ".env", interpolate=False), **os.environ, **auth_settings}
+    app.state.profile_details = ProfileDetails(database_url, configured_avatars(storage_settings)) if database_url else None
     listings = PostgresListingRepository(database_url) if database_url else InMemoryServiceRepository()
     app.state.listing_service = ServiceListingService(listings, profile_service)
     app.state.exchange_service = ExchangeService(database_url) if database_url else None
+    app.state.communication = Communication(database_url) if database_url else None
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+        detail = [
+            {
+                "loc": [
+                    part.encode("utf-8", "backslashreplace").decode("utf-8")
+                    if isinstance(part, str) else part for part in item["loc"]
+                ],
+                "msg": item["msg"],
+                "type": item["type"],
+            }
+            for item in error.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     async def exchange_error(request: Request, error: Exception) -> JSONResponse:
         code, detail = {
@@ -92,12 +121,40 @@ def create_app(
         return JSONResponse(status_code=503, content={"detail": "Profile storage unavailable"})
 
     @app.exception_handler(ListingStoreUnavailable)
+    @app.exception_handler(CustomCatalogUnavailable)
     async def listings_unavailable(request: Request, error: ListingStoreUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": "Listing storage unavailable"})
+
+    @app.exception_handler(InvalidListingDetails)
+    async def invalid_listing_details(request: Request, error: InvalidListingDetails) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(error)})
+
+    @app.exception_handler(CityNotFound)
+    async def city_not_found(request: Request, error: CityNotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": "City not found"})
 
     @app.exception_handler(CodeUnavailable)
     async def email_code_unavailable(request: Request, error: CodeUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": "Email code service unavailable"})
+
+    @app.exception_handler(DetailsUnavailable)
+    async def profile_details_unavailable(request: Request, error: DetailsUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": "Profile details storage unavailable"})
+
+    @app.exception_handler(InvalidLocation)
+    async def invalid_location(request: Request, error: InvalidLocation) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": "Select an active district in the selected city"})
+
+    async def communication_error(request: Request, error: Exception) -> JSONResponse:
+        code, message = {
+            CommunicationForbidden: (403, "Operation forbidden"),
+            CommunicationNotFound: (404, "Record not found"),
+            CommunicationUnavailable: (503, "Communication storage unavailable"),
+        }[type(error)]
+        return JSONResponse(status_code=code, content={"detail": message})
+
+    for error in (CommunicationForbidden, CommunicationNotFound, CommunicationUnavailable):
+        app.add_exception_handler(error, communication_error)
 
     app.state.resolve_demo_profile_id = None
     app.state.allow_demo_actor_override = False
@@ -123,6 +180,11 @@ def create_app(
 
     app.add_api_route("/health", health, methods=["GET"], tags=["Health"])
     app.include_router(profiles_router)
+    app.include_router(profile_details_router)
+    app.include_router(communication_router)
+    app.include_router(portfolio_router)
+    app.include_router(research_router)
+    app.include_router(category_moderation_router)
     app.include_router(services_router)
     app.include_router(search_router)
     app.include_router(exchanges_router)

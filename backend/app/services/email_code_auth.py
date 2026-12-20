@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
+from app.services.database import database_connection
 from app.services.email_verification import SMTPVerificationMailer
 from app.services.passwords import hash_password, verify_password
 
@@ -58,7 +59,7 @@ class EmailCodeAuth:
         challenge = uuid4()
         code = f"{randbelow(1_000_000):06d}"
         try:
-            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            with database_connection(self.database_url, connect_timeout=5) as connection:
                 if reset and self._verified_user(connection, email, None) is None:
                     return challenge
                 issued = connection.execute(
@@ -83,7 +84,7 @@ class EmailCodeAuth:
             try:
                 self.mailer.send_code(email, code)
             except (OSError, ValueError):
-                with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+                with database_connection(self.database_url, connect_timeout=5) as connection:
                     connection.execute(
                         "DELETE FROM public.email_login_codes WHERE challenge_id = %s", (challenge,)
                     )
@@ -94,7 +95,7 @@ class EmailCodeAuth:
 
     def confirm(self, challenge: UUID, code: str) -> str | None:
         try:
-            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            with database_connection(self.database_url, connect_timeout=5) as connection:
                 row = self._consume_code(connection, challenge, code, ["code", "register"])
                 if row is None:
                     return None
@@ -151,7 +152,7 @@ class EmailCodeAuth:
     def login(self, email: str, password: str, address: str) -> str | None:
         self._allow_request(address, email, login=True)
         try:
-            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            with database_connection(self.database_url, connect_timeout=5) as connection:
                 user = connection.execute(
                     """SELECT u.id, c.password_hash FROM public.users u
                        JOIN public.user_credentials c ON c.user_id = u.id
@@ -165,7 +166,7 @@ class EmailCodeAuth:
 
     def reset_password(self, challenge: UUID, code: str, password: str) -> bool:
         try:
-            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            with database_connection(self.database_url, connect_timeout=5) as connection:
                 row = self._consume_code(connection, challenge, code, ["reset"])
                 if row is None:
                     return False
@@ -204,7 +205,7 @@ class EmailCodeAuth:
     def session(self, token: str, revoke: bool = False) -> int | None:
         token_hash = sha256(token.encode()).hexdigest()
         try:
-            with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            with database_connection(self.database_url, connect_timeout=5) as connection:
                 if revoke:
                     row = connection.execute(
                         "UPDATE public.auth_sessions SET revoked_at = now() WHERE token_hash = %s RETURNING user_id",

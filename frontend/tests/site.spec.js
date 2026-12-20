@@ -98,7 +98,8 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.route("http://127.0.0.1:8199/**", (route) => {
     const url = new URL(route.request().url());
     const data = {
-      "/skills": [{ id: 7, name: "Tasarım" }],
+      "/skills": [{ id: 7, name: "Tasarım", category_id: 3 }],
+      "/categories": [{ id: 3, name: "Tasarım", slug: "design" }],
       "/users/me": { id: 15, name: "Demo" },
       "/users/20": { id: 20, name: "Nesibe" },
       "/users/20/services": [listing],
@@ -111,7 +112,7 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
     if (url.pathname === "/services" && route.request().method() === "POST") {
       sent = route.request().postDataJSON();
       expect(route.request().headers()["x-local-demo-user"]).toBe("15");
-      data["/services"] = { ...sent, id: 27, user_id: 15 };
+      data["/services"] = { ...sent, id: 27, user_id: 15, skill_id: 8, category_id: 9, category_name: "Yeni Alan", category_status: "pending" };
     }
     return route.fulfill({
       json: data[url.pathname] || {},
@@ -132,13 +133,12 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.goto("http://127.0.0.1:5190/#/profil/ben");
   await p.getByRole("button", { name: "Yerel demo ile giriş yap" }).click();
   await p.getByRole("button", { name: "Hizmet ekle" }).click();
-  await p.getByLabel("Hizmet adı", { exact: true }).fill("Katalog dışı örnek");
+  await p.getByLabel("Hizmet adı", { exact: true }).fill("Serbest hizmet başlığı");
   await p.getByLabel("Açıklama").fill("Örnek");
-  await p.locator("dialog button[type=submit]").click();
-  await expect(p.locator("dialog")).toContainText("Bu hizmet adı katalogda yok.");
-  expect(sent).toBeNull();
-  await p.getByLabel("Hizmet adı", { exact: true }).fill("Tasarım");
+  await p.getByRole("combobox", { name: "Kategori" }).selectOption("new");
+  await p.getByLabel("Yeni kategori adı").fill("Yeni Alan");
   await p.locator("dialog button[type=submit]").click();
   await expect(p.locator("main")).toContainText("Hizmet eklendi.");
-  expect(sent).toEqual({ skill_id: 7, type: "offered", description: "Örnek" });
+  await expect(p.locator("main")).toContainText("Onay bekliyor");
+  expect(sent).toEqual({ title: "Serbest hizmet başlığı", new_category: "Yeni Alan", type: "offered", description: "Örnek" });
 });

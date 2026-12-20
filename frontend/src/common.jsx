@@ -61,19 +61,19 @@ export function Select({
     </label>
   );
 }
-export function Place({ p, set }) {
+export function Place({ p, set, cityOptions, districtOptions }) {
   return (
     <div className="two">
       <Select
         label="İl"
-        items={Object.keys(cities)}
+        items={cityOptions ?? Object.keys(cities)}
         value={p.city || ""}
         onChange={(city) => set({ ...p, city, district: "" })}
       />
       <Select
         label="İlçe"
         value={p.district || ""}
-        items={cities[p.city] || []}
+        items={districtOptions ?? cities[p.city] ?? []}
         onChange={(district) => set({ ...p, district })}
       />
     </div>

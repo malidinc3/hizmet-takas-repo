@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import CardActions from "./components/CardActions";
 import { Modal, useApp } from "./common";
 import { persistProfile } from "./services/listingService";
-import { apiBase } from "./services/api";
+import { apiBase, apiRequest } from "./services/api";
 import { saveProfileDetails } from "./services/localProfileDetails";
 
 async function preview(file) {
@@ -76,7 +76,7 @@ export default function Portfolio({ item, works, adding, close, onSaved }) {
       return setError("Çalışma adı ve görsel ekle.");
     if (!remove && entry.serviceId == null)
       return setError("Çalışmanın ait olduğu hizmeti seç.");
-    const portfolio = remove
+    let portfolio = remove
       ? allWorks.filter((w) => w.id !== entry.id)
       : entry.id
         ? allWorks.map((w) => (w.id === entry.id ? entry : w))
@@ -84,12 +84,29 @@ export default function Portfolio({ item, works, adding, close, onSaved }) {
     const next = { ...profile, portfolio };
     setBusy(true);
     try {
-      if (apiBase) await saveProfileDetails(profile, { portfolio });
-      else persistProfile(next);
-    } catch {
-      return setError(
-        "Tarayıcıda yeterli alan yok. Daha küçük bir görsel dene.",
-      );
+      if (apiBase) {
+        const remote = typeof entry.id === "number";
+        if (remove && remote) await apiRequest(`/portfolio/${entry.id}`, "DELETE", undefined, profile.id);
+        if (!remove) {
+          const data = { title: entry.title, description: entry.description, service_id: Number(entry.serviceId) };
+          const saved = await apiRequest(remote ? `/portfolio/${entry.id}` : "/portfolio", remote ? "PUT" : "POST", data, profile.id);
+          let image = entry.image;
+          try {
+            if (image.startsWith("data:image/")) {
+              const blob = await (await fetch(image)).blob();
+              await apiRequest(`/portfolio/${saved.id}/image`, "PUT", blob, profile.id);
+              image = `${apiBase}/portfolio/${saved.id}/image?v=${Date.now()}`;
+            }
+          } catch (failure) {
+            if (!remote) await apiRequest(`/portfolio/${saved.id}`, "DELETE", undefined, profile.id).catch(() => {});
+            throw failure;
+          }
+          portfolio = [{ ...entry, id: saved.id, image }, ...allWorks.filter((work) => work.id !== entry.id)];
+        }
+        await saveProfileDetails(profile, { portfolio: portfolio.filter((work) => typeof work.id !== "number") }).catch(() => {});
+      } else persistProfile(next);
+    } catch (failure) {
+      return setError(failure.message);
     } finally {
       setBusy(false);
     }

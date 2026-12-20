@@ -185,7 +185,7 @@ export function Detail({ id, service }) {
         p={p}
         works={p.remote && member && profile.id === p.id
           ? profile.portfolio?.filter(work => work.serviceId === p.listingId)
-          : undefined}
+          : p.remote ? p.portfolio?.filter(work => work.serviceId === p.listingId) : undefined}
       />
       <Reviews p={p} />
       <div className="row">

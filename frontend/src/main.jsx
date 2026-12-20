@@ -33,7 +33,10 @@ import {
   readSession,
   clearSession,
 } from "./services/api";
-import { changeListing, fetchPerson } from "./services/community";
+import { changeListing, fetchPerson, listingView, updateProfileDetails } from "./services/community";
+import CategoryModeration from "./pages/CategoryModeration";
+import { BlockedUsers, CommunityAction, Messages, ModerationReports, Notifications } from "./pages/CommunityTools";
+import Research from "./pages/Research";
 import {
   restoreProfileDetails,
   saveProfileDetails,
@@ -51,7 +54,7 @@ function currentRoute() {
   }
   return location.hash;
 }
-function Header({ member, logout, path, notify }) {
+function Header({ member, logout, path, notify, capabilities }) {
   const [open, set] = useState("");
   useEffect(() => {
     function dismiss(e) {
@@ -106,14 +109,14 @@ function Header({ member, logout, path, notify }) {
             <button
               className="icon"
               aria-label="Mesajlar"
-              onClick={() => notify("Demo hesabında henüz mesaj yok.")}
+              onClick={() => apiBase ? go("/mesajlar") : notify("Demo hesabında henüz mesaj yok.")}
             >
               <MessageCircle />
             </button>
             <button
               className="icon"
               aria-label="Bildirimler"
-              onClick={() => notify("Yeni bildirim yok.")}
+              onClick={() => apiBase ? go("/bildirimler") : notify("Yeni bildirim yok.")}
             >
               <Bell />
             </button>
@@ -135,6 +138,10 @@ function Header({ member, logout, path, notify }) {
         {open === "user" && (
           <aside className="paper stack">
             {link("profil/ben", "Profilim")}
+            {capabilities.categories && link("kategori-onaylari", "Kategori onayları")}
+            {capabilities.moderation && link("sikayetler", "Şikâyet yönetimi")}
+            {capabilities.research && link("arastirma", "Araştırma kayıtları")}
+            {apiBase && link("engellenenler", "Engellenen kullanıcılar")}
             <button
               onClick={() => notify("Hesap ayarları henüz tasarım aşamasında.")}
             >
@@ -206,6 +213,20 @@ function App() {
   const [route, params] = hash.slice(2).split("?"),
     [path, id] = route.split("/"),
     query = new URLSearchParams(params);
+  const [capabilities, setCapabilities] = useState({});
+  useEffect(() => {
+    setCapabilities({});
+    if (!apiBase || !member || !profile.id) return;
+    let current = true;
+    apiRequest("/users/me/capabilities", "GET", undefined, profile.id).then(
+      (data) => { if (current && data) setCapabilities(data); },
+      () => {},
+    );
+    apiRequest("/blocks", "GET", undefined, profile.id).then((rows) => {
+      if (current && Array.isArray(rows)) setBlocked(rows.map((row) => row.blocked_id));
+    }, () => {});
+    return () => { current = false; };
+  }, [member, profile.id]);
   useEffect(() => {
     function change(event) {
       const next = currentRoute();
@@ -277,6 +298,16 @@ function App() {
     setProfile((old) => ({ ...old, ...updated, bio: updated.bio ?? "" }));
     const { image, city, district } = profile;
     await saveProfileDetails(profile, { image, city, district });
+    const details = await updateProfileDetails(profile);
+    if (details.image) {
+      setProfile((old) => ({ ...old, image: details.image, serverAvatar: details.image }));
+      await saveProfileDetails(profile, { image: details.image });
+    }
+  }
+  async function setListingAvailability(kind, item) {
+    const row = await apiRequest(`/services/${item.id}/availability`, "PATCH", { active: item.active === false }, profile.id);
+    const { active, paused } = listingView(row, profile.skills);
+    setProfile((old) => ({ ...old, [kind]: old[kind].map((listing) => listing.id === item.id ? { ...listing, active, paused } : listing) }));
   }
   async function saveListing(kind, index, draft) {
     const saved = await changeListing(profile, kind, index, draft);
@@ -285,7 +316,7 @@ function App() {
     let entry = saved;
     if (draft) {
       const { category, mode, level, priority } = draft;
-      const details = { category, mode, level, priority };
+      const details = { category: saved.category_name || category, mode, level, priority };
       listingDetails[saved.id] = details;
       entry = { ...saved, ...details };
     } else delete listingDetails[previousId];
@@ -344,6 +375,7 @@ function App() {
           />
         ),
       });
+    if (apiBase && p.remote) return setDialog({ title, body: <CommunityAction person={p} title={title} /> });
     setDialog({
       title,
       body: (
@@ -474,10 +506,12 @@ function App() {
     action,
     notify,
     blocked,
+    setBlocked,
     close,
     setDialog,
     saveProfile,
     saveListing,
+    setListingAvailability,
   };
   const auth = ["giris", "uye", "dogrula", "unuttum", "yenile"];
   const own = member && (!id || id === "ben");
@@ -485,6 +519,13 @@ function App() {
   if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
   else if (!path) page = <Home />;
   else if (auth.includes(path)) page = <Auth path={path} />;
+  else if (path === "kategori-onaylari" && apiBase)
+    page = member ? <CategoryModeration /> : <Auth path="giris" afterLogin="/kategori-onaylari" />;
+  else if (apiBase && ["mesajlar", "bildirimler", "engellenenler", "sikayetler", "arastirma"].includes(path))
+    page = !member ? <Auth path="giris" afterLogin={hash.slice(1)} />
+      : path === "mesajlar" ? <Messages key={id} id={id} />
+      : path === "bildirimler" ? <Notifications />
+      : path === "engellenenler" ? <BlockedUsers /> : path === "arastirma" ? <Research /> : <ModerationReports />;
   else if (path === "kesfet") page = <Discover query={query} />;
   else if (path === "hizmet")
     page = <Detail id={id} service={query.get("service")} />;
@@ -533,7 +574,7 @@ function App() {
     <AppContext.Provider value={ctx}>
       <Header
         key={"nav" + hash + member}
-        {...{ member, logout, path, notify }}
+        {...{ member, logout, path, notify, capabilities }}
       />
       <main
         className={path ? "shell" : "home"}

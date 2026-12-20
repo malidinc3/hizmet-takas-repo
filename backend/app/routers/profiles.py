@@ -34,7 +34,7 @@ def get_current_profile_id(
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentication required")
     if request.app.state.allow_demo_actor_override and actor is not None:
-        if len(actor) > 19 or not actor.isascii() or not actor.isdecimal():
+        if len(actor) > 19 or not actor.isascii() or not actor.isdecimal() or not 0 < int(actor) < 2**63:
             raise HTTPException(401, "Invalid local demo user")
         try:
             return get_profile_service(request).get(int(actor)).id
@@ -74,6 +74,8 @@ def update_my_profile(
 
 @router.get("/{id}", response_model=PublicProfile)
 def get_public_profile(id: Annotated[int, Path(gt=0)], service: ProfileServiceDep) -> Profile:
+    if id >= 2**63:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found")
     return _get_profile(id, service)
 
 

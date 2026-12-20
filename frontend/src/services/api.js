@@ -25,7 +25,8 @@ export function modeLink(path, useExamples = true) {
 export async function apiRequest(path, method = "GET", payload, actor) {
   if (!apiBase) throw new Error("API bağlantısı ayarlanmadı.");
   const headers = {};
-  if (payload !== undefined) headers["Content-Type"] = "application/json";
+  const binary = payload instanceof Blob;
+  if (payload !== undefined) headers["Content-Type"] = binary ? payload.type : "application/json";
   const token = emailCodeAuth && readSession();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (!emailCodeAuth && localActors && actor)
@@ -33,7 +34,7 @@ export async function apiRequest(path, method = "GET", payload, actor) {
   const response = await fetch(apiBase + path, {
     method,
     headers,
-    body: JSON.stringify(payload),
+    body: binary ? payload : JSON.stringify(payload),
     signal: AbortSignal.timeout(
       ["/auth/email-code/request", "/auth/password/register", "/auth/password/reset/request"].includes(path) ? 25000 : 10000,
     ),
@@ -49,8 +50,12 @@ export async function apiRequest(path, method = "GET", payload, actor) {
         403: "Bu işlem için yetkin yok.",
         404: "Kayıt bulunamadı.",
         409: "İşlem kayıtla veya mevcut durumla çakışıyor.",
+        413: "Gönderdiğin veri çok büyük. Görseller en fazla 3 MB olabilir.",
+        414: "Arama adresi çok uzun. Daha kısa bir sorgu dene.",
         422: "Alanları kontrol et.",
-        429: "Çok sık kod istendi. Biraz bekleyip tekrar dene.",
+        429: path.startsWith("/auth/")
+          ? "Çok sık kimlik doğrulama isteği gönderdin. Biraz bekleyip tekrar dene."
+          : "Çok sık işlem yaptın. Biraz bekleyip tekrar dene.",
         503: path.startsWith("/auth/email-code/")
           ? "E-posta hizmeti şu anda kullanılamıyor."
           : "Servis şu anda kullanılamıyor.",

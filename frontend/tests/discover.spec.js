@@ -6,7 +6,9 @@ test("Arama örnekleri yazılıp silinir ve gerçek aramayı etkilemez", async (
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.clock.install();
+  const start = new Date("2026-01-01T12:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
   await page.goto("/#/kesfet");
   const label = "Hizmet veya kişi ara";
   const input = page.getByLabel(label);

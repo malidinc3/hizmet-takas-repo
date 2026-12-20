@@ -9,8 +9,6 @@ import ListingCard from "./ListingCard";
 import {
   emptyListing,
   validateListing,
-  catalogSkillError,
-  findCatalogSkill,
   persistProfile,
   updateListings,
 } from "../services/listingService";
@@ -31,12 +29,13 @@ const sections = [
     hint: "Destek almak istediğin konuyu ve tercihlerini belirt.",
   },
 ];
-import { apiBase, modeLink } from "../services/api";
+import { apiBase } from "../services/api";
 
-function listingErrors(draft, wanted, skills) {
+function listingErrors(draft, wanted) {
   if (!apiBase) return validateListing(draft, wanted);
   return {
-    ...(!findCatalogSkill(draft.title, skills) && { title: catalogSkillError }),
+    ...(!draft.title.trim() && { title: "Hizmet adını yaz." }),
+    ...(!draft.categoryId && (draft.newCategory?.trim().length ?? 0) < 2 && { category: "Bir kategori seç veya yeni kategori adı yaz." }),
     ...(!draft.description.trim() && { description: "Kısa bir açıklama yaz." }),
   };
 }
@@ -60,7 +59,7 @@ function PortfolioPreview({ works, onOpen }) {
 
 export default function OwnListings({ wanted }) {
   const section = sections[wanted ? 1 : 0];
-  const { profile, setProfile, setDialog, saveListing } = useApp();
+  const { profile, setProfile, setDialog, saveListing, setListingAvailability } = useApp();
   const { kind, add, empty, hint } = section;
 
   const list = profile[kind];
@@ -116,7 +115,7 @@ export default function OwnListings({ wanted }) {
     event.preventDefault();
     const { index, remove, draft } = editor;
     if (remove) return commit(index, null, "Kayıt silindi.");
-    const invalid = listingErrors(draft, wanted, profile.skills);
+    const invalid = listingErrors(draft, wanted);
     setErrors(invalid);
     if (Object.keys(invalid).length) return;
     commit(
@@ -155,16 +154,7 @@ export default function OwnListings({ wanted }) {
         </p>
       )}
       <div className="row between own-tools">
-        {apiBase ? (
-          <a
-            className="link"
-            href={modeLink(`/profil/ben${wanted ? "?tab=1" : ""}`)}
-          >
-            Aktif/pasif işlemini örnek kayıtlarda dene
-          </a>
-        ) : (
-          <small>Pasif kayıtları yalnızca sen görebilirsin.</small>
-        )}
+        <small>Pasif kayıtları yalnızca sen görebilirsin.</small>
         <button className="btn" onClick={() => open(-1)}>
           <Plus />
           {add}
@@ -187,20 +177,16 @@ export default function OwnListings({ wanted }) {
                   active={item.active !== false}
                   onToggle={
                     apiBase
-                      ? () =>
-                          setDialog({
-                            title: "İlanı pasife al",
-                            body: (
-                              <a
-                                className="btn"
-                                href={modeLink(
-                                  `/profil/ben${wanted ? "?tab=1" : ""}`,
-                                )}
-                              >
-                                Örnek ilan yönetimini aç
-                              </a>
-                            ),
-                          })
+                      ? busy || ["pending", "rejected"].includes(item.category_status) ? undefined : async () => {
+                          setBusy(true);
+                          setFailure("");
+                          try {
+                            await setListingAvailability(kind, item);
+                            setMessage(item.active === false ? "Kayıt aktif hale getirildi." : "Kayıt pasif hale getirildi.");
+                          } catch (error) {
+                            setFailure(error.message);
+                          } finally { setBusy(false); }
+                        }
                       : () =>
                           commit(
                             i,
@@ -276,7 +262,7 @@ export default function OwnListings({ wanted }) {
                 set={(draft) => {
                   setEditor({ ...editor, draft });
                   if (Object.keys(errors).length)
-                    setErrors(listingErrors(draft, wanted, profile.skills));
+                    setErrors(listingErrors(draft, wanted));
                 }}
               />
             )}

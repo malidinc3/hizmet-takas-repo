@@ -7,6 +7,7 @@ from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import class_row
 
 from app.models.profile import Profile
+from app.services.database import database_connection
 from app.services.profile_repository import EmailAlreadyExists, ProfileStoreUnavailable
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -34,7 +35,7 @@ class PostgresProfileRepository:
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection[Profile]]:
         try:
-            with psycopg.connect(
+            with database_connection(
                 self._database_url, connect_timeout=10, row_factory=class_row(Profile)
             ) as connection:
                 yield connection

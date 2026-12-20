@@ -4,6 +4,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
 
 from app.routers.email_code_auth import CodeConfirmation, CodeRequest, Mailbox, get_auth
+from app.schemas.input import validate_text
 from app.schemas.profile import Email, Name
 from app.services.email_code_auth import CodeRateLimited
 
@@ -32,8 +33,10 @@ class PasswordLogin(BaseModel):
     @field_validator("password")
     @classmethod
     def password_size(cls, password: SecretStr) -> SecretStr:
-        if not 1 <= len(password.get_secret_value()) <= 128:
+        value = password.get_secret_value()
+        if not 1 <= len(value) <= 128:
             raise ValueError("Invalid password length")
+        validate_text(value)
         return password
 
 
@@ -41,6 +44,7 @@ def strong_password(password: SecretStr) -> SecretStr:
     value = password.get_secret_value()
     if not 8 <= len(value) <= 128 or not any(c.isupper() for c in value) or not any(c in "0123456789" for c in value):
         raise ValueError("Use at least eight characters, one uppercase letter and one digit")
+    validate_text(value)
     return password
 
 

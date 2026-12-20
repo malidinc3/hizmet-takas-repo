@@ -1,5 +1,53 @@
 # API design v0.1 — proposed contract
 
+## Profil ayrıntıları, katalog ve ilan yönetimi
+
+`POST /services` mevcut `skill_id` biçimine ek olarak `title` ve `category_id` ya da `title` ve `new_category` kabul eder. `PATCH` aynı alanlarla başlığı ve kategoriyi günceller. Onayı bekleyen ilanın kategorisi değiştirilemez. Yeni kategori önerileri genel katalogda, aramada ve eşleşmede görünmez. İlan sahibi `/users/me/services` yanıtında `category_status` alanını görebilir.
+
+`admin` rolü `GET /moderation/categories` ile bekleyen önerileri, `PATCH /moderation/categories/{id}` ve `{"status":"approved"}` ya da `{"status":"rejected"}` ile karar verir. Karar ve karar veren kullanıcı saklanır. Onaylı kategori `/categories` yanıtına katılır. Bu akış 011 migration’ını gerektirir.
+
+Eski profil ve temel ilan yanıtları aynı biçimi kullanır. Yeni alanlar değerleri varsa döner.
+
+| Yol | Davranış |
+|---|---|
+| `GET /categories`, `GET /cities`, `GET /cities/{id}/districts` | Aktif katalog kayıtları |
+| `GET /skills?category_id=…&include_category=true` | İsteğe bağlı kategori filtresi ve `category_id` |
+| `GET /users/me/details`, `GET /users/{id}/details` | `city_id`, `district_id`, `avatar_url` |
+| `PATCH /users/me/location` | `city_id` ve isteğe bağlı `district_id`. `city_id: null` konumu kaldırır. İlçe seçilen ile ait olmalı. |
+| `PUT` veya `DELETE /users/me/avatar` | Fotoğrafı ekle/değiştir veya kaldır. PUT gövdesinde ham JPEG, PNG veya WebP, en fazla 3 MB. |
+| `GET /users/{id}/avatar` | Profilde gösterilecek görsel. Supabase nesne anahtarı istemciye gönderilmez. |
+| `GET /users/me/services` | Aktif ve pasif kendi ilanları |
+| `PATCH /services/{id}/availability` | `{"active": false}` pasife alır, `true` tekrar etkinleştirir. Pasif ilanlar genel liste, arama ve eşleşmede gizlenir. Silinen ilanlar geri açılmaz. |
+
+`POST /services` ve `PATCH /services/{id}` isteğe bağlı `delivery_mode` (`online`, `in_person`, `hybrid`), `city_id`, `experience_level` ve `need_priority` alır. Yüz yüze ve hibrit ilanlar için il gerekir. `need_priority` ve `experience_level: "any"` ihtiyaç ilanlarına özeldir. `paused: true` pasif ilanı belirtir.
+
+`GET /search` mevcut `q` ve `type` parametrelerine ek olarak `category_id`, `city_id`, `district_id`, `skill_ids`, `delivery_mode`, `experience_level`, `min_rating`, `preferred_city_id`, `sort`, `limit` ve `offset` kabul eder. İlçe, ilan sahibinin aynı ile ait profil ilçesinden alınır. Birden fazla beceri için `skill_ids=1&skill_ids=2` biçimini kullan. `sort` değerleri `oldest`, `newest`, `name`, `rating`, `completed` ve `same_city` seçenekleridir. Puan hesabında yayımlanmış değerlendirmeler kullanılır. `limit` en fazla 100 olabilir. Parametreler verilmezse eski yanıt sırası ve dizi biçimi korunur.
+
+`limit` verilmediğinde 100 kayıt alınır. `offset` en fazla 10.000 olabilir.
+
+## Mesajlaşma, bildirim, güvenlik ve portföy
+
+| Alan | Uç noktalar |
+|---|---|
+| Mesajlaşma | `POST /conversations` (`user_id`), `GET /conversations`, `GET` ve `POST /conversations/{id}/messages` (`body`) |
+| Bildirimler | `GET /notifications`, `PATCH /notifications/{id}/read`. Mesaj bildirimleri ilgili konuşmayı `conversation_id` alanında gösterir. Mesaj, teklif ve takas durumu bildirimleri veritabanı işlemiyle birlikte kaydedilir. |
+| Engelleme | `GET /blocks`, `PUT` ve `DELETE /blocks/{id}`. İki taraf arasında yeni mesaj, takas teklifi ve eşleşme engellenir. Geçmiş konuşmalar katılımcılara açık kalır. |
+| Şikâyet | `POST /reports`. `target_user_id`, `target_service_id` veya `target_message_id` alanlarından biri, `reason_code` ve isteğe bağlı `details` alır. |
+| Moderasyon | `GET /moderation/reports`, `PATCH /moderation/reports/{id}`. `moderator` veya `admin` rolü gerekir. Karar `resolved` veya `dismissed` olabilir. |
+| Portföy | `GET /users/{id}/portfolio` (isteğe bağlı `service_id`), `GET /users/me/portfolio`, `POST /portfolio`, `PUT` ve `DELETE /portfolio/{id}`, `GET` ve `PUT /portfolio/{id}/image`. Kendi portföy listende pasif ilanların kayıtları da bulunur. Kayıt için `service_id`, `title`, isteğe bağlı `description` gerekir. İlan, kaydı oluşturan kişinin sunduğu bir hizmet olmalıdır. |
+| Menü yetkileri | `GET /users/me/capabilities` kategori onayları, şikâyet yönetimi ve araştırma menülerinin görünürlüğü için `categories`, `moderation` ve `research` değerlerini döndürür. |
+
+Konuşma, mesaj, bildirim ve moderasyon listeleri `limit` ve `before_id` ile en yeni kayıttan geriye sayfalanır. Portföy listelemesi `limit` ve `offset` kullanır. Yazma işlemlerinde kullanıcı oturumdan belirlenir.
+
+## Araştırma kayıtları
+
+Bütün `/research` uç noktaları `researcher` rolü ister. Halil çalışma, görev ve anket maddelerini `research` şemasında tanımlar. Katılımcı hesabı yerine çalışma içi bir kod kullanılır. Araştırmacı rızayı `consent_confirmed: true` ve `consent_version` ile kaydeder.
+
+- `GET /research/studies`, `GET /research/studies/{id}/tasks`, `GET /research/survey-instruments` ve `GET /research/survey-instruments/{id}/items` tanımları okur.
+- `POST /research/participants`, `POST /research/sessions` araştırma katılımcısı ve oturumunu oluşturur. `POST /research/participants/{id}/withdraw` rızanın geri çekilmesini, `POST /research/sessions/{id}/finish` oturum bitişini kaydeder.
+- `POST /research/sessions/{id}/attempts` görev sonucu ve süreyi yazar. `POST /research/match-trials` bağımsız eşleşme denemesi ölçümünü kaydeder.
+- `POST /research/sessions/{id}/surveys` bütün anket maddeleri için ölçeğe uygun birer cevap alır. `GET /research/studies/{id}/results` görev denemelerini, eşleşme denemelerini ve anket cevaplarını sayfalar. Rızasını geri çeken katılımcının oturumuna yeni veri eklenemez ve oturumu sonuçlarda gösterilmez.
+
 ## Şifreli kayıt, giriş ve e-posta doğrulaması
 
 Nesibe’nin kayıt formu `POST /auth/password/register` adresine `name`, `email` ve `password` gönderir. API `202` ve `challenge_id` döndürür. Kullanıcı e-postadaki kodu `/auth/email-code/confirm` ile doğruladıktan sonra hesabıyla işlem yapabilir.

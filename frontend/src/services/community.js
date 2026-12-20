@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { emptyProfile, photo } from "../data";
 import { apiBase, apiRequest } from "./api";
-import { catalogSkillError, findCatalogSkill } from "./listingService";
 
 export function useApiData(load, dependencies) {
   const [result, setResult] = useState({});
@@ -24,16 +23,72 @@ export function useApiData(load, dependencies) {
   return result;
 }
 
-export const fetchSkills = () => apiRequest("/skills");
+export const fetchSkills = () => apiRequest("/skills?include_category=true");
+export const fetchCities = async () => {
+  const rows = await apiRequest("/cities");
+  return Array.isArray(rows) ? rows : [];
+};
+
+export const deliveryNames = { online: "Çevrim içi", in_person: "Yüz yüze", hybrid: "Her ikisi de" };
+export const levelNames = { beginner: "Başlangıç", intermediate: "Orta", advanced: "İleri", any: "Fark etmez" };
+const priorityNames = { low: "Düşük", normal: "Normal", high: "Yüksek" };
+export const codeFor = (labels, label) => Object.keys(labels).find((key) => labels[key] === label);
+
+async function profileDetails(id, actor) {
+  const own = id === "me";
+  const [info, cities, portfolio] = await Promise.all([
+    apiRequest(`/users/${id}/details`, "GET", undefined, actor).catch(() => null),
+    own ? fetchCities().catch(() => []) : [],
+    own ? [] : apiRequest(`/users/${id}/portfolio?limit=100`).catch(() => []),
+  ]);
+  const city = info?.city_id ? (own ? cities : await fetchCities().catch(() => [])).find((row) => row.id === info.city_id) : null;
+  const districts = city && info?.district_id ? await apiRequest(`/cities/${city.id}/districts`).catch(() => []) : [];
+  return {
+    cityCatalogue: cities,
+    ...(city && { city: city.name, cityId: city.id, district: districts.find((row) => row.id === info.district_id)?.name || "" }),
+    ...(info?.avatar_url && { image: apiBase + info.avatar_url, serverAvatar: apiBase + info.avatar_url }),
+    ...(!own && { portfolio: portfolioView(portfolio) }),
+  };
+}
+
+export function portfolioView(rows) {
+  return Array.isArray(rows) ? rows.map((row) => ({ ...row, description: row.description || "", serviceId: row.service_id, image: row.image_url ? apiBase + row.image_url : "" })) : [];
+}
+
+export async function updateProfileDetails(profile) {
+  const city = profile.cityCatalogue?.find((row) => row.name === profile.city);
+  if (profile.cityCatalogue?.length) {
+    if (profile.city && !city) throw new Error("Katalogdan bir il seç.");
+    const districts = city && profile.district ? await apiRequest(`/cities/${city.id}/districts`) : [];
+    const district = districts.find((row) => row.name === profile.district);
+    if (profile.district && !district) throw new Error("Seçtiğin ilde geçerli bir ilçe seç.");
+    await apiRequest("/users/me/location", "PATCH", { city_id: city?.id ?? null, district_id: district?.id ?? null }, profile.id);
+  }
+  if (profile.image?.startsWith("data:image/") && profile.image !== profile.serverAvatar) {
+    const contents = await (await fetch(profile.image)).blob();
+    await apiRequest("/users/me/avatar", "PUT", contents, profile.id);
+    return { image: `${apiBase}/users/${profile.id}/avatar?v=${Date.now()}` };
+  }
+  return {};
+}
+export const fetchCategories = async () => {
+  const result = await apiRequest("/categories");
+  return Array.isArray(result) ? result : [];
+};
 
 export function listingView(row, skills) {
   return {
     ...row,
     title:
-      skills.find((skill) => skill.id === row.skill_id)?.name ??
+      row.title ?? skills.find((skill) => skill.id === row.skill_id)?.name ??
       `Beceri ${row.skill_id}`,
     cover: photo(7),
-    active: true,
+    category: row.category_name,
+    categoryId: row.category_id ?? skills.find((skill) => skill.id === row.skill_id)?.category_id,
+    ...(row.delivery_mode && { mode: deliveryNames[row.delivery_mode] }),
+    ...(row.experience_level && { level: levelNames[row.experience_level] }),
+    ...(row.need_priority && { priority: priorityNames[row.need_priority] }),
+    active: !row.paused && (!row.category_status || row.category_status === "approved"),
   };
 }
 
@@ -45,12 +100,15 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
       undefined,
       actor,
     ),
-    id === "me" ? null : apiRequest(`/users/${id}/services`),
+    id === "me" ? apiRequest("/users/me/services", "GET", undefined, actor) : apiRequest(`/users/${id}/services`),
     catalog ?? fetchSkills(),
   ]);
-  const [rows, reviews] = await Promise.all([
-    listings ?? apiRequest(`/users/${user.id}/services`),
+  const [rows, reviews, categories, extras, portfolio] = await Promise.all([
+    Array.isArray(listings) ? listings : apiRequest(`/users/${user.id}/services`),
     withReviews ? apiRequest(`/users/${user.id}/reviews`) : [],
+    id === "me" ? fetchCategories() : [],
+    id === "me" || withReviews ? profileDetails(id, actor) : {},
+    id === "me" ? apiRequest("/users/me/portfolio?limit=100", "GET", undefined, actor).catch(() => []) : [],
   ]);
   const offered = rows
     .filter((row) => row.type === "offered")
@@ -69,12 +127,15 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
   return {
     ...emptyProfile,
     ...user,
+    ...extras,
+    ...(id === "me" && { portfolio: portfolioView(portfolio) }),
     bio: user.bio ?? "",
     remote: true,
     offered,
     wanted,
     reviews: published,
     skills,
+    categories,
     offers: offered.map((item) => item.title),
     wants: wanted.map((item) => item.title),
     rating: published.length
@@ -85,11 +146,15 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
   };
 }
 
-export async function searchCommunity(query = "", { catalog, matches } = {}) {
+export async function searchCommunity(query = "", { catalog, matches, filters = {} } = {}) {
   const params = new URLSearchParams({
     type: "offered",
     q: query,
   });
+  for (const [key, value] of Object.entries(filters)) {
+    if (Array.isArray(value)) value.forEach((entry) => params.append(key, entry));
+    else if (value != null && value !== "") params.set(key, value);
+  }
   const [found, skills] = await Promise.all([
     apiRequest(`/search?${params}`),
     catalog ?? fetchSkills(),
@@ -117,13 +182,25 @@ export async function changeListing(profile, kind, index, draft) {
       undefined,
       profile.id,
     );
-  const skill = findCatalogSkill(draft.title, profile.skills);
-  if (!skill) throw new Error(catalogSkillError);
   const payload = {
-    skill_id: skill.id,
+    title: draft.title.trim(),
     type: kind,
     description: draft.description.trim(),
+    ...(draft.newCategory?.trim()
+      ? { new_category: draft.newCategory.trim() }
+      : draft.categoryId ? { category_id: Number(draft.categoryId) } : {}),
   };
+  if (profile.cityCatalogue?.length) {
+    const mode = codeFor(deliveryNames, draft.mode) || "online";
+    const city = profile.cityCatalogue.find((row) => row.name === profile.city);
+    if (mode !== "online" && !city) throw new Error("Yüz yüze veya hibrit ilan için profilinde il seç.");
+    Object.assign(payload, {
+      delivery_mode: mode,
+      city_id: city?.id ?? null,
+      experience_level: codeFor(levelNames, draft.level) ?? null,
+      need_priority: kind === "wanted" ? codeFor(priorityNames, draft.priority) ?? null : null,
+    });
+  }
   return listingView(
     await apiRequest(
       previous ? `/services/${previous.id}` : "/services",

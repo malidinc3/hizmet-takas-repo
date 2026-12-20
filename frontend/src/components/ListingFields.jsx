@@ -43,28 +43,43 @@ export default function ListingFields({
           required
           maxLength={100}
           pattern={String.raw`.*\S.*`}
-          list={apiBase ? catalogId : undefined}
           value={draft.title}
           onChange={(e) => change("title", e.target.value)}
         />
         {error("title")}
       </label>
-      {apiBase && <datalist id={catalogId}>
-        {profile.skills?.map((skill) => <option key={skill.id} value={skill.name} />)}
-      </datalist>}
       {apiBase && (
         <small>
-          Kategori, hizmet biçimi ve diğer ek seçenekler bu tarayıcıda saklanır.
+          Hizmet biçimi ve diğer ek seçenekler bu tarayıcıda saklanır.
         </small>
       )}
       <div>
-        <Select
+        {apiBase ? <>
+          <label>Kategori
+            <select required value={draft.newCategory !== undefined ? "new" : draft.categoryId ?? ""}
+              disabled={draft.category_status === "pending"}
+              onChange={(e) => {
+                const id = e.target.value;
+                const selected = profile.categories?.find((category) => category.id === Number(id));
+                set({ ...draft, categoryId: selected?.id ?? "", category: selected?.name ?? "", newCategory: id === "new" ? "" : undefined });
+              }}>
+              <option value="">Seçiniz</option>
+              {draft.category_status === "pending" && <option value={draft.categoryId}>{draft.category_name} (Onay bekliyor)</option>}
+              {profile.categories?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              <option value="new">Yeni kategori ekle</option>
+            </select>
+          </label>
+          {draft.newCategory !== undefined && <label>Yeni kategori adı
+            <input required minLength={2} maxLength={60} value={draft.newCategory} onChange={(e) => change("newCategory", e.target.value)} />
+            <small>İlan, admin onayına kadar askıda kalır.</small>
+          </label>}
+        </> : <Select
           required={!apiBase}
           label="Kategori"
           items={categories}
           value={draft.category || ""}
           onChange={(v) => change("category", v)}
-        />
+        />}
         {error("category")}
       </div>
       <label>

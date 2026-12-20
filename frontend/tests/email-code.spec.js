@@ -6,9 +6,15 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   const email = "ali@example.test";
   const challenge = "79eef4af-2fa7-4c99-9923-e67c7d6340cd";
   const token = "a".repeat(43);
+  const avatar = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  let details = {};
   const headers = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "*",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, OPTIONS",
   };
   await page.route("http://127.0.0.1:8199/**", async (route) => {
     const request = route.request();
@@ -40,6 +46,27 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
     if (path === "/users/me" && request.method() === "PATCH") {
       expect(request.postDataJSON()).toEqual({ name: "Ali", bio: "" });
     }
+    if (path === "/cities")
+      return route.fulfill({ json: [{ id: 35, name: "İzmir" }], headers });
+    if (path === "/cities/35/districts")
+      return route.fulfill({ json: [{ id: 52, name: "Bornova" }], headers });
+    if (path === "/users/me/location") {
+      expect(request.headers().authorization).toBe(`Bearer ${token}`);
+      expect(request.postDataJSON()).toEqual({ city_id: 35, district_id: 52 });
+      details = { ...details, ...request.postDataJSON() };
+      return route.fulfill({ json: details, headers });
+    }
+    if (path === "/users/me/avatar") {
+      expect(request.headers().authorization).toBe(`Bearer ${token}`);
+      expect(request.headers()["content-type"]).toBe("image/png");
+      expect(request.postDataBuffer()).toEqual(avatar);
+      details.avatar_url = "/users/15/avatar";
+      return route.fulfill({ status: 204, headers });
+    }
+    if (path === "/users/15/avatar")
+      return route.fulfill({ body: avatar, contentType: "image/png", headers });
+    if (path === "/users/me/details")
+      return route.fulfill({ json: details, headers });
     if (path === "/auth/email-code/logout")
       return route.fulfill({ status: 204, headers });
     return route.fulfill({
@@ -73,10 +100,7 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   await page.getByLabel("Profil fotoğrafı (isteğe bağlı)").setInputFiles({
     name: "profil.png",
     mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=",
-      "base64",
-    ),
+    buffer: avatar,
   });
   await expect(page.locator("main img.avatar")).toBeVisible();
   await page
@@ -91,11 +115,11 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   await expect(page.locator(".profile-head")).toContainText("İzmir, Bornova");
   await expect(page.locator(".profile-head img.avatar")).toHaveAttribute(
     "src",
-    /^data:image\/png;base64,/,
+    /\/users\/15\/avatar/,
   );
   await page.reload();
   await expect(page.locator(".profile-head")).toContainText("İzmir, Bornova");
-  await expect(page.locator(".profile-head img.avatar")).toBeVisible();
+  await expect(page.locator(".profile-head img.avatar")).toHaveJSProperty("naturalWidth", 1);
   await page.getByRole("button", { name: "Profil menüsü" }).click();
   await page.getByRole("button", { name: "Çıkış yap" }).click();
   await expect(

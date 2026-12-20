@@ -37,6 +37,9 @@ export async function restoreProfileDetails(profile) {
   return {
     ...profile,
     ...details,
+    ...(profile.cityId && { city: profile.city, district: profile.district }),
+    ...(profile.serverAvatar && { image: profile.serverAvatar }),
+    portfolio: [...(profile.portfolio ?? []), ...(details?.portfolio ?? []).filter((work) => typeof work.id !== "number")],
     offered: applyListingDetails(profile.offered),
     wanted: applyListingDetails(profile.wanted),
   };

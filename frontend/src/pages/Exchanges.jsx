@@ -31,7 +31,8 @@ export function SwapForm({ profile, person, want, close, done }) {
       setBusy(false);
     }
   }
-  const preferred = profile.offered.find((item) => item.title === want);
+  const offered = profile.offered.filter((item) => item.active !== false);
+  const preferred = offered.find((item) => item.title === want);
   return (
     <form className="stack" onSubmit={submit}>
       <p>{person.name}</p>
@@ -39,14 +40,14 @@ export function SwapForm({ profile, person, want, close, done }) {
         Sunacağın hizmet
         <select required name="offered" defaultValue={preferred?.id ?? ""}>
           <option value="">Hizmet seç</option>
-          {profile.offered.map((item) => (
+          {offered.map((item) => (
             <option key={item.id} value={item.id}>
               {item.title}
             </option>
           ))}
         </select>
       </label>
-      {!profile.offered.length && (
+      {!offered.length && (
         <a href="#/profil/ben">Önce bir hizmet ekle</a>
       )}
       <label>
@@ -70,7 +71,7 @@ export function SwapForm({ profile, person, want, close, done }) {
       )}
       <button
         className="btn"
-        disabled={busy || !profile.offered.length || !person.offered.length}
+        disabled={busy || !offered.length || !person.offered.length}
       >
         Teklifi onayla
       </button>

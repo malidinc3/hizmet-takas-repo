@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import { go, photo, locationText } from "./data";
 import ListingFields from "./components/ListingFields";
-import { catalogSkillError, emptyListing, findCatalogSkill } from "./services/listingService";
+import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
+import { useApiData } from "./services/community";
 function Password({ label, value, set }) {
   const [visible, toggle] = useState(false);
   return (
@@ -22,6 +23,7 @@ function Password({ label, value, set }) {
         <input
           autoComplete="off"
           type={visible ? "text" : "password"}
+          maxLength={128}
           value={value}
           onChange={(e) => set(e.target.value)}
           required
@@ -180,6 +182,7 @@ export function Auth({ path, afterLogin = "/" }) {
           E-posta
           <input
             type="email"
+            maxLength={254}
             required
             value={email}
             placeholder="ornek@example.com"
@@ -421,6 +424,7 @@ export function Auth({ path, afterLogin = "/" }) {
               E-posta{" "}
               <input
                 type="email"
+                maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -519,7 +523,7 @@ function Listings({ kind, next }) {
   const initial = emptyListing();
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [titleError, setTitleError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [draft, set] = useState(() => {
       const title = new URLSearchParams(location.hash.split("?")[1] || "")
         .get("title")
@@ -602,6 +606,8 @@ function Listings({ kind, next }) {
           <div>
             {!wanted && <small className="service-number">{i + 1}. Hizmet</small>}
             <h3>{item.title}</h3>
+            {item.category_status === "pending" && <small>Onay bekliyor</small>}
+            {item.category_status === "rejected" && <small>Kategori reddedildi</small>}
             <small>
               {item.category} · {item.level} · {item.mode}{" "}
               {wanted && "· " + item.priority}
@@ -637,7 +643,7 @@ function Listings({ kind, next }) {
           };
           if (!entry.title || !entry.description) return;
           if (apiBase) {
-            if (!findCatalogSkill(entry.title, profile.skills)) return setTitleError(catalogSkillError);
+            if (!entry.categoryId && (entry.newCategory?.trim().length ?? 0) < 2) return setCategoryError("Bir kategori seç veya yeni kategori adı yaz.");
             if (!(await saveRemote(index, entry))) return;
             resetEditor();
           } else
@@ -649,7 +655,7 @@ function Listings({ kind, next }) {
           if (advance) go(next.slice(1));
         }}
       >
-        <ListingFields draft={draft} set={(value) => { setTitleError(""); set(value); }} wanted={wanted} errors={{ title: titleError }} />
+        <ListingFields draft={draft} set={(value) => { setCategoryError(""); set(value); }} wanted={wanted} errors={{ category: categoryError }} />
         <button
           className="btn outline"
           disabled={busy || !draft.description.trim()}
@@ -688,6 +694,9 @@ export function Onboarding({ step }) {
   const { profile: p, setProfile: set, notify, saveProfile } = useApp();
   const [busy, setBusy] = useState(false);
   const [readingPhoto, setReadingPhoto] = useState(false);
+  const catalog = p.cityCatalogue?.length ? p.cityCatalogue : null;
+  const cityId = catalog?.find((city) => city.name === p.city)?.id;
+  const districtOptions = useApiData(() => cityId ? apiRequest(`/cities/${cityId}/districts`) : Promise.resolve([]), [cityId]);
   if (!Number.isInteger(step) || step < 1 || step > 4)
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
@@ -754,10 +763,11 @@ export function Onboarding({ step }) {
             />
             {p.bio.length}/300
           </label>
-          <Place p={p} set={set} />
+          <Place p={p} set={set} cityOptions={catalog?.map((city) => city.name)}
+            districtOptions={catalog ? (districtOptions.data ?? []).map((district) => district.name) : undefined} />
           <small>
             {apiBase
-              ? "Fotoğraf ve konum bilgisi bu tarayıcıda saklanır."
+              ? "Kaydettiğin fotoğraf ve konum profilinde görünür."
               : "Yakınındaki yüz yüze hizmetleri göstermek için konumunu kullanırız. Demo listesinde dört il yer alıyor."}
           </small>
         </>
