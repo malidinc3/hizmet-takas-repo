@@ -35,6 +35,7 @@ import {
 } from "./services/api";
 import { changeListing, fetchPerson, listingView, updateProfileDetails } from "./services/community";
 import CategoryModeration from "./pages/CategoryModeration";
+import MatchModeration from "./pages/MatchModeration";
 import { BlockedUsers, CommunityAction, Messages, ModerationReports, Notifications } from "./pages/CommunityTools";
 import Research from "./pages/Research";
 import {
@@ -139,6 +140,7 @@ function Header({ member, logout, path, notify, capabilities }) {
           <aside className="paper stack">
             {link("profil/ben", "Profilim")}
             {capabilities.categories && link("kategori-onaylari", "Kategori onayları")}
+            {capabilities.categories && link("eslesme-onaylari", "Eşleşme onayları")}
             {capabilities.moderation && link("sikayetler", "Şikâyet yönetimi")}
             {capabilities.research && link("arastirma", "Araştırma kayıtları")}
             {apiBase && link("engellenenler", "Engellenen kullanıcılar")}
@@ -519,6 +521,8 @@ function App() {
   if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
   else if (!path) page = <Home />;
   else if (auth.includes(path)) page = <Auth path={path} />;
+  else if (path === "eslesme-onaylari" && apiBase)
+    page = member ? <MatchModeration /> : <Auth path="giris" afterLogin="/eslesme-onaylari" />;
   else if (path === "kategori-onaylari" && apiBase)
     page = member ? <CategoryModeration /> : <Auth path="giris" afterLogin="/kategori-onaylari" />;
   else if (apiBase && ["mesajlar", "bildirimler", "engellenenler", "sikayetler", "arastirma"].includes(path))

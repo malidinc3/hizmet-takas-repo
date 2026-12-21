@@ -1,5 +1,8 @@
 """Local MiniLM inference for reciprocal service listings."""
 from functools import lru_cache
+from collections import OrderedDict
+import hashlib
+import json
 from pathlib import Path
 import re
 import sys
@@ -14,6 +17,7 @@ class ModelUnavailable(Exception):
 
 
 _lock = Lock()
+_vector_cache = OrderedDict()
 
 
 @lru_cache(maxsize=1)
@@ -39,8 +43,16 @@ def embed(texts):
         try:
             import numpy as np
             tokenizer, model = _runtime()
-            for start in range(0, len(texts), 32):
-                chunk = texts[start:start + 32]
+            missing = []
+            keys = {text: hashlib.sha256(text.encode()).digest() for text in texts}
+            for text, key in keys.items():
+                if key in _vector_cache:
+                    vectors[text] = _vector_cache[key]
+                    _vector_cache.move_to_end(key)
+                else:
+                    missing.append(text)
+            for start in range(0, len(missing), 32):
+                chunk = missing[start:start + 32]
                 batch = tokenizer.encode_batch(chunk)
                 mask = np.array([t.attention_mask for t in batch], dtype=np.int64)
                 inputs = {"input_ids": np.array([t.ids for t in batch], dtype=np.int64),
@@ -49,6 +61,10 @@ def embed(texts):
                 means = (tokens * mask[:, :, None]).sum(axis=1) / mask.sum(axis=1, keepdims=True)
                 with np.errstate(divide="raise", invalid="raise"):
                     vectors.update(zip(chunk, means / np.linalg.norm(means, axis=1, keepdims=True)))
+                for text in chunk:
+                    _vector_cache[keys[text]] = vectors[text]
+                    if len(_vector_cache) > 4096:
+                        _vector_cache.popitem(last=False)
         except Exception as exc:
             raise ModelUnavailable from exc
     return vectors
@@ -58,6 +74,18 @@ def part(offer, negative=False):
     parts = re.split(r",|\b(?:ama|fakat|ancak)\b", offer, flags=re.I)
     return " ".join(p.strip() for p in parts if bool(re.search(
         r"\w+(?:m[ıiuü]yor\w*|maz|mez)\b", p, re.I)) == negative)
+
+
+def compare_experience(required, offered):
+    """Compare provider experience against the requested minimum."""
+    levels = ("beginner", "intermediate", "advanced")
+    if required in (None, "any"):
+        return "unrestricted"
+    if offered not in levels or required not in levels:
+        return "unknown"
+    if required == offered:
+        return "equal"
+    return "below" if levels.index(offered) < levels.index(required) else "above"
 
 
 def _leg(want, offer, vectors):
@@ -75,11 +103,22 @@ def _leg(want, offer, vectors):
         reason = reason or "unclear"
     similarity = vectors[need] @ vectors[positive]
     topic = vectors[want["title"]] @ vectors[offer["title"]]
+    if want.get("skill_id") != offer.get("skill_id") and (topic < .70 or similarity < .75):
+        reason = reason or "semantic_similarity"
     score = 100 * min(1.0, max(0.0, float((2 * similarity + topic) / 3)))
-    return dict(score=score, reason=reason, want_id=want["id"], offer_id=offer["id"])
+    experience = compare_experience(want.get("experience_level"), offer.get("experience_level"))
+    if experience in {"below", "unknown"}:
+        reason = reason or f"experience_{experience}"
+    return dict(score=score, reason=reason, experience=experience,
+                want_id=want["id"], offer_id=offer["id"])
 
 
-def score_candidates(rows):
+def snapshot_key(row):
+    snapshot = sorted(row.values(), key=lambda listing: listing["id"])
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+
+
+def score_candidates(rows, *, for_review=False):
     texts = {}
     for row in rows:
         for listing in row.values():
@@ -95,6 +134,15 @@ def score_candidates(rows):
         bucket = "ready" if min(a, b) >= 50 and total >= 60 else "borderline"
         if any(leg["reason"] for leg in legs):
             bucket = "flagged"
-        cards.append(dict(offers=[leg["offer_id"] for leg in legs], legs=legs,
-                          user_id=row["b_offer"]["user_id"], bucket=bucket, total=total))
-    return sorted(best_per_pair(cards), key=lambda card: -card["total"])
+        # Only the viewer's own priorities can move suggestions in their feed.
+        wants = ("a_want", "b_want") if for_review else ("a_want",)
+        urgency = max({"high": 1, "low": -1}.get(row[key].get("need_priority"), 0)
+                      for key in wants)
+        key = snapshot_key(row)
+        explanation = (f"{row['b_offer']['title']} için uyum {a:.0f}/100. "
+                       f"Karşılığında {row['a_offer']['title']} için uyum {b:.0f}/100.")
+        cards.append(dict(offers=[leg["offer_id"] for leg in legs], legs=legs, urgency=urgency,
+                          user_id=row["b_offer"]["user_id"], bucket=bucket, total=total,
+                          key=key, reason=explanation))
+    return sorted(best_per_pair(cards), key=lambda card: (
+        card["bucket"] != "ready", -card["urgency"], -card["total"]))

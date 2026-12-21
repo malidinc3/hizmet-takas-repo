@@ -1,5 +1,7 @@
 # Eşleşme deneyleri
 
+Backend dizininde `python -m experiments.title_probe` komutu sekiz sentetik isteğin her biri için uygun ve yanıltıcı başlıkların kosinüs benzerliğini sırayla gösterir. Bu deney beceri kimliği filtresini, açıklamaları ve ters yönü dışarıda bırakır. Sonuçlar canlı eşleşme başarısını ölçmez.
+
 ## PostgreSQL ile salt okunur önizleme
 
 Backend dizininde deney bağımlılıkları ve matching-model kurulu sanal ortamda `python -m experiments.preview_db` çalıştırın. Ortamdaki DATABASE_URL önceliklidir, tanımlanmadığında backend/.env kullanılır. Yalnızca toplu sayılar yazdırılır. Gerçek ilanlar HTML dosyasına aktarılmaz.

@@ -241,7 +241,7 @@ export async function fetchMatches(profile) {
           offer,
           requested: requested.title,
           score: Math.round(row.match_score * 100),
-          reason: "Aradığın hizmeti sunuyor ve sunduğun hizmeti arıyor.",
+          reason: row.reason ?? "Aradığın hizmeti sunuyor ve sunduğun hizmeti arıyor.",
         }
       );
     }),

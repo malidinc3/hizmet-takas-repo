@@ -53,6 +53,7 @@ class Match(BaseModel):
     offered_service_id: int
     suggested_exchange_service_id: int
     match_score: float = 1.0
+    reason: str | None = None
 
 
 class MatchResults(BaseModel):

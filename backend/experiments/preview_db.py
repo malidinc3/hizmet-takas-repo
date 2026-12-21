@@ -13,7 +13,7 @@ from experiments.review import schedule
 
 
 def preview(rows):
-    return schedule(score_candidates(rows))
+    return schedule(score_candidates(rows, for_review=True))
 
 
 def main():
@@ -28,6 +28,8 @@ def main():
     cards = preview(rows)
     print("combinations", len(rows), "limited", limited, "pairs", len(cards))
     print("buckets", dict(Counter(c["bucket"] for c in cards)))
+    print("experience per direction", dict(Counter(
+        leg["experience"] for card in cards for leg in card["legs"])))
     print("daily", sum(bool(c["bucket"] == "ready" or c.get("audit")) for c in cards))
 
 

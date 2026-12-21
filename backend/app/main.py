@@ -42,6 +42,7 @@ from app.services.service_repository import CustomCatalogUnavailable, InMemorySe
 from app.services.services import CityNotFound, ServiceListingService
 from app.services.skill_catalog import SkillCatalogUnavailable
 from app.services.semantic_matching import ModelUnavailable
+from app.routers.match_reviews import router as match_reviews_router
 
 
 def health() -> dict[str, str]:
@@ -196,6 +197,7 @@ def create_app(
     app.include_router(services_router)
     app.include_router(search_router)
     app.include_router(exchanges_router)
+    app.include_router(match_reviews_router)
     app.include_router(email_verification_router)
     app.include_router(email_code_router)
     app.include_router(password_auth_router)

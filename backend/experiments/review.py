@@ -23,7 +23,8 @@ def schedule(cards, percent=10):
         pool = [c for c in cards if c["bucket"] == bucket]
         for card in rng.sample(pool, math.ceil(len(pool) * percent / 100)):
             card["audit"] = True
-    return sorted(cards, key=lambda c: (c["bucket"] != "ready", not c.get("audit"), -c["total"]))
+    return sorted(cards, key=lambda c: (c["bucket"] != "ready", not c.get("audit"),
+                                        -c.get("urgency", 0), -c["total"]))
 
 
 def generate(rows):

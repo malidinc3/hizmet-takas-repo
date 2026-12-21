@@ -20,3 +20,10 @@ def test_sample_preserves_all_cards():
     assert [c["id"] for c in ordered[:3]] == [2, 1, 0]
     assert sum(bool(c.get("audit")) for c in ordered) == 3
     assert sorted(c["id"] for c in ordered) == list(range(23))
+
+
+def test_urgency_within_review_groups():
+    cards = [dict(id=i, total=score, urgency=p, bucket=b)
+             for i, score, p, b in [(1, 98, 0, "ready"), (2, 73, 1, "ready"),
+                                    (3, 85, 1, "ready"), (4, 99, 1, "flagged")]]
+    assert [c["id"] for c in schedule(cards)] == [3, 2, 1, 4]

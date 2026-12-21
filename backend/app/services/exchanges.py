@@ -6,8 +6,8 @@ from psycopg.rows import dict_row
 
 from app.services.database import database_connection
 from app.schemas.exchange import ExchangeAction, ExchangeCreate, ExchangeRead, Match, ReviewCreate, ReviewRead
-from app.services.match_candidates import USER_CANDIDATES
-from app.services.semantic_matching import score_candidates
+from app.services.match_candidates import REVIEWED_CANDIDATES, USER_CANDIDATES
+from app.services.semantic_matching import score_candidates, snapshot_key
 
 
 class ExchangeNotFound(Exception):
@@ -39,8 +39,8 @@ EXCHANGE_QUERY = """
 
 class ExchangeService:
     def __init__(self, database_url: str, *, matching_mode: str = "exact") -> None:
-        if matching_mode not in {"exact", "hybrid"}:
-            raise ValueError("MATCHING_MODE must be exact or hybrid")
+        if matching_mode not in {"exact", "hybrid", "reviewed"}:
+            raise ValueError("MATCHING_MODE must be exact, hybrid or reviewed")
         self._matching_mode = matching_mode
         self._database_url = database_url
 
@@ -144,17 +144,25 @@ class ExchangeService:
             return [ReviewRead.model_validate(row) for row in rows]
 
     def matches(self, actor: int) -> list[Match]:
-        if self._matching_mode == "hybrid":
+        if self._matching_mode in {"hybrid", "reviewed"}:
             with self._connect() as connection:
                 connection.execute("SET TRANSACTION READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '10s'")
-                rows = connection.execute(USER_CANDIDATES, (actor, 500)).fetchall()
+                if self._matching_mode == "reviewed":
+                    rows = []
+                    for row in connection.execute(REVIEWED_CANDIDATES, (actor,)):
+                        approved_key = row.pop("approved_key")
+                        if snapshot_key(row) == approved_key:
+                            rows.append(row)
+                else:
+                    rows = connection.execute(USER_CANDIDATES, (actor, 500)).fetchall()
             # Release the connection before CPU inference.
+            cards = [c for c in score_candidates(rows) if c["bucket"] == "ready"]
             return [
                 Match(user_id=card["user_id"], offered_service_id=card["offers"][0],
                       suggested_exchange_service_id=card["offers"][1],
-                      match_score=round(card["total"] / 100, 6))
-                for card in score_candidates(rows) if card["bucket"] == "ready"
+                      match_score=round(card["total"] / 100, 6), reason=card["reason"])
+                for card in cards
             ][:100]
         with self._connect() as connection:
             rows = connection.execute(

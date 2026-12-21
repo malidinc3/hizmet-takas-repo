@@ -71,6 +71,6 @@ def list_reviews(id: PositiveId, profiles: ProfileServiceDep, service: ExchangeD
     return service.published_reviews(id)
 
 
-@router.get("/matches", tags=["Matching"])
+@router.get("/matches", tags=["Matching"], response_model_exclude_none=True)
 def list_matches(actor: CurrentProfileId, service: ExchangeDep) -> MatchResults:
     return MatchResults(matches=service.matches(actor))
