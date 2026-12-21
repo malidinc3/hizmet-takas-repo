@@ -15,6 +15,18 @@ Users list offered and wanted services, search manually, receive reciprocal matc
 
 Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendirilir.
 
+## 21 Aralık 2026 · Günlük teslim özeti
+
+| Alan | Tamamlanan çalışma ve ekip için anlamı |
+|---|---|
+| Yapay zekâ motoru | MiniLM, aynı kategoride farklı beceri adlarıyla açılan ilanları da değerlendiriyor. İlan başlığı ve açıklaması iki yönde puanlanıyor. Deneyim seviyesi asgari koşul olarak uygulanıyor. İhtiyaç önceliği, uygun adayların sırasını belirliyor. Tekrarlanan metinler için vektör önbelleği kullanılıyor. |
+| Eşleşme ekranları | Nesibe’nin kullandığı `GET /matches` yanıtında uyum puanı ve iki yönün gerekçesi bulunuyor. Yerel backend `MATCHING_MODE=reviewed` ile çalışıyor. Adminin onayladığı dört ilan güncelliğini koruduğu sürece iki kullanıcı da aynı takası görebiliyor. |
+| Admin kararları | Ali’nin ayrı bir veritabanı kurarken sırayla uygulayacağı 012 ve 013 migration’ları ortak Supabase’e uygulandı. Karar, inceleyen kişi, not, kart türü ve inceleme süresi saklanıyor. Düşük puan ve koşul uyuşmazlığı gruplarından alınan %10’luk kontrol örnekleri, motorun kaçırdığı uygun takasları ölçmek için kullanılıyor. |
+| Giriş ve bağlantı | Admin ve standart kullanıcı rolleri hazırlandı. Yerel frontend adresleri backend’in CORS izin listesine eklendi. Tarayıcıdan arama isteği doğrulandı. Kayıt, e-posta doğrulama ve parola ile girişin uçtan uca testi, gönderici SMTP hesabının yapılandırılmasını bekliyor. |
+| İl ve ilçe kataloğu | HGM 2026 listesine göre 81 il ve 973 ilçe ortak Supabase’e yüklendi. İzmir’in 30 ilçesi API üzerinden doğrulandı. Mevcut İzmir/Karşıyaka profil bağlantısı korundu. Ayrı kurulumlar için [konum SQL dosyası](backend/db/turkiye_locations.sql) kullanılabilir. |
+
+Eşleşme değişiklikleri yerel `5e4458a` commit’inde kaydedildi. Son tam backend testinde 101 test geçti, 12 test atlandı. Frontend üretim derlemesi tamamlandı. Gerçek hesaplarla admin onayından takasın tamamlanmasına kadar olan kullanıcı testi ve hizmet kategorileriyle beceri kataloğunun düzenlenmesi sırada.
+
 ## Halil’in eşleşme ve veritabanı güncellemesi
 
 Ortak Supabase veritabanında 004–011 numaralı migration’lar uygulandı. **Ortak veritabanında bu dosyaları tekrar çalıştırmayın.** Mevcut kayıtlar korundu ve yeni demo verisi eklenmedi. Ayrı bir veritabanı kuruyorsanız [şema notlarını](docs/database-design.md#ortak-supabase-şeması) izleyin.
@@ -56,6 +68,7 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 | Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
 |---|---|---|
+| Ortak Supabase konum kataloğu HGM 2026 listesine göre 81 il ve 973 ilçe içerir. | Ayrı veritabanlarında 008 sonrasında `backend/db/turkiye_locations.sql` uygulanabilir. İl plaka koduyla, ilçe il kimliği ve adıyla eşleştirilir. | API bağlantılı seçimlerde iller `/cities`, ilçeler `/cities/{id}/districts` üzerinden gelir. İkinci istekte ilk yanıttaki veritabanı kimliği kullanılır. |
 | 013 ile onaylanan dört ilanın kimlikleri, kart türü ve inceleme süresi kaydedilir. | Onaylı mod önce onay kararını ve güncel ilan içeriğini doğrular, ardından kullanıcı önceliğine göre sıralar. Ayrı veritabanlarına 012 sonrasında 013 uygulanır. | Admin listesinde her sayfanın düşük puan ve koşul uyuşmazlığı gruplarından ayrı ayrı %10 kontrol örneği gösterilir. Sayı yukarı yuvarlanır. Örneğe verilen olumlu karar kalite ölçümüne katılır. |
 | Hibrit eşleşmede iki tarafın özel ilan başlıkları kullanılır. Başlık boşsa katalog adı geçerlidir. |  açıklama ile başlığın 2:1 ağırlığı korunur. Şema, migration ve demo verisi değişmedi. | Mevcut başlık alanı yeterli. API ve kurulum değişmedi. |
 | Anlamsal adaylar, çift yönlü gerekçe ve admin kararları eklendi. | Ortak Supabase üzerinde 012 uygulandı. Ayrı kurulumlarda 012 gerekir. İşlem başına 4096 vektör önbelleğe alınır. | Admin menüsünde Eşleşme onayları ekranı ve önerilerde reason alanı kullanılır. |
