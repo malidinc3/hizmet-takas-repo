@@ -1,0 +1,32 @@
+Broşür Tasarımı|en az 12 sayfa broşür tasarlatıcam|Broşür için 16 sayfa tasarım yaparım|Broşür tasarımında maksimum 8 sayfa çalışıyorum
+İngilizce Konuşma Pratiği|haftada iki saat İngilizce pratik yapmak istiyorum|Haftada 120 dakika İngilizce konuşabiliriz|Haftada en fazla 45 dakika İngilizce pratiği yapabiliriz
+Yabancı Dil Çevirisi|almancadan türkçeye özgeçmiş çevirecek biri var mı|Almanca CV metinlerini Türkçeye çeviririm|Türkçe özgeçmişleri Almancaya çeviririm
+Köpek Oteli|3 köpeği aynı yerde misafir edecek yer lazım|En fazla dört köpek ağırlayabiliyorum|En fazla iki köpek alabiliyorum
+Reels Video Hazırlama|ayın sonuna kadar 6 video hazırlatmak istiyorum|Ay sonuna altı video kurgularım|Reels paketlerimde minimum 10 video şart
+Dijital Çizim|en geç 2 gün içinde dijital portre çizimi lazım|Dijital portrenizi 24 saatte teslim ederim|Portre çizimini 4 günde teslim ederim
+Sunum Tasarımı|20 sayfa sunum hazırlatmam gerekiyor|Yirmi sayfalık sunumunu ben tasarlarım|En fazla on beş sayfa sunum hazırlayabilirim
+Konuşma Kulüpleri|konuşma grubuna 5 kişi geleceğiz|Konuşma kulübüne en fazla 5 kişi alıyoruz|Kulübe katılmak için en az 8 kişi olmalısınız
+Python Programlama|Python'a sıfırdan başlıyorum, özel ders lazım|Yeni başlayanlara Python dersleri veririm|Python derslerim ileri düzey yazılımcılar için
+Keman Eğitimi|yetişkinler için keman dersi arıyorum|Yetişkinlere keman eğitimi veriyorum|Yalnızca çocuklara keman dersi veriyorum
+Fransızca Özel Ders|Fransızcayı uzaktan öğrenmek istiyom|Fransızca derslerimi Zoom üzerinden veriyorum|Fransızca dersini sadece yüz yüze yapıyorum
+Pilates Dersi|sabah pilates yapmak istiyorum|Sabahları pilates grubum var|Pilates grubum akşam toplanıyor
+Seramik Eğitimi|hafta içi seramik kursuna gidebilirim|Hafta içi seramik derslerine gelebilirsiniz|Seramik atölyesi yalnız pazar günü açık
+Portre Fotoğrafçılığı|İzmir'de dışarıda portre çekimi arıyorum|İzmir sahilinde portre fotoğrafı çekerim|Sadece Ankara'da dış mekan portre çekiyorum
+Doğa Yürüyüşü|cumartesi yürüyüş grubuna katılmak istiyorum|Cumartesi orman yürüyüşü düzenliyoruz|Yürüyüşümüz sadece pazar günü
+Gitar Eğitimi|sağ elle gitar çalmayı öğrenmek istiyorum|Sağ elini kullananlara gitar anlatırım|Yalnızca solaklara gitar dersi veririm
+Kedi Tıraşı|kedimin tüylerini makasla kısaltmak istiyorum|Kedilere makasla tıraş yapıyorum|Kedi tıraşında makas kullanamam makinem var
+Dikiş Eğitimi|kalıp çıkarmayı da öğreten dikiş dersi istiyorum|Dikişte kalıp çıkarmayı da gösteririm|Kalıp çıkarma hariç dikiş teknikleri anlatırım
+WordPress Kurulumu|Wordpress kurulumu ve tema ayarı birlikte lazım|WordPress kurup tema ayarlarını yapıyorum|WordPress kurarım ama tema ayarları size ait
+Sosyal Medya Tasarımı|instagram için hareketli tasarım lazım|Instagram için hareketli hikaye tasarlıyorum|Instagram için hareketli tasarım yapmıyorum sabit çalışırım
+Bateri Eğitimi|elektronik bateri dersini evimde almak istiyorum|Evinize gelip elektronik bateri öğretirim|Elektronik bateriyi yalnız stüdyomda öğretiyorum
+Bilgisayar Eğitimi|excel öğrenmek istiyorum özellikle formüller lazım|Excel formüllerini örneklerle açıklarım|Excel dersi veririm ancak formüller hariç
+Gelin Saç Makyaj|gelin saçı ve makyajı ikisi de olsun|Gelin saçını ve makyajını beraber yaparım|Gelin saçı yaparım makyaj yok
+Oto Lastik|lastiklerin balansını da yapar mısın|Lastik montajı ve balans hizmetim var|Lastik takarım ama balans yapamam
+Müzik Prodüksiyonu|vokal kaydı istemiyorum sadece altyapı üretimi|Vokal kaydı yok sadece müzik altyapısı üretirim|Yalnızca vokal kaydı yaparım
+Bahçe Düzenleme|bahçeye çim ekilecek malzeme benden|Çim ekimini yaparım tohum size ait|Çim ekimi yapmam sadece biçerim
+UI/UX Tasarımı|mobil uygulamaya figma prototipi lazım|Figma'da etkileşimli mobil prototip tasarlıyorum|Mobil uygulamanın yalnız kullanıcı araştırmasını yaparım
+Köpek Gezdirme|köpeğimi tasmasız gezdirmeyecek birini arıyorum|Köpeğinizi hep tasma ile gezdiririm|Köpekleri hep tasmasız gezdiririm
+Biyoloji Özel Ders|biyoloji dersim grup değil birebir olmalı|Biyolojiyi tek öğrenciyle çalışırım|Biyolojiyi küçük gruplarla çalışıyoruz
+Oto Boya|aracımın sadece kapısı boyanacak|Komple araç boyamıyorum ama kapıyı boyarım|Arabayı komple boyarım tek parça almam
+Pasta Cila|arabama pasta cila yapılacak cuma sabah uygun|Cuma sabahı araca pasta cila yaparım|Cuma akşamı pasta cila yapabilirim
+Web Sitesi Geliştirme|siteme sepet ekleyebilir misin|E-ticaret sitenize alışveriş sepeti kurarım|Sitenin sepet bölümüne dokunmadan ana sayfayı yenilerim

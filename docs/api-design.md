@@ -138,7 +138,7 @@ Apply migrations 001 and 002 and configure `DATABASE_URL`. These modules return 
 - `GET /exchanges` lists the caller’s exchanges in descending ID order. `GET /exchanges/{id}` shows status and both completion flags to participants. An inaccessible exchange returns 403 and a missing exchange returns 404.
 - Only the receiver can accept or reject. Only the sender can cancel. These decisions require a pending exchange. Either participant may confirm an accepted exchange. Repeating a participant’s confirmation returns the current state. Both confirmations are needed for completion. State and ownership conflicts return 409 for incompatible data or transitions, or 403 for unauthorized actors.
 - A participant may submit one review per completed exchange. The backend derives the reviewee. `GET /users/{id}/reviews` publishes reviews once both sides submit, in descending review ID order.
-- `GET /matches` returns up to 100 reciprocal pairs of offered listings for the caller. Both users must have an active wanted listing for the other's offered skill. Exact reciprocal matches score 1.0. Results are calculated from current active listings. Semantic ranking remains a later phase.
+- `GET /matches` returns up to 100 reciprocal pairs of offered listings for the caller. Both modes exclude blocked pairs in either direction and use discoverable, unpaused listings. Both users must have an active wanted listing for the other's offered skill. The default `MATCHING_MODE=exact` assigns 1.0. Optional `hybrid` evaluates the first 500 combinations ordered by listing IDs for the caller, with active accounts and skills. It checks delivery, city and text constraints, requires at least 50/100 in each direction and 60/100 harmonic mean, and returns the best eligible combination per offered pair in descending score order. The API score is normalized to 0–1. Inference failure returns 503. Neither mode persists administrative approval.
 
 ### Example payloads
 Exchange create: `{"receiver_id":2,"offered_service_id":101,"requested_service_id":205,"message":"Interested?"}`. Both IDs reference offered services: sender's and receiver's respectively.
@@ -151,6 +151,6 @@ Match example: `{"matches":[{"user_id":2,"offered_service_id":205,"suggested_exc
 - Only receiver accepts/rejects pending offer; only participants read exchange details.
 - Accepted -> completed after both confirm; terminal states cannot transition. Completion should be idempotent. Cancellation after acceptance TBD.
 - One review per participant per completed exchange; reviewee derived by server.
-- First implement reciprocal rule-based matching; AI semantic ranking later.
+- Reciprocal skill matching is required in both modes. Semantic scoring is available through `MATCHING_MODE=hybrid`.
 - Proposed HTTP statuses: 200 read/update/action, 201 creation, 204 deletion; 401 unauthenticated, 403 forbidden, 404 missing, 409 invalid state/duplicate, 422 invalid request. Agree pagination, error format, CORS and demo identity before integration.
 - /health is separate infrastructure endpoint.

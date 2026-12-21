@@ -1,0 +1,16 @@
+Logo Tasarımı|logom baskıda bozulmasın vektör lazım|Logonu vektörel olarak SVG teslim ederim|Logonu çizerim ama sadece düşük çözünürlüklü JPG gönderirim
+Gitar Eğitimi|solağım sol elle gitar çalmayı öğretir misin|Solaklara sol elle gitar dersi veriyorum|Gitar dersim sadece sağ elle çalanlara
+Düğün Video Çekimi|düğünün tamamını istiyoruz klip kesmez|Nikah ve düğün boyunca kesintisiz video kaydı alırım|Düğünün tamamını vermem sadece üç dakikalık klip hazırlarım
+Kedi Oteli|iki kedim aynı odada kalsın istiyorum|İki kedinizi birlikte tek odaya yerleştirebilirim|İki kediyi alabilirim ama ayrı odalarda kalmaları şart
+Yemek Yapma Eğitimi|glutensiz ekmek yapmayı öğrenicem|Glutensiz ekmek yapımını adım adım gösteririm|Glutensiz ekmek satarım eğitim yok
+Oto Elektrik|farlar yanmıyor eve gelip bakacak usta lazım|Adresinize gelip far arızasını çözerim|Far arızasını çözerim aracı dükkana getirmen şart
+Kitap Kulübü|akşam işten sonra online kitap tartışalım|Akşamları çevrimiçi kitap sohbetleri düzenliyorum|Çevrimiçi kitap grubumuz sadece sabah buluşuyor
+İngilizce Özel Ders|ilkokula giden kızıma ingilizce dersi arıyom|İlkokul çocuklarına İngilizce öğretiyorum|Yalnız yetişkinlere İngilizce dersi veririm
+Video Montaj|videoya türkçe altyazı ekletecem|Videodaki konuşmaları Türkçe altyazı haline getiririm|Video montajı yaparım altyazı ekleme hariç
+Terzi|pantolonu kısaltmadan belini daraltmak lazım|Paçaya dokunmadan pantolon belini daraltırım|Pantolon paçası kısaltırım bel daraltma yapamam
+Veritabanı Yönetimi|postgres yedeğini geri yükleyebilen var mı|PostgreSQL yedeğinden verileri geri getiririm|Postgres yedeği alırım geri yükleme hizmetim yok
+Piyano Eğitimi|nota bilmeden piyano dersine başlayabilir miyim|Nota bilmeyenlere sıfırdan piyano öğretiyorum|Piyano dersine başlamak için nota bilmek zorunlu
+Ürün Fotoğrafçılığı|en az 40 ürünü aynı gün çekmemiz lazım|Bir günde elli ürün fotoğraflayabilirim|Günde en fazla on ürün çekiyorum
+Web Sitesi Geliştirme|internet siteme kartla ödeme ekletmek istiyorum|Web sitelerine kredi kartı ödeme sistemi entegre ediyorum|Web sitesinde sadece ödeme sayfası tasarlarım kartla ödeme entegrasyonu yok
+Dans Eğitimi|eşim yok tek başıma salsa kursuna gelebilir miyim|Salsa derslerime partnersiz katılabilirsiniz|Salsa kursuna yalnızca çift olarak katılabilirsiniz
+Fotoğraf Düzenleme|fotoğrafta arkadaki adamı silsek yüzüme dokunmadan|Yüzünüzü değiştirmeden arka plandaki insanları kaldırırım|Sadece yüz rötuşu yaparım arkadaki adamı silemem

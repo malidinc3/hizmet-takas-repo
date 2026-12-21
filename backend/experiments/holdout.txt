@@ -1,0 +1,24 @@
+Excel Otomasyonu|her ay raporu elle giriyom makroyla tek tık olsa ya|Excel'de aylık raporunu otomatik çıkaran VBA makrosu yazarım|Makro işi bende yok abi raporu her ay elle hazırlarım
+Yazılım Hata Çözümü|site telefonda patlıyo hatayı bulup düzeltecek biri lazım|Mobil tarayıcıda sitenin niye çöktüğünü bulur düzeltirim|Sitenin hatasını bulup raporlarım düzeltme sana ait
+Bilgisayar Teknik Destek|laptop fena kasıyo ram taktırıcam|Dizüstü bilgisayara bellek takviyesi yapabilirim|RAM takamam sadece bilgisayara format atarım
+Kodlama Atölyesi|çocuğa scratch öğretseniz oyun yapsın|Çocuklarla Scratch üzerinden oyun geliştiriyoruz|Scratch oyununu ben yaparım ders işi yok
+İllüstrasyon|masal kitabıma renkli çizimler lazım knk|Çocuk kitaplarının sayfalarını renkli resimlerim|Kitap çizimlerim yalnızca siyah beyazdır
+Web Arayüz Tasarımı|figmada anasayfa çizecek var mı kod istemiyom|Figma ile sitenin giriş ekranını tasarlarım|Hazır Figma tasarımını koda dökerim tasarım yapamam
+Arapça Özel Ders|arapça sıfırım alfabeden girsek|Hiç bilmeyenlerle Arapça harflerden başlarım|Arapça derslerim sadece ileri seviyeye
+Rusça Özel Ders|rusca konusmam lazm gramer degil|Rusça sohbet ederek akıcı konuşmanı çalıştırırım|Konuşma hariç Rusça gramer dersi veririm
+Akademik Metin Çevirisi|makaleyi ingilizceden türkçeye çevirecek bi el|İngilizce bilimsel yazıları Türkçeye aktarırım|Çeviri yönüm sadece Türkçeden İngilizceye
+Karakalem Çizim|fotodan annemin portresini çizer misin kurşun kalemle|Fotoğrafa bakarak karakalem insan portresi çizerim|Karakalem sadece manzara çizerim insan hariç
+Tiyatro Eğitimi|sahnede doğaçlama öğrenmek istiyom|Doğaçlama tiyatro dersleri veriyorum|Doğaçlama yok sadece yazılı oyun çalışırız
+Kamera Kullanımı Eğitimi|makinada manuel netlemeyi çözemedim göstersene|Kamerada elle odak ayarını uygulamalı öğretirim|Manuel netleme hariç kamera ayarlarını anlatırım
+Arsa Drone Çekimi|tarlanın tepeden videosu lazım foto değil|Arazinin havadan video kaydını alabilirim|Drone ile tarla fotoğrafı çekerim video yok
+Etkinlik Fotoğrafçılığı|konserde sahneden kareler lazım bize|Konserlerde sahne fotoğraflarını ben çekerim|Konser fotoğrafı çekemem yalnızca video alırım
+Etkinlik Planlama|doğum günü için mekan bulup ayırtacak biri|Doğum günü mekanını seçip rezervasyonu hallederim|Mekan bulmak size ait ben süslemeyi hallederim
+Topluluk Yönetimi|discorda gece mod lazım spam uçurcak|Gece Discord kanalında spam mesajlarını silerim|Discord moderasyonu sadece gündüz yapabilirim
+Cam Filmi|evin salon camlarına buzlu film istiyoz|Ev pencerelerine buzlu cam filmi uygularım|Buzlu film var ama yalnız otomobillere
+Boyasız Göçük Düzeltme|kapı göçtü boya değmeden düzelsin abi|Araba kapısındaki ezikleri boyasız çıkarırım|Kapı göçüğünü düzeltirim ama boya şart
+Oto Ekspertiz|ikinci el alıcam motoru kontrol ettirmem lazım|Almadan önce aracın motorunu test ederim|Motor kontrolü hariç kaporta ekspertizi yaparım
+Motosiklet Tamiri|motorun zincir koptu yenisini taktırıcam|Motosiklet zincirini yenisiyle değiştiririm|Zincir değişimi yok sadece yağlama yaparım
+Köpek Eğitimi|pati tasma çekiştirmesin diye eğitim lazım|Köpeğine gevşek tasmayla yürümeyi öğretirim|Tasma eğitimi veremem sadece otur kalk öğretirim
+Evcil Hayvan Bakımı|haftasonu kuşuma yem su verebilcek biri|Cumartesi pazar muhabbet kuşunun yemini suyunu tazelerim|Kuş bakımı yalnızca hafta içi mümkün
+Berjer Kaplama|tekli koltuğun kumaşını değiştirsek|Berjerine yeni kumaş döşerim|Kumaş değişimi hariç koltuk tamiri yaparım
+Kitap Bastırmak|10 tane şiir kitabı bastırcam olur mu|On adet şiir kitabını basabilirim|Kitap baskısında en az yüz adet alıyoruz

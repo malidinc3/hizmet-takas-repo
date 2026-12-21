@@ -41,6 +41,7 @@ from app.services.communication import Communication, CommunicationForbidden, Co
 from app.services.service_repository import CustomCatalogUnavailable, InMemoryServiceRepository
 from app.services.services import CityNotFound, ServiceListingService
 from app.services.skill_catalog import SkillCatalogUnavailable
+from app.services.semantic_matching import ModelUnavailable
 
 
 def health() -> dict[str, str]:
@@ -53,6 +54,7 @@ def create_app(
     *,
     verification_settings: Mapping[str, str | None] | None = None,
     frontend_origins: tuple[str, ...] = (),
+    matching_mode: str = "exact",
 ) -> FastAPI:
     app = FastAPI(title="MIS 411 Service Exchange", version="0.1.0")
     app.add_middleware(RequestLimits)
@@ -82,7 +84,9 @@ def create_app(
     app.state.profile_details = ProfileDetails(database_url, configured_avatars(storage_settings)) if database_url else None
     listings = PostgresListingRepository(database_url) if database_url else InMemoryServiceRepository()
     app.state.listing_service = ServiceListingService(listings, profile_service)
-    app.state.exchange_service = ExchangeService(database_url) if database_url else None
+    app.state.exchange_service = (
+        ExchangeService(database_url, matching_mode=matching_mode) if database_url else None
+    )
     app.state.communication = Communication(database_url) if database_url else None
 
     @app.exception_handler(RequestValidationError)
@@ -99,6 +103,10 @@ def create_app(
             for item in error.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": detail})
+
+    @app.exception_handler(ModelUnavailable)
+    async def model_error(request: Request, error: ModelUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": "Matching model unavailable"})
 
     async def exchange_error(request: Request, error: Exception) -> JSONResponse:
         code, detail = {
@@ -198,6 +206,7 @@ settings = dotenv_values(Path(__file__).resolve().parents[1] / ".env", interpola
 environment = {**settings, **os.environ}
 app = create_app(
     database_url=environment.get("DATABASE_URL"),
+    matching_mode=environment.get("MATCHING_MODE") or "exact",
     verification_settings=environment,
     frontend_origins=tuple(
         origin.strip() for origin in (environment.get("FRONTEND_ORIGINS") or "").split(",")

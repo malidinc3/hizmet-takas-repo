@@ -39,6 +39,20 @@ psql --dbname "$env:DATABASE_URL" --set ON_ERROR_STOP=1 --single-transaction --f
 
 Seed tekrar çalıştırılabilir. `DATABASE_URL` ayarlıysa katalog `public.skills`, profiller `public.users`, ilanlar ise `public.user_services` tablosunu kullanır. İlan güncellemeleri `updated_at` değerini yazar. Silme işlemi `archived_at` alanını doldurur ve ilanı listeleme ile aramadan çıkarır.
 
+## Ortak Supabase şeması
+
+20 Aralık 2026 tarihinde ortak geliştirme veritabanında 001–003 üzerine [004–011 migration dosyaları](../backend/db/migrations/) tek işlemde uygulandı. Bu veritabanında yeniden çalıştırmayın. Boş veritabanlarında 001’den başlayıp dosyaları numara sırasıyla birer kez uygulayın.
+
+| Sıra | Eklenen özellikler |
+|---|---|
+| 004–006 | E-posta doğrulama, giriş kodları, kayıt ve parola sıfırlama alanları |
+| 007–008 | İlan duraklatma, deneyim seviyesi, ihtiyaç önceliği, ilçeler ve profil ayrıntıları |
+| 009 | Kullanıcı engelleme, mesaj ve bildirim indeksleri, dört bildirim tetikleyicisi |
+| 010 | Portföy öğesini sahibinin ilanına bağlayan yabancı anahtar |
+| 011 | Kategori inceleme durumu, ilan başlığı, discoverable_services görünümü ve takas ilanı denetimi |
+
+Mevcut kategoriler 011 ile varsayılan olarak onaylı sayılır. Kategori onayı, takas önerilerinin admin tarafından onaylanmasından ayrı bir işlemdir. Bu güncellemede demo veya ilçe verisi yüklenmedi.
+
 ## Takas ve değerlendirme
 
 [002_exchanges.sql](../backend/db/migrations/002_exchanges.sql) ilk migration sonrasında uygulanır. Öneri, karar, onay ve yorum kayıtları eklendikten sonra korunur. Bu sürümde iptali yalnızca gönderen, bekleyen teklif üzerinde yapabilir. Kabul sonrasında iptal ve ilan metninin sürümlenmesi ekip kararına açıktır.

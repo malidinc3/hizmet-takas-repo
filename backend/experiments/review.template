@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Takas inceleme · Yerel demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#162c31;font:16px/1.5 system-ui,sans-serif}
+main,header>div{width:min(1040px,94%);margin:auto}header{background:#102e34;color:white;padding:17px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,label{font-size:13px;color:#52666c}header small{color:#aee5d7}
+h1{font-size:clamp(24px,4vw,32px);margin:22px 0 16px;letter-spacing:-1px}
+nav,footer{display:flex;flex-wrap:wrap;gap:8px}button,select{cursor:pointer;border:1px solid #cbd8d6;border-radius:9px;padding:10px 15px;background:white;color:inherit;font:600 14px system-ui}
+button[aria-pressed=true],#yes{background:#006b58;color:white;border-color:#006b58}#no{color:#a53331;border-color:#dfa9a3}
+button:hover{box-shadow:0 2px 6px #11292821}button:disabled{opacity:.45;cursor:default}
+section{margin:16px 0;background:white;border:1px solid #dce5e2;border-radius:16px;padding:clamp(14px,3vw,26px)}
+#badge{background:#ddf4ec;color:#075e50;padding:5px 10px;border-radius:6px;font-size:14px}
+#score{font-weight:750;font-size:24px}#legs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+article{background:#f6f8f8;padding:18px;border-radius:12px;display:flex;flex-direction:column}
+h2{font-size:18px;margin:4px 0 14px}p{margin:3px 0 14px}aside{margin-top:auto;padding:9px;border-radius:6px;font-size:14px;color:#145850;background:#e4f1ed}
+.warn{color:#824307!important;background:#fff0d8!important}
+#status{margin-top:14px}#note{margin-top:10px}footer{margin:16px 0}#hint{display:block;margin-bottom:24px}
+@media(max-width:680px){#legs{grid-template-columns:1fr}button,select{padding:10px}}
+</style>
+<header><div class="row"><b>Hizmet Takası &nbsp; / &nbsp; Yönetim</b><small>Yerel demo · Sentetik ilanlar</small></div></header>
+<main>
+<div class="row"><h1>Takas inceleme</h1><button id="undo">↶ Geri al</button></div>
+<nav id="tabs"></nav>
+<div class="row" id="status"><b id="remaining"></b><small id="stats"></small></div>
+<section id="card">
+<div class="row"><span id="badge"></span><div><small>Harmonik puan &nbsp;</small><span id="score"></span></div></div>
+<div id="legs"></div>
+<div class="row"><small id="tip">Puan bir olasılık değildir. İki yönde de koşulları kontrol et.</small>
+<select id="reason" aria-label="Ret nedeni"><option value="">Ret nedeni (isteğe bağlı)</option><option>Koşullar çelişiyor</option><option>Yetersiz bilgi</option><option>Hizmet farklı</option><option>Tek yönlü uyum</option></select></div>
+<footer><button id="yes">✓ Onayla · A</button><button id="no">Reddet · R</button><button id="later">Ertele · E</button></footer>
+</section>
+<p id="empty"></p>
+<div class="row"><small id="storage"></small><button id="save">Kararları indir</button></div>
+<small id="hint">Günlük liste öncelikli adayları ve her düşük öncelik grubundan %10 örneği içerir. Hiçbir kart kendiliğinden onaylanmaz veya reddedilmez.</small>
+</main>
+<script>
+const cards=__CARDS__;
+const $=id=>document.getElementById(id);
+const labels={quantity:'Miktar veya süre',translation:'Çeviri yönü',responsibility:'İşin kime ait olduğu',prerequisite:'Ön koşul',excluded_request:'İstenmeyen hizmet',missing_requirement:'Eksik şart',exclusion:'Hizmet kapsamı',unclear:'Yetersiz açıklama',mode:'Hizmet biçimi',time:'Saat',week:'Hafta içi veya sonu',level:'Seviye',age:'Yaş grubu',hand:'El tercihi',location:'Hizmet yeri',format:'Dosya biçimi',output:'Teslim türü',duration:'Kapsam',room:'Oda tercihi',color:'Renk',partner:'Partner koşulu',subject:'Hayvan türü',class:'Grup veya birebir',scope:'Kapsam',leash:'Tasma koşulu',venue:'Mekân',days:'Gün',city:'Şehir'};
+const names={daily:'Günlük',other:'Diğer adaylar',later:'Ertelenenler',all:'Tüm bekleyenler'};
+const key='takas-demo-'+Array.from(JSON.stringify(cards)).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))|0,0);
+let log=[],mode='daily',current,started;
+try{log=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(log));$('storage').textContent='Kararlar yalnızca bu tarayıcıda saklanır. Uygulamaya gönderilmez.'}
+ catch{$('storage').textContent='Kalıcı kayıt kapalı. Kapatmadan önce kararları indir.'}
+}
+function el(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
+function render(){
+ const latest=new Map(log.map(x=>[x.id,x]));
+ const pending=cards.filter(c=>!latest.has(c.id));
+ const daily=c=>c.bucket==='ready'||c.audit;
+ const queues={daily:pending.filter(daily),other:pending.filter(c=>!daily(c)),later:cards.filter(c=>latest.get(c.id)?.action==='defer'),all:pending};
+ $('tabs').replaceChildren();
+ for(const [id,title] of Object.entries(names)){
+  const button=el('button',title+' · '+queues[id].length);
+  button.setAttribute('aria-pressed',String(mode===id));button.onclick=()=>{mode=id;render()};$('tabs').append(button)
+ }
+ current=queues[mode][0];$('undo').disabled=!log.length;
+ const done=[...latest.values()].filter(x=>x.action!=='defer');
+ $('stats').textContent=done.filter(x=>x.action==='approve').length+' onay · '+done.filter(x=>x.action==='reject').length+' ret · '+(log.reduce((s,x)=>s+x.seconds,0)/60).toFixed(1)+' dk inceleme';
+ $('remaining').textContent=queues[mode].length+' kart kaldı';
+ $('card').hidden=!current;$('empty').textContent=current?'':'Bu listede kart kalmadı.';
+ if(!current)return;
+ $('reason').selectedIndex=0;$('later').disabled=mode==='later';
+ $('badge').textContent='#'+current.id+' · '+(current.bucket==='ready'?'Öncelikli':(current.audit?'Kontrol örneği':'İkinci inceleme'))+(current.bucket==='borderline'?' · Puan düşük':'');
+ $('badge').className=current.bucket==='ready'?'':'warn';
+ $('score').textContent=current.total.toFixed(1)+' / 100';$('legs').replaceChildren();
+ current.legs.forEach((l,i)=>{
+  const a=document.createElement('article');
+  a.append(el('small',(i?'B kişisi → A kişisi':'A kişisi → B kişisi')+' · '+l.score.toFixed(1)+' puan'),el('h2',l.title),el('small',(i?'B':'A')+' kişisinin isteği'),el('p',l.need),el('small',(i?'A':'B')+' kişisinin teklifi'),el('p',l.offer));
+  const flag=el('aside',l.reason?'Kontrol et · '+(labels[l.reason]||l.reason):l.score<50?'Yön puanı düşük':'Açık bir çelişki bulunmadı');
+  if(l.reason||l.score<50)flag.className='warn';a.append(flag);$('legs').append(a)
+ });started=performance.now()
+}
+function decide(action){
+ if(!current||action==='defer'&&mode==='later')return;
+ log.push({id:current.id,action,mode,reason:action==='reject'?$('reason').value:'',seconds:Math.round((performance.now()-started)/1000),at:new Date().toISOString()});
+ persist();render()
+}
+$('yes').onclick=()=>decide('approve');$('no').onclick=()=>decide('reject');$('later').onclick=()=>decide('defer');
+$('undo').onclick=()=>{if(log.length){mode=log.pop().mode;persist();render()}};
+document.onkeydown=e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+ const id={a:'yes',r:'no',e:'later'}[e.key.toLowerCase()];
+ if(id&&current)$(id).click()
+};
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.download='takas-demo.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({cards,log},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+persist();render()
+</script></html>

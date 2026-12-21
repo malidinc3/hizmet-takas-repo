@@ -1,0 +1,33 @@
+# split | talep başlığı | talep | uygun teklif | yakın ama uygunsuz başlık | uygunsuz teklif
+dev|Python Programlama|Python ile veri analizi öğrenmek istiyorum|Pandas ve Python ile veri inceleme dersi veriyorum|JavaScript Programlama|JavaScript ile veri analizi eğitimi veriyorum
+dev|İngilizce Konuşma Pratiği|İngilizce konuşurken akıcı olmak istiyorum|İngilizce sohbet ederek pratik yaptırıyorum|Fransızca Konuşma Pratiği|Fransızca konuşma pratiği yapabiliriz
+dev|Portre Fotoğrafçılığı|Portre fotoğrafı çekmeyi öğrenmek istiyorum|İnsan yüzünü ışık ve kadrajla çekmeyi öğretirim|Fotoğraf Düzenleme|Photoshop ile portre fotoğrafı düzenlerim
+dev|Excel Otomasyonu|Excel raporlarımı otomatik hazırlamak istiyorum|Excel makrolarıyla rapor oluşturabilirim|Sunum Tasarımı|Excel raporlarından sunum tasarlarım
+dev|Gitar Eğitimi|Gitar çalmaya sıfırdan başlamak istiyorum|Yeni başlayanlara gitarda ilk akorları öğretirim|Gitar Eğitimi|Sadece ileri düzey gitar virtüözlerine masterclass veriyorum
+dev|Köpek Gezdirme|Köpeğimi akşam dışarı çıkaracak biri lazım|Akşamları köpeğinizi yürüyüşe çıkarırım|Köpek Eğitimi|Köpeğinize evde komut öğretirim
+dev|Logo Tasarımı|Dükkanıma bir logo çizdiriyorum|İşletmeler için amblem tasarlarım|Kartvizit Tasarımı|Mevcut logonuzla kartvizit tasarlarım
+dev|Lastik Değişimi|Aracımın kışlık lastikleri takılacak|Otomobilinize kış lastiği takarım|Motor Yağ Değişimi|Aracınızın motor yağını değiştiririm
+dev|Matematik Özel Ders|Lise matematik sınavına hazırlanıyorum|Liselilere cebir ve geometri dersi veriyorum|Matematik Özel Ders|Sadece ilkokul öğrencilerine matematik anlatıyorum
+dev|Web Sitesi Geliştirme|Çalışan bir e-ticaret sitesi kurduracağım|Ödeme altyapılı internet mağazası geliştiririm|Web Arayüz Tasarımı|E-ticaret sitesinin yalnızca görsel taslağını çizerim
+dev|Kıyafet Onarımı|Pantolon paçamı kısalttırmak istiyorum|Paça boyunu ölçüye göre ayarlarım|Dikiş Eğitimi|Pantolon dikmeyi öğretirim
+dev|Video Montaj|Çektiğim videoları birleştirecek editör arıyorum|Ham görüntüleri kurgulayıp tek film yaparım|Video Çekimi|Kamerayla ham video çekimi yaparım
+dev|Evde Kedi Bakımı|Kedime kendi evimde bakılmalı|Evinize gelip kedinizi beslerim|Kedi Oteli|Kedinize otelimizde bakarız
+dev|Düğün Fotoğrafçısı|Düğünümde fotoğraf çekilmesini istiyorum|Nikah ve düğün albümü için çekim yaparım|Düğün Video Çekimi|Düğünlerde yalnızca video çekerim
+dev|Kitap Kulübü|Roman okuyup birlikte tartışmak istiyorum|Aylık roman okuma ve tartışma grubu yönetiyorum|Kitap Bastırmak|Romanınızı basılı kitap haline getiririm
+dev|Pilates Dersi|Yeni başlayanlara pilates eğitimi arıyorum|Temel pilates hareketlerini öğretiyorum|Dans Eğitimi|Yeni başlayanlara dans eğitimi veriyorum
+test|Veritabanı Yönetimi|SQL ile farklı tabloları birleştirmeyi öğrenmek istiyorum|PostgreSQL JOIN sorgularını uygulamalı anlatırım|Veritabanı Yönetimi|Veritabanı yedeği alırım, eğitim vermiyorum
+test|Almanca Özel Ders|Almanca dil bilgisi dersi arıyorum|Almanca gramer konularını birebir çalıştırıyorum|İngilizce Özel Ders|İngilizce dil bilgisi dersi veriyorum
+test|Piyano Eğitimi|Piyanoda ilk parçamı çalmak istiyorum|Başlangıç düzeyinde piyano çalıştırırım|Keman Eğitimi|Kemanda ilk parçanızı çalmayı öğretirim
+test|Kedi Kuaförü|Kedimin tüylerini kestirmek istiyorum|Kediler için tıraş ve tüy bakımı yaparım|Köpek Kuaförü|Köpekler için tüy kesimi yaparım
+test|Oto Cam Filmi|Arabamın camlarını koyulaştıracak usta arıyorum|Otomobil camlarına karartma filmi uyguluyorum|Araç Folyo Kaplama|Aracın kaportasına renkli folyo kaplarım
+test|Ürün Fotoğrafçılığı|Satılacak ürünleri beyaz fonda çektirmek istiyorum|E-ticaret ürünlerinizin beyaz zeminli fotoğraflarını çekerim|Fotoğraf Düzenleme|Hazır ürün fotoğraflarınızın arka planını beyaz yaparım
+test|IELTS Hazırlık|IELTS yazma bölümü için destek istiyorum|IELTS Writing denemelerinize geri bildirim veririm|TOEFL Hazırlık|TOEFL yazma bölümüne hazırlık dersi veriyorum
+test|Saç ve Makyaj|Mezuniyet için saç ve makyaj yaptıracağım|Mezuniyet törenine özel saç tasarımı ve makyaj yaparım|Saç ve Makyaj|Makyaj yapmıyorum, sadece saç kesiyorum
+test|Bitki Bakımı|Saksı çiçeklerimi sulayacak biri gerekli|Siz tatildeyken ev bitkilerinizin suyunu veririm|Bahçe Düzenleme|Bahçenizde peyzaj tasarımı yaparım
+test|API Geliştirme|FastAPI ile yeni servis yazılmasını istiyorum|Python FastAPI kullanarak REST uç noktaları geliştiririm|API Geliştirme|Yalnız mevcut API dokümanlarını tercüme ederim
+test|Şehir Gezisi Rehberliği|Tarihi kent merkezini rehberle gezmek istiyorum|Eski şehirde tarih anlatımlı yürüyüş turu düzenliyorum|Doğa Yürüyüşü|Orman parkurlarında yürüyüş rehberliği yapıyorum
+test|Yemek Yapma Eğitimi|Evde yemek pişirmeyi öğrenmek istiyorum|Ev mutfağında uygulamalı aşçılık dersi veririm|Yemek Yapma Eğitimi|Ev yemeği teslim ediyorum, ders vermiyorum
+test|Evde Köpek Bakımı|Köpeğime evimde bakacak birini arıyorum|Sizin evinizde köpeğinizle ilgilenebilirim|Köpek Oteli|Köpeğinizi kendi tesisimizde misafir ederiz
+test|Fizik Özel Ders|Üniversite mekaniği için fizik dersi lazım|Üniversite seviyesinde klasik mekanik anlatıyorum|Fizik Özel Ders|Yalnızca ortaokul düzeyinde fen ve fizik dersi veririm
+test|Konut Değerleme|Dairemin piyasa fiyatını öğrenmek istiyorum|Evinizin güncel satış değerini hesaplarım|İç Mekân Tasarımı|Dairenizin iç tasarımını yaparım
+test|Çocuk Bakımı|Çocuğuma okuldan sonra bakıcı arıyorum|Okul çıkışı çocuğunuzla ilgilenirim|İlkokul Ders Desteği|Sadece okul ödevleri için çevrim içi ders veririm

@@ -1,0 +1,50 @@
+Matematik Özel Ders|türev dersi|Fizik Özel Ders|elektrik devreleri dersi
+Kimya Özel Ders|organik kimya dersi|Biyoloji Özel Ders|hücre bölünmesi dersi
+LGS Hazırlık|LGS deneme analizi|YKS Hazırlık|AYT sınav provası
+Sınav Koçluğu|sınav kaygısı için koçluk|Eğitim Danışmanlığı|üniversite tercih danışmanlığı
+Türkçe Özel Ders|cümlenin ögeleri dersi|Okuma Yazma Eğitimi|ilk okuma eğitimi
+Logo Tasarımı|vektör logo çizimi|Kartvizit Tasarımı|çift taraflı kartvizit tasarımı
+Afiş Tasarımı|konser posteri|Broşür Tasarımı|üç kırımlı broşür
+Sunum Tasarımı|PowerPoint slayt tasarımı|Sosyal Medya Tasarımı|Instagram hikaye tasarımı
+3D Modelleme|üç boyutlu ürün modeli|İç Mekân Tasarımı|salon yerleşim planı
+Karakter Tasarımı|oyun karakteri çizimi|Marka Kimliği Tasarımı|kurumsal renk kılavuzu
+Frontend Geliştirme|tarayıcı arayüzü kodlama|Backend Geliştirme|sunucu tarafında oturum yönetimi
+Python Programlama|Python ile veri temizleme|JavaScript Programlama|JavaScript ile form doğrulama
+Web Sitesi Geliştirme|internet sitesi kurulumu|Mobil Uygulama Geliştirme|Android uygulama geliştirme
+Veritabanı Yönetimi|PostgreSQL yedekleme|API Geliştirme|REST servisi yazımı
+React Geliştirme|React bileşeni geliştirme|WordPress Kurulumu|WordPress kurulumu
+İngilizce Konuşma Pratiği|İngilizce sözlü pratik|İngilizce Özel Ders|İngilizce yazım kuralları dersi
+Almanca Özel Ders|Almanca dersleri|Fransızca Özel Ders|Fransızca dersleri
+İspanyolca Özel Ders|İspanyolca eğitimi|İtalyanca Özel Ders|İtalyanca eğitimi
+Japonca Özel Ders|Japonca alfabe dersi|Korece Özel Ders|Korece alfabe dersi
+IELTS Hazırlık|IELTS yazma çalışması|TOEFL Hazırlık|TOEFL yazma çalışması
+Gitar Eğitimi|klasik gitar dersi|Keman Eğitimi|keman dersi
+Piyano Eğitimi|piyano eğitimi|Bateri Eğitimi|bateri eğitimi
+Şan Eğitimi|şan dersi|Dans Eğitimi|salsa dersi
+Ses Düzenleme|podcast gürültü temizliği|Beste Yapımı|özgün reklam bestesi
+Resim Eğitimi|sulu boya dersi|Seramik Eğitimi|seramik şekillendirme dersi
+Dikiş Eğitimi|makine dikişi dersi|Örgü Eğitimi|şişle örgü dersi
+Kıyafet Onarımı|mont fermuarı değişimi|Terzi|özel ölçü gömlek dikimi
+Bitki Bakımı|orkide saksı değişimi|Bahçe Düzenleme|bahçe çiti kurulumu
+Ev Düzenleme|gardırop içi düzenleme|Dekorasyon Desteği|duvar rengi danışmanlığı
+Yemek Yapma Eğitimi|çorba yapımı dersi|Makarna Atölyesi|taze makarna dersi
+Portre Fotoğrafçılığı|stüdyo portre çekimi|Ürün Fotoğrafçılığı|katalog ürün çekimi
+Fotoğraf Düzenleme|fotoğraf rötuşu|Renk Düzenleme|sinema filmi renk düzenlemesi
+Photoshop Eğitimi|Photoshop katman dersi|Lightroom Eğitimi|Lightroom katalog dersi
+Düğün Fotoğrafçısı|düğün fotoğraf çekimi|Düğün Video Çekimi|düğün video çekimi
+Video Montaj|hazır görüntülerin montajı|Video Çekimi|yeni görüntü çekimi
+Doğum Günü Fotoğrafçısı|doğum günü çekimi|Nişan Fotoğrafçısı|nişan çekimi
+Reels Video Hazırlama|dikey Reels montajı|YouTube Video Düzenleme|yatay YouTube montajı
+Tanıtım Filmi Çekimi|şirket tanıtım filmi|Kısa Film Çekimi|kurmaca kısa film
+Kitap Kulübü|roman okuma buluşması|Konuşma Kulüpleri|konuşma pratiği toplantısı
+Şehir Gezisi Rehberliği|şehir turu rehberliği|Doğa Yürüyüşü|dağ yürüyüşü rehberliği
+Balata Değişimi|fren balatası değişimi|Lastik Değişimi|kış lastiği değişimi
+Motor Yağ Değişimi|motor yağı değişimi|Triger Seti Değişimi|triger kayışı değişimi
+Tampon Boyama|tampon boyama|Tampon Tamiri|kırık tampon kaynağı
+Oto Elektrik|far kablosu onarımı|Oto Klima Gazı Dolumu|klima gazı dolumu
+Pasta Cila|kaporta cilası|Detaylı Araç Temizliği|araç koltuk yıkama
+Gelin Saç Makyaj|gelin makyajı|Protez Tırnak Yapımı|protez tırnak uygulaması
+Evde Kedi Bakımı|evde kedi bakımı|Evde Köpek Bakımı|evde köpek bakımı
+Kedi Kuaförü|kedi tıraşı|Köpek Kuaförü|köpek tıraşı
+Köpek Gezdirme|günlük köpek gezdirme|Köpek Tuvalet Eğitimi|köpek tuvalet eğitimi
+Kedi Oteli|kedi konaklaması|Köpek Oteli|köpek konaklaması

@@ -15,6 +15,16 @@ Users list offered and wanted services, search manually, receive reciprocal matc
 
 Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendirilir.
 
+## Halil’in eşleşme ve veritabanı güncellemesi
+
+Ortak Supabase veritabanında 004–011 numaralı migration’lar uygulandı. **Ortak veritabanında bu dosyaları tekrar çalıştırmayın.** Mevcut kayıtlar korundu ve yeni demo verisi eklenmedi. Ayrı bir veritabanı kuruyorsanız [şema notlarını](docs/database-design.md#ortak-supabase-şeması) izleyin.
+
+- **Ali** — `GET /matches` varsayılan olarak karşılıklı beceri kimliklerini eşleştirir. [Hibrit modu](#hibrit-eşleşmeyi-etkinleştirme) açtığınızda MiniLM açıklamaları iki yönde puanlar. Türkçe kurallar miktar, süre ve hizmet koşullarındaki çelişkileri denetler. Engellenen hesaplar ve duraklatılan ilanlar önerilmez.
+- **Nesibe** — Yanıt alanları aynı kaldı. `match_score` değeri 0–1 aralığında döner. Arayüz puanı 100 ile çarpar. Bu değer uyum puanıdır. Karşılıklı ihtiyaç ilanı yoksa boş liste beklenir.
+- **Admin incelemesi** — [Yerel demo](backend/experiments/README.md#admin-inceleme-demosu) iki yönlü puanları ve olası çelişkileri tek kartta gösterir. Kararlar yalnızca tarayıcıda saklanır. Canlı öneriler henüz admin onayından geçmez.
+
+Deneylerdeki örnekler sentetiktir. [Test sonuçları ve sınırlamalar](backend/experiments/README.md#hibrit-eşleşme) gerçek kullanıcılar için başarı garantisi vermez.
+
 ## Veritabanı dalında neler teslim edildi?
 
 `feature/postgres-schema` dalında Halil, ortak Supabase projesinin şemasını ve beceri kataloğu bağlantısını hazırladı. Supabase Table Editor’da `public` altında 23 uygulama tablosu, `research` altında 10 araştırma tablosu görülebilir. Örneğin takasta her ilan sahibine bir Foreign Key ile bağlanır. İki taraf da tamamlanmayı onaylayınca `exchange_states` görünümü takası tamamlanmış gösterir. İki taraf da puan verdiğinde yorumlar `published_reviews` görünümünde birlikte yayımlanır.
@@ -46,6 +56,19 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 | Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
 |---|---|---|
+| [Ortak Supabase şeması](docs/database-design.md#ortak-supabase-şeması) 004–011 migration’larıyla güncellendi. Demo kaydı eklenmedi. | Ortak veritabanında dosyaları tekrar çalıştırmayın. Ayrı kurulumlarda eksik migration’ları numara sırasıyla uygulayın. | Kategori moderasyonu, profil ve ilan alanları, engelleme ve portföy tabloları hazır. Yerel arayüz kurulumu değişmedi. |
+| [Ali + Halil entegrasyonu](backend/app/services/match_candidates.py) eşleşmelerde onaylı kategorileri, duraklatma ve çift yönlü engellemeyi dikkate alır. | Hibrit sorgu artık ortak veritabanındaki discoverable_services, user_blocks ve paused_at alanını kullanıyor. | Eşleşme yanıt alanları değişmedi. Gizli veya duraklatılan ilanlar ile engellenen hesaplar önerilmez. |
+| [Hibrit eşleşme servisi](backend/app/services/semantic_matching.py) isteğe bağlı olarak `GET /matches` sonuçlarını iki yönlü puanlar ve sıralar. | Ali için varsayılan `exact` korunur. Admin onayı bağlanmadı. Şema, migration ve demo verisi değişmedi. | Nesibe için alanlar ve 0–1 puan ölçeği aynı. Hibrit modda uygun bulunmayan adaylar görünmez. Model yüklenemezse puanlama isteyen çağrı 503 döner. |
+| [100 hizmetlik stres testi](backend/experiments/challenge.py) 710 sentetik takası sınar. Yön eşiği 50, harmonik alt sınır 60 iken temkinli kural 310 uygun takasın 307’sini önerdi. 300 uygunsuz ve 100 belirsiz örneği otomatik önermedi. | Yerel deneyde ters yön sabit ve uygun. Amaç ve seviye bilinmiyor. Kurallar aynı örneklerde geliştirildi. API, şema, migration ve demo verisi değişmedi. | Bekletme yalnızca deneyde simüle edildi. Arayüz ve yerel kurulum değişmedi. |
+| [PostgreSQL eşleşme önizlemesi](backend/experiments/README.md#postgresql-ile-salt-okunur-önizleme) aktif karşılıklı ilanları iki yönde puanlar. | Ali için yeni sorgu salt okunur. `/matches`, admin kararları, şema, migration ve demo kayıtları değişmedi. | Nesibe için API ve ekran değişikliği yok. Yerel model kuruluysa backend dizininde `python -m experiments.preview_db` yalnız toplamları gösterir. |
+| [Admin inceleme demosu](backend/experiments/README.md#admin-inceleme-demosu) 80 sentetik karttan 40 öncelikli aday ve 5 kontrol örneğini günlük listeye alır. 35 kart ayrı sekmede kalır. | Ali ile admin yetkisi, karar kaydı ve önerinin ne zaman gösterileceği netleştirilmeli. API, şema, migration ve demo veritabanı değişmedi. | Nesibe için iki yönlü kart, gerekçe ve karar akışı yerel prototipte. Mevcut arayüz değişmedi. Model kuruluysa backend dizininde `python experiments/review.py` çalıştırılır. |
+| [Hibrit eşleşme deneyi](backend/experiments/README.md#hibrit-eşleşme) 80 yeni sentetik takasta 40 uygun ve 40 uygunsuz teklifi ayırdı. Önceki 710 senaryoda 3 uygun öneri kaçtı. | MiniLM ve Türkçe koşul kontrolleri çevrimdışı çalışıyor. Ali için API, şema, migration ve demo verisi değişikliği yok. | Nesibe için form veya kurulum değişikliği yok. Üretimdeki eşleştirme aynı kaldı. |
+| [İkinci model karşılaştırması](backend/experiments/rerank.py) 16 yeni sentetik istekte 32 takası sınar. Doğru/yanlış kabul sayıları mevcut deney modelinde 16/16, Cross-Encoder ile 13/12, çelişki kontrolüyle 6/3 oldu. | Otomatik eleme önerilmiyor. API, şema, migration ve demo verisi değişmedi. | Arayüz değişmedi. Ek model dosyaları sadece yerel deney için gerekli. |
+| [Günlük dil testi](backend/experiments/holdout.py) 24 yeni sentetik istek için aynı başlıkta uygun ve yanıltıcı teklifleri karşılaştırır. 50/60 eşiklerinde 24 uygun ve 23 uygunsuz takas kabul edildi. Uygun teklif 19 kez daha yüksek puan aldı. | Ters yön her iki aday için aynı uygun tekliftir. Önceki sıfır hata sonucu bu örneklere taşınmadı. API, şema, migration ve demo verisi değişmedi. | Deney çevrimdışı. Form ve yerel kurulum değişmedi. |
+| [Açıklama deneyi](backend/experiments/descriptions.py) aynı 12 sentetik ihtiyacın kısa ve ayrıntılı ifadelerini karşılaştırır. | Deneyde seviye bilinmiyorsa açıklama ve başlık ağırlıkları orantılı dağıtılır. | 30–500 karakter önerisi deney aşamasında. Mevcut API 1–500 karakter kabul ediyor. |
+| [Amaç ve seviye deneyi](backend/experiments/descriptions.py) 24 sentetik takasta her yön için 50–75 puanı tarar. Harmonik ortalama alt sınırı 60. Yön başına 60 puanda filtreler 12 doğru takası korudu, yanlışlar 7’den 2’ye indi. Ürün çekimi ile rötuş, saç ve makyaj ile yalnız saç kesimi karıştı. | Amaç ve bilinen seviye uyuşmazlığı deneyde takası eler. API, şema, migration ve demo verisi değişmedi. | Amaç elle etiketlendi, seviye yalnızca 3 senaryoda biliniyor. Form ve yerel kurulum değişmedi. |
+| [Eşik deneyi](backend/experiments/stress.py) eklendi. Türkçe eşleşme deneyinin kurulumundan sonra depo kökünden `backend\.venv\Scripts\python.exe backend/experiments/stress.py` çalıştırılır. | 32 sentetik talep, uygun ve yanıltıcı tekliflerle karşılaştırılır. Eşikler deney amaçlıdır. | Deney, Keşfet kataloğundaki başlıkları okur ve arayüzden bağımsız çalışır. |
+| [Çift yönlü eşleştirme deneyi](backend/experiments/matching.py) sentetik Türkçe ilanlarla birden fazla takas seçeneğini karşılaştırır. | Deney bağımsız çalışır. Mevcut `GET /matches` beceri ID’lerine göre eşleştirir. | Aynı kişi için alternatif takasların tek kartta gösterilmesi değerlendirme aşamasında. |
 | Üyelikte “Adımı atla” kaldırıldı. Alt sıradaki “Daha sonra tamamla” ana sayfayı açar. | Mevcut profil kaydı kullanılır. API, şema, migration ve demo verisi değişmedi. | Tanıtım kaydedilir. Hizmet ve ihtiyaç ekleme ertelenebilir. Kurulum değişmedi. |
 | Üyelikte “Hizmet ekle” kartlarında sıra numarası küçük, hizmet adı alt satırda gösterilir. | API, şema, migration ve demo verileri değişmedi. | Numaralar silme sonrası güncellenir. Kurulum değişmedi. |
 | Üyelikte ikinci adımın başlığı “Hizmet ekle”, düğmesi “Yeni hizmet ekle” oldu. | API, şema, migration ve demo verileri değişmedi. | Profil kartlarındaki düğmeler ve kurulum değişmedi. |
@@ -119,6 +142,31 @@ Backend’in PostgreSQL depolarını kullanması için bağlantı adresini `back
 Manuel arama da ilan deposunu kullanıyor. PostgreSQL’e geçişte beceri adı ve ilan açıklaması eşleşmesi ile tür filtresi için mevcut API davranışını referans al. [Arama sözleşmesi](docs/api-design.md#manual-search-mock-contract)
 
 Halil’le çalışırken önce [Mahmut’un çalışma talimatlarını](AGENTS.md), veritabanı taslağını ve API sözleşmesini oku. Şema kararlarında ID tipini, profil–beceri–ilan ilişkilerini ve takas geçmişinin korunmasını Ali’yle netleştir. API alanlarını ve demo verilerini etkileyen kararların Nesibe’ye etkisini yukarıdaki tabloya işle.
+
+## Hibrit eşleşmeyi etkinleştirme
+
+Model ağırlıkları ve kişisel `backend/.env` dosyası Git’e eklenmez. Hibrit modu kullanacak ekip üyeleri Python 3.13 ile oluşturulmuş backend sanal ortamında aşağıdaki kurulumu bir kez yapabilir. PowerShell komutlarını depo kökünde çalıştırın.
+
+```powershell
+& .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements-matching.txt
+$modelDir = 'backend/.venv/matching-model'
+New-Item -ItemType Directory -Force $modelDir | Out-Null
+$modelUrl = 'https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900'
+curl.exe -fsSL "$modelUrl/tokenizer.json" -o "$modelDir/tokenizer.json"
+curl.exe -fsSL "$modelUrl/onnx/model_quantized.onnx" -o "$modelDir/model_quantized.onnx"
+```
+
+`backend/.env` içinde `MATCHING_MODE=hybrid` ayarlayıp backend’i yeniden başlatın. Model olmadan çalışmak için `MATCHING_MODE=exact` kullanın. Bu ayar belirtilmediğinde de `exact` seçilir.
+
+Hibrit mod oturum sahibinin karşılıklı beceri kimlikleri eşleşen ilk 500 aktif ilan kombinasyonunu ilan kimliği sırasıyla inceler. Her iki yönde açıklama ve başlık benzerliğini 2:1 ağırlıkla birleştirir. Şehir, teslim biçimi ve açık metin çelişkileri kontrol edilir. İki yön de en az 50, harmonik ortalama en az 60 olmalıdır. Teklif çifti başına en iyi sonuç seçilir. En fazla 100 öneri azalan puanla döner. Bu mod önerileri doğrudan gösterir, admin onayı beklemez. Model ilk adayda yüklenir ve ilan metinleri dış servise gönderilmez.
+
+## Türkçe eşleşme deneyi
+
+Depo kökünden PowerShell ile çalıştırın. Deneydeki profiller sentetiktir. Model, her hizmet için sunum biçimi ve şehir bakımından uygun talepler arasından en yüksek kosinüs benzerliğini alır. İki yönün harmonik ortalaması takas puanını verir. Profil karşılaştırmasında önce her yöndeki teklif puanlarının ortalaması alınır. Öneri için en az 60 toplam puan ve her iki yönde ayrı ayrı 50–90 arası deneme eşikleri kullanılır. Bu değerler ön deneme içindir.
+
+```powershell
+& .\backend\.venv\Scripts\python.exe backend/experiments/matching.py
+```
 
 ## Structure
 - backend/ — FastAPI application

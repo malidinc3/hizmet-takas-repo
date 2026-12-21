@@ -1,0 +1,40 @@
+Kartvizit Tasarımı|kartvizit dosyasını SVG olarak istiyorum|Kartvizitler için vektörel tasarım yaparım|Kartvizit tasarımını JPG olarak gönderirim
+İllüstrasyon|siyah beyaz kitap çizimi istiyorum|Siyah beyaz kitap illüstrasyonu yapıyorum|Sadece renkli kitap illüstrasyonu çiziyorum
+Karakter Tasarımı|oyun için en az 8 adet karakter taslağı gerek|Bir oyun için on adet karakter çizebilirim|Oyun başına en fazla 6 adet karakter tasarlarım
+Örgü Eğitimi|örgü dersleri cuma olsun|Cuma günleri örgü öğretiyorum|Örgü atölyemi salı günü yapıyorum
+Kimya Özel Ders|yüz yüze kimya dersi almak istiyorum|Kimya için evde yüz yüze ders veriyorum|Kimya dersleri yalnız online
+Fizik Özel Ders|ileri seviye fizik eğitimi arıyorum|İleri düzey fizik problemleri çözüyoruz|Fizik dersim yalnızca başlangıç seviyesinde
+İtalyanca Özel Ders|İtalyanca dersine akşam girebilirim|Akşam İtalyanca konuşma dersi yapıyorum|İtalyanca derslerini sabah veriyorum
+Korece Özel Ders|çocuklara Korece öğretebilecek birisi lazım|Çocuklara Korece okuma öğretiyorum|Sadece yetişkinler için Korece dersi veriyorum
+Yabancı Dil Çevirisi|Rusçadan İngilizceye çeviri yapar mısınız|Rusça belgeleri İngilizceye çevirebilirim|İngilizceden Rusçaya çeviri yapıyorum
+Oyun Etkinlikleri|masa oyunu için 7 kişi olacağız|Oyun masamız en fazla sekiz kişi alıyor|Oyun etkinliğinde en fazla beş kişi kabul ediyoruz
+Etkinlik Fotoğrafçılığı|Bursa'da mezuniyet çekimi istiyoruz|Bursa merkezde mezuniyet fotoğrafı çekiyorum|Sadece Antalya'da mezuniyet fotoğrafı çekiyorum
+Kedi Bakımı|hafta sonu iki kediye bakacak birini arıyoruz|Hafta sonu iki kedi misafir edebilirim|Kedi bakımını hafta içi yapabilirim
+Gitar Eğitimi|doksan dakika gitar çalışalım istiyorum|90 dakikalık gitar dersi verebilirim|Gitar dersleri en fazla bir saat
+Akademik Metin Çevirisi|makalenin 2500 kelimesi için çevirmen lazım|Akademik çeviride en fazla 3000 kelime alıyorum|Akademik metinlerde minimum 5000 kelime kabul ediyorum
+Mobil Uygulama Geliştirme|uygulamanın Android sürümünü geliştirecek biri|Android uygulama geliştiriyorum|Android geliştiremiyorum sadece iOS uygulaması yazıyorum
+JavaScript Programlama|javascript ile form doğrulama kodu lazım|JavaScript ile form doğrulama yazarım|Form doğrulama hariç JavaScript işlerini yaparım
+Biyoloji Özel Ders|genetik konusunu anlatacak biri var mı|Biyolojide genetik soruları üzerinden ders anlatırım|Genetik anlatamam diğer konularda ders verebilirim
+Köpek Kuaförü|köpeğimi yıkatmak istiyorum tıraş şart değil|Köpek yıkama ve kurutma yapıyorum|Köpek yıkama yok sadece tıraş
+Nişan Fotoğrafçısı|nişan için dış çekim de istiyorum|Nişan için dış çekim yapabilirim|Nişanlarda dış çekim yapmıyorum sadece stüdyo
+Sosyal Medya Video Çekimi|videoyu çekip montajını da üstlenir misin|Hem video çekerim hem montaj yaparım|Video çekerim ama montaj size ait
+Mutfak Dolabı Folyo Kaplama|folyo kaplama için eve gelecek usta arıyorum|Evinize gelip mutfak dolabına folyo kaplarım|Dolap kapaklarını atölyeme getirin folyo kaplayayım
+Kıyafet Onarımı|fermuar değişimi istiyorum pantolon için|Pantolon fermuarını değiştiririm|Fermuar değişimi yapamam sadece paça kısaltırım
+Kitap Bastırmak|otuz beş adet kitap bastırmak istiyorum|Kitap baskısında en az 30 adet alıyoruz|Minimum elli adet kitap basıyorum
+Ses Düzenleme|ses kaydımı en geç 48 saat içinde temizletmem gerekiyor|Ses dosyasını bir gün içinde temizlerim|En az 3 gün içinde ses kaydınızı temizliyorum
+Kamera Kullanımı Eğitimi|birebir kamera eğitimi istiyorum|Bireysel kamera dersleri veririm|Kamera derslerini grup halinde veriyorum
+Evcil Hayvan Eğitimi|kedime eğitim verecek biri lazım|Kedi davranış eğitimi veriyorum|Köpek eğitimi veriyorum
+İspanyolca Özel Ders|İspanyolca hiç bilmem sıfırdan öğretir misin|Yeni başlayanlara İspanyolca öğretirim|Yalnız ileri seviye İspanyolca dersleri
+Resim Eğitimi|resim dersini pazar uzaktan yapabilir miyiz|Pazar günleri online resim dersim var|Pazar günleri resim dersim sadece yüz yüze
+Fotoğraf Düzenleme|lekeleri temizle ama renkleri değiştirme|Renkleri koruyarak lekeleri silerim|Yalnız renk ayarı yaparım lekeleri gideremem
+Ürün Fotoğrafçılığı|katalog için ürünleri beyaz fonda çektirmek istiyorum|Beyaz zeminde katalog fotoğrafları çekiyorum|Ürünleri siyah fonda çekiyorum beyaz fonum yok
+Masaj|salı akşamı masaj randevusu arıyorum|Salı akşamı masaj seansım boş|Salı sabahı masaj seansı verebilirim
+Sınav Koçluğu|her ay en az 4 seans sınav koçluğu düşünüyorum|Ayda 6 seans sınav koçluğu yapabilirim|Ayda maksimum üç seans koçluk verebilirim
+Yapay Zekâ Uygulamaları|müşteri desteği için chatbot geliştirecek birini arıyorum|Destek ekibine özel sohbet botu kodlarım|Sohbet botu geliştirmem yalnızca yapay zeka eğitimi veririm
+Arsa Drone Çekimi|arazinin video çekimini istiyoruz|Drone ile arazi videosu çekebilirim|Arazi için sadece fotoğraf çekiyorum
+Piyano Eğitimi|hafta sonu yetişkinler için piyano kursu bakıyorum|Cumartesi yetişkinlere piyano öğretirim|Cumartesi piyano dersim yalnız çocuklara
+Afiş Tasarımı|en geç 3 gün içinde etkinlik afişi lazım|Etkinlik afişini 2 günde hazırlarım|Afiş tasarımı 5 gün sürer
+Kedi Oteli|kedilerim ayrı odalarda konaklasın|Kedilere ayrı odalar ayarlayabilirim|Kediler tek odada kalıyor
+Araç Bakım|arabanın yağını ve filtresini değiştirmek istiyorum|Motor yağı ve filtre değişimi yaparım|Yağı değiştiririm filtre değişimi hariç
+Şan Eğitimi|akşamları şan öğrenmek istiyorum|Akşam şan dersim var|Yalnızca sabah şan öğretiyorum
+Dijital Sanat|tabletle portre çizmeni istiyorum|Çizim tabletimde dijital portre yaparım|Tabletle çizim öğretirim kendim sipariş almıyorum
