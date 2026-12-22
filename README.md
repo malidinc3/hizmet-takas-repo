@@ -68,6 +68,7 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 | Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
 |---|---|---|
+| Ortak Supabase hizmet kataloğunda 14 kategori ve 227 beceri var. Altı eski becerinin kimliği korundu. | Ayrı veritabanında şema kurulduktan sonra `backend/db/service_catalog.sql` çalıştırılır. API alanları aynı kalır. | Kategori ve beceri seçimlerinde API’nin döndürdüğü kimlikler kullanılabilir. Eski İngilizce demo adları Türkçe görünür. |
 | Ortak Supabase konum kataloğu HGM 2026 listesine göre 81 il ve 973 ilçe içerir. | Ayrı veritabanlarında 008 sonrasında `backend/db/turkiye_locations.sql` uygulanabilir. İl plaka koduyla, ilçe il kimliği ve adıyla eşleştirilir. | API bağlantılı seçimlerde iller `/cities`, ilçeler `/cities/{id}/districts` üzerinden gelir. İkinci istekte ilk yanıttaki veritabanı kimliği kullanılır. |
 | 013 ile onaylanan dört ilanın kimlikleri, kart türü ve inceleme süresi kaydedilir. | Onaylı mod önce onay kararını ve güncel ilan içeriğini doğrular, ardından kullanıcı önceliğine göre sıralar. Ayrı veritabanlarına 012 sonrasında 013 uygulanır. | Admin listesinde her sayfanın düşük puan ve koşul uyuşmazlığı gruplarından ayrı ayrı %10 kontrol örneği gösterilir. Sayı yukarı yuvarlanır. Örneğe verilen olumlu karar kalite ölçümüne katılır. |
 | Hibrit eşleşmede iki tarafın özel ilan başlıkları kullanılır. Başlık boşsa katalog adı geçerlidir. |  açıklama ile başlığın 2:1 ağırlığı korunur. Şema, migration ve demo verisi değişmedi. | Mevcut başlık alanı yeterli. API ve kurulum değişmedi. |

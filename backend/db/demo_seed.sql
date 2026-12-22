@@ -5,11 +5,15 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO skills (category_id, name)
 SELECT categories.id, demo.name
 FROM (VALUES
-    ('languages', 'English lessons', 1),
-    ('design', 'Web design', 2),
-    ('arts', 'Photography', 3)
-) AS demo (category_slug, name, position)
+    ('languages', 'English lessons', 1, 'languages', 'İngilizce Özel Ders'),
+    ('design', 'Web design', 2, 'design', 'Web Arayüz Tasarımı'),
+    ('arts', 'Photography', 3, 'photo-video', 'Fotoğrafçılık')
+) AS demo (category_slug, name, position, catalog_slug, catalog_name)
 JOIN categories ON categories.slug = demo.category_slug
+WHERE NOT EXISTS (
+    SELECT 1 FROM skills s JOIN categories c ON c.id = s.category_id
+    WHERE c.slug = demo.catalog_slug AND s.name = demo.catalog_name
+)
 ORDER BY demo.position
 ON CONFLICT (category_id, name) DO NOTHING;
 
