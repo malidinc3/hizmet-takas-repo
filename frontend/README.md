@@ -38,7 +38,13 @@ Bu ekran yalnızca yerel demo verisine yazar. İlan durumu, seviye, öncelik, hi
 
 ## Backend servislerini tarayıcıdan kullanma
 
+**Nesibe ve Halil için mesaj ve takas testi.** API modunda Mesajlar, Takaslarım ve Bildirimler ekranları açıkken son bildirimi 10 saniyede bir ve sekmeye dönüldüğünde kontrol eder. Yeni bir bildirim geldiğinde ilgili listeyi yeniler. Halil ortak PostgreSQL’de `009_community_services.sql` içindeki `notify_message` ve `notify_offer` tetikleyicilerinin etkin olduğunu doğrulasın. Nesibe iki ayrı tarayıcı oturumunda alıcının mesaj ve takas ekranlarını açık tutup diğer hesaptan mesaj ve teklif göndersin. Yeni kayıtların Yenile düğmesine basmadan göründüğünü kontrol etsin. Otomatik tarayıcı testi için `npm.cmd test -- tests/community.spec.js` çalıştırılabilir.
+
 ### E-posta koduyla gerçek kayıt
+
+**Kayıt ekranını yenileme testi.** Nesibe, kodu doğruladıktan sonra sayfayı yenileyip **Profilini oluştur** düğmesinin kaldığını kontrol etsin. Profil kurulumunun ikinci adımını da yenile. Geçerli oturumla aynı adım açılır. Oturum henüz yüklenirken giriş formu gösterilmez. Bu akışı `tests/email-code.spec.js` doğrular.
+
+**Oturum geri yükleme.** Ana sayfa, Keşfet, Profilim, Eşleşmeler, Takaslarım, Mesajlar, Bildirimler ve Engellenen kullanıcılar sayfaları yenilendiğinde mevcut oturum doğrulanır. Geçici bağlantı hatasında kullanıcı aynı sayfada **Tekrar dene** seçeneğini görür. API oturumu `401` ile reddederse yeni giriş gerekir. Tarayıcı depolaması site adresine bağlı olduğundan testi aynı alan adında yapın.
 
 Yerel PostgreSQL veritabanına 001–006 migration’larını uygula. Backend’de `AUTH_EMAIL_CODE_MODE=smtp` ve rastgele en az 32 karakterlik `AUTH_EMAIL_CODE_KEY` ayarla. `VERIFICATION_SMTP_HOST`, `VERIFICATION_SMTP_PORT`, `VERIFICATION_SMTP_USER`, `VERIFICATION_SMTP_FROM` ve `VERIFICATION_SMTP_PASSWORD` alanları backend’de kalır. Frontend’e `VITE_API_URL` ve `VITE_EMAIL_CODE_AUTH=true` ver.
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Failure, Loading, useApp } from "../common";
 import { apiRequest } from "../services/api";
-import { useApiData } from "../services/community";
+import { useApiData, useInboxRefresh } from "../services/community";
 import { go } from "../data";
 
 export function CommunityAction({ person, title }) {
@@ -71,6 +71,7 @@ export function Loaded({ result, children, empty = "Henüz kayıt yok." }) {
 
 export function Messages({ id }) {
   const { actor, request, version, refresh, busy, error, act } = useCommunityRequest();
+  useInboxRefresh(actor, refresh);
   const [message, setMessage] = useState("");
   const [before, setBefore] = useState(null);
   const conversations = useApiData(async () => {
@@ -101,6 +102,7 @@ export function Messages({ id }) {
 const noticeText = { message: "Yeni mesaj", exchange_pending: "Yeni takas teklifi", exchange_accepted: "Takas teklifi kabul edildi", exchange_rejected: "Takas teklifi reddedildi", exchange_cancelled: "Takas teklifi iptal edildi", exchange_completed: "Takas tamamlandı" };
 export function Notifications() {
   const { actor, request, version, refresh, busy, error, act } = useCommunityRequest();
+  useInboxRefresh(actor, refresh);
   const [before, setBefore] = useState(null);
   const notices = useApiData(() => request(`/notifications${before ? `?before_id=${before}` : ""}`), [actor, version, before]);
   return <section className="paper pad stack"><div className="row between"><h1>Bildirimler</h1><button onClick={() => refresh((n) => n + 1)}>Yenile</button></div>

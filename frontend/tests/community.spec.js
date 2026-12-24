@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+for (const screen of ["mesajlar", "takaslar"]) {
+  test(`Açık ${screen} ekranı yeni gelen kaydı kendiliğinden gösterir`, async ({ page }) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+    };
+    let received = false;
+    await page.clock.install();
+    await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "b".repeat(43)));
+    await page.route("http://127.0.0.1:8199/**", async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return route.fulfill({ headers, status: 204 });
+      const path = new URL(request.url()).pathname;
+      const responses = {
+        "/users/me": { id: 15, name: "Ali", email: "ali@example.test" },
+        "/users/21": { id: 21, name: "Halil" },
+        "/notifications": received ? [{ id: 4 }] : [],
+        "/conversations": received ? [{ id: 12, user_a_id: 15, user_b_id: 21 }] : [],
+        "/exchanges": received ? [{
+          id: 3, sender_id: 21, receiver_id: 15, status: "pending",
+          offered_service_id: 77, requested_service_id: 78,
+        }] : [],
+      };
+      return route.fulfill({ headers, json: responses[path] || [] });
+    });
+    const initialCheck = page.waitForResponse("http://127.0.0.1:8199/notifications?limit=1");
+    await page.goto(`http://127.0.0.1:5191/#/${screen}`);
+    await initialCheck;
+    await expect(page.getByText(screen === "mesajlar" ? /Henüz konuşman yok/ : /Henüz takas teklifi yok/)).toBeVisible();
+    received = true;
+    await page.clock.fastForward(10000);
+    await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
+    if (screen === "takaslar") await expect(page.getByRole("button", { name: "Kabul et" })).toBeVisible();
+  });
+}
+
 test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page }) => {
   const created_at = "2026-01-01T12:00:00Z";
   const messages = [{ id: 1, sender_id: 21, body: "Merhaba Ali", created_at }];

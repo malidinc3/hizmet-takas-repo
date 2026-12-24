@@ -23,6 +23,41 @@ export function useApiData(load, dependencies) {
   return result;
 }
 
+// Check only the newest notification so unchanged inboxes do not reload every profile.
+export function useInboxRefresh(actor, refresh) {
+  useEffect(() => {
+    if (!actor || !apiBase) return;
+    let active = true;
+    let checking = false;
+    let latest;
+    async function check() {
+      if (checking || document.hidden) return;
+      checking = true;
+      try {
+        const [notice] = await apiRequest("/notifications?limit=1", "GET", undefined, actor);
+        if (!active) return;
+        const next = notice?.id ?? 0;
+        if (latest !== undefined && latest !== next) refresh((value) => value + 1);
+        latest = next;
+      } catch {
+        // Keep the current view and retry on the next interval or when the tab returns.
+      } finally {
+        checking = false;
+      }
+    }
+    check();
+    const timer = setInterval(check, 10000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [actor, refresh]);
+}
+
 export const fetchSkills = () => apiRequest("/skills?include_category=true");
 export const fetchCities = async () => {
   const rows = await apiRequest("/cities");

@@ -48,7 +48,7 @@ import {
 } from "./services/api";
 
 export function Auth({ path, afterLogin = "/" }) {
-  const { profile, setProfile, notify, login } = useApp();
+  const { profile, setProfile, notify, login, member } = useApp();
   const [email, setEmail] = useState(
       (apiBase && sessionStorage.getItem("verificationEmail")) ||
         profile.email ||
@@ -57,7 +57,11 @@ export function Auth({ path, afterLogin = "/" }) {
     [name, setName] = useState(profile.name || ""),
     [pw, setPw] = useState(""),
     [again, setAgain] = useState(""),
-    [state, setState] = useState(""),
+    [state, setState] = useState(() =>
+      emailCodeAuth && path === "dogrula" && member && !sessionStorage.getItem("registrationChallenge")
+        ? "done"
+        : "",
+    ),
     [remember, setRemember] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -468,9 +472,9 @@ export function Auth({ path, afterLogin = "/" }) {
           return null;
         });
         if (!result) return;
-        await login(false, undefined, result.access_token);
         sessionStorage.removeItem("registrationChallenge");
         sessionStorage.removeItem("verificationEmail");
+        await login(false, undefined, result.access_token);
         setState("done");
       });
     }}>
@@ -481,7 +485,12 @@ export function Auth({ path, afterLogin = "/" }) {
       <CodeField code={code} setCode={setCode} />
       <button className="btn" disabled={busy}>Kodu doğrula</button>
       <a href="#/uye">Tekrar gönder veya e-posta adresini değiştir</a>
-    </form> : <a href="#/uye">Kayıt ekranına dön</a>;
+    </form> : (
+      <>
+        <a className="btn" href="#/giris">Giriş yap</a>
+        <a href="#/uye">Kayıt ekranına dön</a>
+      </>
+    );
   }
   if (emailCodeAuth && reset && state !== "done" && !sessionStorage.getItem("resetChallenge")) {
     form = <a href="#/unuttum">Yeni kod iste</a>;

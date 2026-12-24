@@ -13,7 +13,7 @@ import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "./style.css";
-import { AppContext, Brand, Modal, Failure } from "./common";
+import { AppContext, Brand, Modal, Failure, Loading } from "./common";
 import { persistProfile } from "./services/listingService";
 import { emptyProfile, go } from "./data";
 import Matches from "./pages/Matches";
@@ -170,6 +170,8 @@ function App() {
     [member, setMember] = useState(
       !apiBase && !!(sessionStorage.demo || localStorage.demo),
     ),
+    [restoring, setRestoring] = useState(() => emailCodeAuth && Boolean(readSession())),
+    [restoreError, setRestoreError] = useState(false),
     [hidden, hide] = useState(false),
     [dialog, setDialog] = useState(null),
     [offers, setOffers] = useState([]),
@@ -179,11 +181,14 @@ function App() {
   useEffect(() => {
     if (apiBase) {
       if (emailCodeAuth) {
-        if (readSession())
-          login().catch((error) => {
-            if (error.status === 401) clearSession();
-            else notify(error.message);
-          });
+        if (readSession()) {
+          login()
+            .catch((error) => {
+              if (error.status === 401) clearSession();
+              else setRestoreError(true);
+            })
+            .finally(() => setRestoring(false));
+        } else setRestoring(false);
         return;
       }
       const actor = localActors && sessionStorage.getItem("localDemoActor");
@@ -518,7 +523,10 @@ function App() {
   const auth = ["giris", "uye", "dogrula", "unuttum", "yenile"];
   const own = member && (!id || id === "ben");
   let page;
-  if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
+  if (restoring) page = <Loading />;
+  else if (restoreError)
+    page = <Failure message="Oturum bilgileri yüklenemedi." retry={() => location.reload()} />;
+  else if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
   else if (!path) page = <Home />;
   else if (auth.includes(path)) page = <Auth path={path} />;
   else if (path === "eslesme-onaylari" && apiBase)
@@ -576,10 +584,10 @@ function App() {
   } else page = <Failure message="Sayfa bulunamadı" />;
   return (
     <AppContext.Provider value={ctx}>
-      <Header
+      {!restoring && !restoreError && <Header
         key={"nav" + hash + member}
         {...{ member, logout, path, notify, capabilities }}
-      />
+      />}
       <main
         className={path ? "shell" : "home"}
         key={path === "profil" ? route : hash}

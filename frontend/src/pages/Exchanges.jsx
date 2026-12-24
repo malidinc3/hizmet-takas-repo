@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Failure, Loading, useApp } from "../common";
 import { apiRequest } from "../services/api";
-import { fetchPerson } from "../services/community";
+import { fetchPerson, useInboxRefresh } from "../services/community";
 
 export function SwapForm({ profile, person, want, close, done }) {
   const [busy, setBusy] = useState(false);
@@ -220,6 +220,7 @@ export function Exchanges() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [version, refresh] = useState(0);
+  useInboxRefresh(profile.id, refresh);
   useEffect(() => {
     let current = true;
     setError("");

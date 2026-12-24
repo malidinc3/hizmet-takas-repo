@@ -1,5 +1,61 @@
 import { expect, test } from "@playwright/test";
 
+test("Oturum açıkken farklı ekranları yenilemek giriş formunu açmaz", async ({ page }) => {
+  const token = "a".repeat(43);
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  };
+  await page.addInitScript((value) => {
+    sessionStorage.setItem("emailCodeSession", value);
+    window.loginShown = false;
+    new MutationObserver(() => {
+      if (document.querySelector('main input[type="password"]')) window.loginShown = true;
+    }).observe(document, { childList: true, subtree: true });
+  }, token);
+  await page.route("http://127.0.0.1:8199/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(request.url()).pathname;
+    if (path === "/users/me") {
+      expect(request.headers().authorization).toBe(`Bearer ${token}`);
+      return route.fulfill({ headers, json: { id: 15, name: "Ali", email: "ali@example.test" } });
+    }
+    return route.fulfill({ headers, json: path === "/matches" ? { matches: [] } : [] });
+  });
+  const root = "http://127.0.0.1:5191/#/";
+  await page.goto(root);
+  for (const path of ["", "kesfet", "profil/ben", "eslesmeler", "takaslar", "mesajlar", "bildirimler", "engellenenler"]) {
+    await page.goto(root + path);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Profil menüsü" })).toBeVisible();
+    await expect(page).toHaveURL(root + path);
+    expect(await page.evaluate(() => window.loginShown)).toBe(false);
+  }
+});
+
+test("Geçici API hatasında oturum korunur ve tekrar denenebilir", async ({ page }) => {
+  const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+  let available = false;
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "b".repeat(43)));
+  await page.route("http://127.0.0.1:8199/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (new URL(request.url()).pathname === "/users/me") {
+      return available
+        ? route.fulfill({ headers, json: { id: 15, name: "Ali", email: "ali@example.test" } })
+        : route.fulfill({ headers, status: 503, json: { detail: "Unavailable" } });
+    }
+    return route.fulfill({ headers, json: [] });
+  });
+  await page.goto("http://127.0.0.1:5191/#/takaslar");
+  await expect(page.getByRole("button", { name: "Tekrar dene" })).toBeVisible();
+  await expect(page.locator('main input[type="password"]')).toHaveCount(0);
+  available = true;
+  await page.getByRole("button", { name: "Tekrar dene" }).click();
+  await expect(page.getByRole("heading", { name: "Takaslarım" })).toBeVisible();
+});
+
 test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   page,
 }) => {
@@ -92,6 +148,10 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   );
   await code.fill("012345");
   await page.getByRole("button", { name: "Kodu doğrula" }).click();
+  await expect(page.getByRole("button", { name: "Profilini oluştur" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Profilini oluştur" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kayıt ekranına dön" })).toHaveCount(0);
   await page.getByRole("button", { name: "Profilini oluştur" }).click();
   await expect(page).toHaveURL(/#\/basla$/);
   await expect(page.getByRole("textbox", { name: "Ad soyad" })).toHaveValue(
@@ -110,6 +170,9 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
     .getByRole("combobox", { name: "İlçe", exact: true })
     .selectOption("Bornova");
   await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
+  await expect(page).toHaveURL(/#\/basla\/2$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Profil menüsü" })).toBeVisible();
   await expect(page).toHaveURL(/#\/basla\/2$/);
   await page.goto("http://127.0.0.1:5191/#/profil/ben");
   await expect(page.locator(".profile-head")).toContainText("İzmir, Bornova");
