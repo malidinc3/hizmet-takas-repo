@@ -96,7 +96,7 @@ class ProfileDetails:
         try:
             with self._connection() as connection:
                 return connection.execute(
-                    "SELECT city_id, district_id, avatar_key FROM public.profile_details WHERE user_id = %s", (user_id,)
+                    "SELECT * FROM public.profile_details WHERE user_id = %s", (user_id,)
                 ).fetchone() or {"city_id": None, "district_id": None, "avatar_key": None}
         except psycopg.Error:
             raise DetailsUnavailable from None

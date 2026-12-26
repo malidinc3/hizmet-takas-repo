@@ -34,7 +34,7 @@ export function useInboxRefresh(actor, refresh) {
       if (checking || document.hidden) return;
       checking = true;
       try {
-        const [notice] = await apiRequest("/notifications?limit=1", "GET", undefined, actor);
+        const [notice] = await apiRequest("/notifications?limit=1&activity=true", "GET", undefined, actor);
         if (!active) return;
         const next = notice?.id ?? 0;
         if (latest !== next && (latest !== undefined || next > 0)) refresh((value) => value + 1);

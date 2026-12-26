@@ -78,7 +78,7 @@ test("Klavye ile ana içeriğe geçilir ve hareket azaltma tercihi uygulanır", 
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await expect(page.locator("video")).toHaveJSProperty("paused", true);
-  await expect(page.getByRole("button", { name: "Arka plan videosunu oynat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Arka plan videosunu/ })).toHaveCount(0);
   await page.getByLabel("Hizmet veya kişi ara").fill("Gitar");
   await page.getByRole("button", { name: "Filtreler" }).click();
   await expect(page.getByRole("dialog", { name: "Filtreler" })).toBeVisible();

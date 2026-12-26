@@ -70,7 +70,7 @@ class PostgresProfileRepository:
                 SET name = COALESCE(%s, name),
                     bio = CASE WHEN %s THEN %s ELSE bio END,
                     updated_at = CURRENT_TIMESTAMP
-                WHERE id = %s
+                WHERE id = %s AND status <> 'closed'
                 RETURNING id, name, email, bio
                 """,
                 (changes.get("name"), "bio" in changes, changes.get("bio"), profile_id),

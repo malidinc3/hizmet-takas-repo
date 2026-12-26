@@ -51,6 +51,11 @@ Seed tekrar çalıştırılabilir. `DATABASE_URL` ayarlıysa katalog `public.ski
 | 010 | Portföy öğesini sahibinin ilanına bağlayan yabancı anahtar |
 | 014 | [Takas mesajları](../backend/db/migrations/014_exchange_messages.sql) için isteğe bağlı `messages.exchange_id → exchanges.id` bağlantısı. Mevcut mesajlar boş bağlantıyla korunur. |
 | 011 | Kategori inceleme durumu, ilan başlığı, discoverable_services görünümü ve takas ilanı denetimi |
+| 015 | [Hesap ayarları](../backend/db/migrations/015_account_settings.sql) profil konumu ve dört bildirim tercihini, `visible_notifications` görünümünü ve RLS etkin `email_changes` tablosunu ekler. |
+
+015, 001–014 üzerine tek işlemde ve yeni API sürümünden önce uygulanır. Varsayılan tercihler açıktır. Demo ve araştırma verisi yüklenmez. E-posta değişikliği iki adresin kod özetlerini kullanıcı ve oturuma bağlar. Kapatma kullanıcı kimliğini geçmiş kayıtların yabancı anahtarları için saklar. Ad, e-posta ve biyografi kaldırılır veya değiştirilir. Profil ayrıntıları, portföy, roller ve parola kaydı kaldırılır, ilanlar arşivlenir. Takas, mesaj ve yorum içerikleri korunur. Depolama nesnelerinin kaldırılması veritabanı işlemi sonrasında denenir. Başarısız temizlikler sunucu günlüğünden izlenmelidir.
+
+Yerel doğrulama için boş, yalnızca teste ayrılmış bir PostgreSQL ve pgvector ortamında migration’ları sırayla çalıştırıp `demo_seed.sql` yükle. `POSTGRES_SETTINGS_TEST_URL` bu yerel veritabanına ayarlıyken `backend/` içinde `python -m pytest tests/test_account_settings.py` komutunu çalıştır. Testler yeni hesaplar oluşturur. E-posta kodları bellekte tutulur.
 
 Mevcut kategoriler 011 ile varsayılan olarak onaylı sayılır. Kategori onayı, takas önerilerinin admin tarafından onaylanmasından ayrı bir işlemdir. Bu güncellemede demo veya ilçe verisi yüklenmedi.
 

@@ -33,6 +33,10 @@ class Communication:
 
     @staticmethod
     def require_contact(connection, actor: int, other: int) -> None:
+        if connection.execute(
+            "SELECT 1 FROM public.users WHERE id IN (%s, %s) AND status = 'closed'", (actor, other)
+        ).fetchone():
+            raise CommunicationForbidden
         if actor == other or connection.execute(
             """SELECT 1 FROM public.user_blocks WHERE (blocker_id, blocked_id) IN ((%s, %s), (%s, %s))""",
             (actor, other, other, actor),
@@ -127,9 +131,11 @@ class Communication:
     def unread_counts(self, actor):
         with self.connection() as connection:
             return connection.execute(
-                """SELECT count(*) AS notifications, count(message_id) AS messages
-                   FROM public.notifications WHERE recipient_id = %s AND read_at IS NULL""",
-                (actor,),
+                """SELECT count(*) AS notifications,
+                   (SELECT count(message_id) FROM public.notifications
+                    WHERE recipient_id = %s AND read_at IS NULL) AS messages
+                   FROM public.visible_notifications WHERE recipient_id = %s AND read_at IS NULL""",
+                (actor, actor),
             ).fetchone()
 
     def read_conversation(self, actor, conversation_id, through_id):
@@ -148,7 +154,7 @@ class Communication:
             return connection.execute(
                 """SELECT n.id, n.kind, n.exchange_id, n.message_id, n.created_at, n.read_at, m.conversation_id,
                           m.exchange_id AS message_exchange_id
-                   FROM public.notifications n LEFT JOIN public.messages m ON m.id = n.message_id
+                   FROM public.visible_notifications n LEFT JOIN public.messages m ON m.id = n.message_id
                    WHERE n.recipient_id = %s AND (%s::bigint IS NULL OR n.id < %s) AND (NOT %s OR n.read_at IS NULL)
                    ORDER BY n.id DESC LIMIT %s""", (actor, before, before, unread, limit),
             ).fetchall()

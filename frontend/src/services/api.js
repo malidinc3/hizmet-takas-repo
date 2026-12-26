@@ -36,7 +36,7 @@ export async function apiRequest(path, method = "GET", payload, actor) {
     headers,
     body: binary ? payload : JSON.stringify(payload),
     signal: AbortSignal.timeout(
-      ["/auth/email-code/request", "/auth/password/register", "/auth/password/reset/request"].includes(path) ? 25000 : 10000,
+      ["/auth/email-code/request", "/auth/password/register", "/auth/password/reset/request", "/users/me/email/request"].includes(path) ? 25000 : 10000,
     ),
   });
   if (!response.ok) {
@@ -56,9 +56,11 @@ export async function apiRequest(path, method = "GET", payload, actor) {
             ? "E-posta adresini kontrol et."
             : "Doğrulama geçersiz veya süresi dolmuş.",
         401: path === "/auth/password/login" ? "E-posta veya şifre hatalı." : "Devam etmek için giriş yap.",
-        403: "Bu işlem için yetkin yok.",
+        403: ["/users/me/close", "/users/me/password", "/users/me/email/request"].includes(path)
+          ? "Mevcut şifreni ve oturumunu kontrol et." : "Bu işlem için yetkin yok.",
         404: "Kayıt bulunamadı.",
-        409: path === "/exchanges"
+        409: path === "/users/me/close" ? "Önce bekleyen tekliflerini ve devam eden takaslarını sonuçlandır."
+          : path.startsWith("/users/me/email/") ? "Bu e-posta adresi kullanılamıyor." : path === "/exchanges"
           ? "Teklif gönderilemedi. İki ilanın da aktif olduğunu kontrol edip yeniden seç."
           : "İşlem kayıtla veya mevcut durumla çakışıyor.",
         413: "Gönderdiğin veri çok büyük. Görseller en fazla 3 MB olabilir.",

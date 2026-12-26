@@ -103,7 +103,7 @@ for (const screen of ["mesajlar", "takaslar"]) {
       };
       return route.fulfill({ headers, json: responses[path] || [] });
     });
-    const initialCheck = page.waitForResponse("http://127.0.0.1:8199/notifications?limit=1");
+    const initialCheck = page.waitForResponse("http://127.0.0.1:8199/notifications?limit=1&activity=true");
     await page.goto(`http://127.0.0.1:5191/#/${screen}`);
     await initialCheck;
     await expect(page.getByText(screen === "mesajlar" ? /Henüz konuşman yok/ : /Henüz takas teklifi yok/)).toBeVisible();
@@ -114,6 +114,64 @@ for (const screen of ["mesajlar", "takaslar"]) {
     if (screen === "takaslar") await expect(page.getByRole("button", { name: "Kabul et" })).toBeVisible();
   });
 }
+
+test("Demo bildirimleri filtrelenir ve zil sayacı güncellenir", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("demo", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bildirimler, 2 okunmamış" }).click();
+  await page.getByRole("button", { name: "Okunmamış", exact: true }).click();
+  const mark = page.getByRole("button", { name: "Okundu olarak işaretle" });
+  await expect(mark).toHaveCount(2);
+  await mark.first().click();
+  await expect(page.getByRole("button", { name: "Bildirimler, 1 okunmamış" })).toBeVisible();
+  await mark.click();
+  await expect(page.getByText("Okunmamış bildirimin yok.")).toBeVisible();
+  await page.getByRole("button", { name: "Tümü", exact: true }).click();
+  await expect(page.getByText("Yeni değerlendirme aldın")).toBeVisible();
+});
+
+test("Takas bildirimleri listeyi, değerlendirme bildirimi ilgili yorumu açar", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("demo", "1"));
+  await page.goto("/#/bildirimler");
+  await page.getByRole("link", { name: "Takas tamamlandı" }).click();
+  await expect(page).toHaveURL(/#\/takaslar$/);
+  await expect(page.getByRole("heading", { name: "Takaslarım" })).toBeVisible();
+  await expect(page.getByText("Bildirimlere dön")).toHaveCount(0);
+  await page.goBack();
+  await page.getByRole("link", { name: "Yeni değerlendirme aldın" }).click();
+  await expect(page.locator(".review")).toContainText("Selin Aydın");
+  await expect(page.locator(".review")).toBeInViewport();
+  await page.getByText("Tüm değerlendirmeler").click();
+  await expect(page.getByText("Takas arkadaşları ne diyor?")).toBeVisible();
+});
+
+test("Bildirim yalnızca yayımlanmış yorumu gösterir ve doğru takasa bağlanır", async ({ page }) => {
+  const created_at = "2026-01-01T12:00:00Z";
+  const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "b".repeat(43)));
+  await page.route("http://127.0.0.1:8199/**", route => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const path = new URL(route.request().url()).pathname;
+    const responses = {
+      "/users/me": { id: 15, name: "Nesibe" },
+      "/users/15": { id: 15, name: "Nesibe" },
+      "/users/21": { id: 21, name: "Ece" },
+      "/notifications": [
+        { id: 3, kind: "review_received", exchange_id: 31, created_at },
+        { id: 2, kind: "review_received", exchange_id: 30, created_at },
+        { id: 1, kind: "exchange_completed", exchange_id: 30, created_at },
+      ],
+      "/users/15/reviews": [{ id: 8, exchange_id: 30, reviewer_id: 21, rating: 4, comment: "Çok faydalıydı" }],
+    };
+    return route.fulfill({ headers, json: responses[path] || [] });
+  });
+  await page.goto("http://127.0.0.1:5191/#/bildirimler");
+  await expect(page.getByText("4/5 · Çok faydalıydı")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Takas tamamlandı" })).toHaveAttribute("href", "#/takaslar");
+  await page.getByRole("link", { name: "Yeni değerlendirme aldın" }).first().click();
+  await expect(page.getByText("Takasa git ve değerlendir")).toHaveAttribute("href", "#/takaslar/31");
+  await expect(page.locator(".review")).toHaveCount(0);
+});
 
 test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page }) => {
   const created_at = "2026-01-01T12:00:00Z";

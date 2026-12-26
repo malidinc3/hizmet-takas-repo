@@ -36,7 +36,10 @@ import {
 import { changeListing, fetchPerson, listingView, updateProfileLocation, uploadAvatar } from "./services/community";
 import CategoryModeration from "./pages/CategoryModeration";
 import MatchModeration from "./pages/MatchModeration";
-import { BlockedUsers, CommunityAction, Messages, ModerationReports, Notifications } from "./pages/CommunityTools";
+import { Notifications, sampleNotifications } from "./pages/Notifications";
+import { CommunityAction, Messages, ModerationReports } from "./pages/CommunityTools";
+import Settings, { SettingsToast } from "./pages/Settings";
+import Information, { FooterLinks, isInformationPage, projectEmail } from "./pages/Information";
 import Research from "./pages/Research";
 import {
   restoreProfileDetails,
@@ -55,8 +58,9 @@ function currentRoute() {
   }
   return location.hash;
 }
-function Header({ member, logout, path, notify, capabilities, actor }) {
-  const [counts, setCounts] = useState({});
+function Header({ member, logout, path, notify, capabilities, actor, sampleCount }) {
+  const [remoteCounts, setCounts] = useState({});
+  const counts = apiBase ? remoteCounts : { notifications: sampleCount };
   useEffect(() => {
     if (!member || !actor || !apiBase) return;
     let active = true;
@@ -137,7 +141,7 @@ function Header({ member, logout, path, notify, capabilities, actor }) {
             {link("takaslar", "Takaslarım")}
             <button
               className="icon"
-              aria-label={counts.messages ? `Mesajlar, ${counts.messages} okunmam??` : "Mesajlar"}
+              aria-label={counts.messages ? `Mesajlar, ${counts.messages} okunmamış` : "Mesajlar"}
               onClick={() => apiBase ? go("/mesajlar") : notify("Demo hesabında henüz mesaj yok.")}
             >
               <MessageCircle />
@@ -145,8 +149,8 @@ function Header({ member, logout, path, notify, capabilities, actor }) {
             </button>
             <button
               className="icon"
-              aria-label={counts.notifications ? `Bildirimler, ${counts.notifications} okunmam??` : "Bildirimler"}
-              onClick={() => apiBase ? go("/bildirimler") : notify("Yeni bildirim yok.")}
+              aria-label={counts.notifications ? `Bildirimler, ${counts.notifications} okunmamış` : "Bildirimler"}
+              onClick={() => go("/bildirimler")}
             >
               <Bell />
               {counts.notifications > 0 && <span className="inbox-count">{counts.notifications}</span>}
@@ -174,11 +178,7 @@ function Header({ member, logout, path, notify, capabilities, actor }) {
             {capabilities.moderation && link("sikayetler", "Şikâyet yönetimi")}
             {capabilities.research && link("arastirma", "Araştırma kayıtları")}
             {apiBase && link("engellenenler", "Engellenen kullanıcılar")}
-            <button
-              onClick={() => notify("Hesap ayarları henüz tasarım aşamasında.")}
-            >
-              Hesap ayarları
-            </button>
+            {link("ayarlar", "Hesap ayarları")}
             <button onClick={logout}>Çıkış yap</button>
           </aside>
         )}
@@ -187,6 +187,8 @@ function Header({ member, logout, path, notify, capabilities, actor }) {
   );
 }
 function App() {
+  const [settingsMessage, toast] = useState("");
+  const [samples, setSamples] = useState(() => apiBase ? [] : sampleNotifications());
   const [hash, setHash] = useState(currentRoute),
     [profile, setProfile] = useState(() => {
       const saved = !apiBase && JSON.parse(sessionStorage.getItem("demoProfile") || "null");
@@ -310,8 +312,11 @@ function App() {
       } catch (error) {
         if (error.status !== 401) return notify(error.message);
       }
-      clearSession();
     }
+    endSession();
+  }
+  function endSession(destination = "/") {
+    if (emailCodeAuth) clearSession();
     if (apiBase) sessionStorage.removeItem("localDemoActor");
     else {
       delete localStorage.demo;
@@ -320,10 +325,11 @@ function App() {
     setMember(false);
     setProfile(emptyProfile);
     setOffers([]);
+    if (!apiBase) setSamples(sampleNotifications());
     setBlocked([]);
     sessionStorage.removeItem(blockedStorageKey);
     hide(false);
-    go("/");
+    go(destination);
   }
   async function saveProfile() {
     const updated = await apiRequest(
@@ -555,7 +561,8 @@ function App() {
   const auth = ["giris", "uye", "dogrula", "unuttum", "yenile"];
   const own = member && (!id || id === "ben");
   let page;
-  if (restoring) page = <Loading />;
+  if (isInformationPage(path)) page = <Information path={path} section={query.get("bolum")} />;
+  else if (restoring) page = <Loading />;
   else if (restoreError)
     page = <Failure message="Oturum bilgileri yüklenemedi." retry={() => location.reload()} />;
   else if (location.pathname === "/verify-email") page = <Auth path="dogrula" />;
@@ -565,11 +572,18 @@ function App() {
     page = member ? <MatchModeration /> : <Auth path="giris" afterLogin="/eslesme-onaylari" />;
   else if (path === "kategori-onaylari" && apiBase)
     page = member ? <CategoryModeration /> : <Auth path="giris" afterLogin="/kategori-onaylari" />;
-  else if (apiBase && ["mesajlar", "bildirimler", "engellenenler", "sikayetler", "arastirma"].includes(path))
+  else if (path === "bildirimler")
+    page = member ? <Notifications samples={samples} setSamples={setSamples} /> : <Auth path="giris" afterLogin="/bildirimler" />;
+  else if (path === "ayarlar" || path === "engellenenler")
+    page = member ? <Settings initialTab={path === "engellenenler" ? 3 : 0} logout={logout} toast={toast}
+      onReset={(message = "Şifren yenilendi. Yeni şifrenle giriş yap.") => {
+        endSession("/giris");
+        toast(message);
+      }} /> : <Auth path="giris" afterLogin={hash.slice(1)} />;
+  else if (apiBase && ["mesajlar", "sikayetler", "arastirma"].includes(path))
     page = !member ? <Auth path="giris" afterLogin={hash.slice(1)} />
       : path === "mesajlar" ? <Messages key={id} id={id} />
-      : path === "bildirimler" ? <Notifications />
-      : path === "engellenenler" ? <BlockedUsers /> : path === "arastirma" ? <Research /> : <ModerationReports />;
+      : path === "arastirma" ? <Research /> : <ModerationReports />;
   else if (path === "kesfet") page = <Discover query={query} />;
   else if (path === "hizmet")
     page = <Detail id={id} service={query.get("service")} />;
@@ -584,7 +598,8 @@ function App() {
     page = <Auth path="giris" afterLogin={hash.slice(1)} />;
   else if (path === "basla") page = <Onboarding step={Number(id) || 1} />;
   else if (path === "profil" && own)
-    page = <Profile id="ben" tab={query.get("tab")} />;
+    page = <Profile id="ben" tab={query.get("tab")} exchange={query.get("exchange")}
+      sampleReview={samples.find(row => row.kind === "review_received")} />;
   else if (path === "eslesmeler") page = <Matches />;
   else if (path === "takaslar" && apiBase) page = <Exchanges id={id} />;
   else if (path === "takaslar") {
@@ -622,7 +637,8 @@ function App() {
         event.preventDefault();
         document.getElementById("main-content").focus();
       }}>İçeriğe geç</a>
-      {!restoring && !restoreError && <Header
+      {((!restoring && !restoreError) || isInformationPage(path)) && <Header
+        sampleCount={samples.filter((row) => !row.read_at).length}
         actor={profile.id}
         key={"nav" + hash + member + profile.id}
         {...{ member, logout, path, notify, capabilities }}
@@ -640,63 +656,11 @@ function App() {
           <div>
             <Brand />
             <h3>Yetenekler buluşur, hayat kolaylaşır.</h3>
-            <div className="row">
-              {["Instagram", "LinkedIn", "E-posta"].map((n, i) => (
-                <button
-                  aria-label={n}
-                  key={n}
-                  onClick={() =>
-                    notify("İletişim adresi henüz belirlenmedi.", n)
-                  }
-                >
-                  {i === 2 ? (
-                    <Mail />
-                  ) : i === 1 ? (
-                    <b>in</b>
-                  ) : (
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <rect x="3" y="3" width="18" height="18" rx="5" />
-                      <circle cx="12" cy="12" r="4" />
-                      <circle cx="17" cy="7" r="1" />
-                    </svg>
-                  )}
-                </button>
-              ))}
-            </div>
+            <a className="footer-mail" aria-label="E-posta" href={"mailto:" + projectEmail}>
+              <Mail aria-hidden="true" /> {projectEmail}
+            </a>
           </div>
-          <div className="footlinks">
-            {[
-              "Hakkımızda",
-              "Nasıl çalışır?",
-              "İletişim",
-              "Sıkça sorulan sorular",
-              "Gizlilik politikası",
-              "Kullanım koşulları",
-              "KVKK",
-            ].map((n, i) => (
-              <button
-                key={n}
-                onClick={() =>
-                  notify(
-                    [
-                      "Hizmet Takası, becerilerini parasız paylaşmak isteyenleri buluşturur.",
-                      "Profilini oluştur, hizmetleri keşfet ve karşılıklı teklif gönder.",
-                      "İletişim adresi henüz belirlenmedi.",
-                      "Takas ücretli mi? Hayır, yalnızca karşılıklı hizmet paylaşılır.",
-                    ][i] || "Bu metin henüz hazırlanmadı.",
-                    n,
-                  )
-                }
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <FooterLinks />
           <small>
             © 2026 Hizmet Takası{!apiBase && " · Örnek verilerle çalışan demo"}
           </small>
@@ -707,6 +671,7 @@ function App() {
           )}
         </div>
       </footer>
+      {settingsMessage && <SettingsToast message={settingsMessage} toast={toast} />}
       {dialog && (
         <Modal title={dialog.title} close={close}>
           {dialog.body}

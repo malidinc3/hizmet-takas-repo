@@ -1,0 +1,103 @@
+.notices {
+  max-width: 780px;
+  margin: clamp(24px, 4vw, 56px) auto 80px;
+}
+.notices h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.notice-panel {
+  --line: #e8ecef;
+  margin-top: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding-inline: clamp(15px, 3vw, 32px);
+}
+.notice-filters {
+  display: flex;
+  gap: 26px;
+  box-shadow: inset 0 -1px var(--line);
+}
+.notice-filters button {
+  padding: 18px 2px 16px;
+  font-size: 14px;
+  color: #617183;
+  border-bottom: 3px solid transparent;
+}
+.notice-filters [aria-pressed=true] {
+  color: var(--navy);
+  font-weight: 600;
+  border-color: #287968;
+}
+.notice-item, .notice-item a {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 16px);
+}
+.notice-item + .notice-item {
+  border-top: 1px solid var(--line);
+}
+.notice-item a {
+  flex: 1;
+  padding-block: 19px;
+  line-height: 1.45;
+  font-size: clamp(14px, 2vw, 15px);
+}
+.notice-item a:hover .notice-title { text-decoration: underline; }
+.notice-item:has(button) .notice-title { font-weight: 600; }
+.notice-item:has(button) .notice-title::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 0 2px 9px;
+  border-radius: 50%;
+  background: #238571;
+}
+.notice-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--slate);
+  font-weight: 400;
+  font-size: 13px;
+}
+.notice-item time {
+  display: block;
+  color: #617183;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.notice-symbol, .notice-action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--slate);
+  background: #e8f2fa;
+}
+.notice-symbol[data-tone=mint] { background: #e2f4ed; color: #226e5f; }
+.notice-symbol[data-tone=gold] { background: #fff3da; color: #9b6715; }
+.notice-symbol[data-tone=rose] { background: #fcecef; color: #a24859; }
+.notice-action {
+  background: white;
+  border: 1px solid #dde5e9;
+  width: 36px;
+  height: 36px;
+}
+.notice-action:hover { background: var(--mist); }
+.notice-empty, .notice-page {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0 auto;
+  padding: 32px 0;
+  color: var(--slate);
+}

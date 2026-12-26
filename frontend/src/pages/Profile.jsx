@@ -56,7 +56,7 @@ function Listings({ items, person, own, wanted }) {
     </>
   );
 }
-export default function Profile({ id, tab }) {
+export default function Profile({ id, tab, exchange, sampleReview }) {
   const { profile, blocked, action } = useApp(),
     own = id === "ben",
     share = useShare();
@@ -83,6 +83,9 @@ export default function Profile({ id, tab }) {
       <Failure message="Bu kullanıcıyı engelledin. Yeni mesaj veya teklif gönderemezsin." />
     );
   const { offers, needs, reviews } = profileContent(p, own);
+  if (!apiBase && own && sampleReview) {
+    reviews.unshift({ ...sampleReview, author: sampleReview.person, exchange: sampleReview.services, date: "Örnek değerlendirme" });
+  }
   const average = reviews.length
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(
         1,
@@ -189,7 +192,7 @@ export default function Profile({ id, tab }) {
             wanted={index === 1}
           />
         ) : (
-          <Reviews p={p} rows={reviews} average={average} />
+          <Reviews p={p} rows={reviews} average={average} exchange={exchange} />
         )}
       </Tabs>
       {!own && (

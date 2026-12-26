@@ -14,7 +14,14 @@ import ListingFields from "./components/ListingFields";
 import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
 import { fetchDistricts, useApiData } from "./services/community";
-function Password({ label, value, set, current = false, confirmation = false }) {
+export function passwordChecks(pw) {
+  return [
+    ["8 karakter", [...pw].length >= 8 && [...pw].length <= 128],
+    ["Bir büyük harf", /\p{Lu}/u.test(pw)],
+    ["Bir rakam", /\d/.test(pw)],
+  ];
+}
+export function Password({ label, value, set, current = false, confirmation = false }) {
   const [visible, toggle] = useState(false);
   return (
     <label>
@@ -76,11 +83,7 @@ export function Auth({ path, afterLogin = "/" }) {
     verify = path === "dogrula",
     reset = path === "yenile",
     forgot = path === "unuttum";
-  const checks = [
-      ["8 karakter", pw.length >= 8],
-      ["Bir büyük harf", /\p{Lu}/u.test(pw)],
-      ["Bir rakam", /\d/.test(pw)],
-    ],
+  const checks = passwordChecks(pw),
     strength = checks.filter((r) => r[1]).length;
   const titles = {
     uye: "Topluluğumuza katıl!",
@@ -238,23 +241,6 @@ export function Auth({ path, afterLogin = "/" }) {
             <input type="checkbox" required />
             Kullanım koşullarını kabul ediyorum.
           </label>
-          <div className="row">
-            {["Kullanım koşulları", "Gizlilik", "KVKK"].map((t) => (
-              <button
-                type="button"
-                className="link"
-                key={t}
-                onClick={() =>
-                  notify(
-                    "Metin henüz hazırlanmadı. Bu onay sadece demo içindir.",
-                    t,
-                  )
-                }
-              >
-                {t}
-              </button>
-            ))}
-          </div>
         </>
       )}
       {emailCodeAuth && reset && <CodeField code={code} setCode={setCode} />}
@@ -534,13 +520,21 @@ export function Auth({ path, afterLogin = "/" }) {
           </p>
         )}
         {form}
+        {(signup || signin) && <div className="row auth-info">
+          {signup && <>
+            <a className="link" href="/#/kullanim-kosullari" target="_blank" rel="noopener noreferrer">Kullanım koşulları</a>
+            <a className="link" href="/#/gizlilik-politikasi" target="_blank" rel="noopener noreferrer">Gizlilik</a>
+          </>}
+          <a className="link" href="/#/kvkk" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a>
+          <small>Metinler yeni sekmede açılır.</small>
+        </div>}
       </div>
     </section>
   );
 }
-function CodeField({ code, setCode }) {
-  return <label>Doğrulama kodu
-    <input name="code" spellCheck={false} value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
+export function CodeField({ code, setCode, label = "Doğrulama kodu", name = "code" }) {
+  return <label>{label}
+    <input name={name} spellCheck={false} value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
       onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
   </label>;
 }

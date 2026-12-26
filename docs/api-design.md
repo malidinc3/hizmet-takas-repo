@@ -1,5 +1,22 @@
 # API design v0.1 — proposed contract
 
+## Hesap ayarları
+
+015 sonrasında kullanılabilir. Kullanıcı kimliği istek gövdesinden alınmaz. Ayarlar mevcut oturuma aittir. Şifre, e-posta ve kapatma işlemleri için doğrulanmış, şifreli hesap ve geçerli Bearer oturumu gerekir. Yerel demo başlığı bu işlemlere yetmez.
+
+| İstek | Gövde ve sonuç |
+|---|---|
+| `GET /users/me/settings` | 200 ile `email_verified`, `has_password`, `show_location`, `notifications` döner. |
+| `PATCH /users/me/settings` | `show_location` ve/veya `notifications` gönderilir. İkinci alan `message`, `exchange_pending`, `exchange_status`, `review_received` boolean alanlarının tamamını içerir. 200 ile güncel ayarlar döner. |
+| `POST /users/me/password` | `current_password`, `password`. Yeni şifre kayıt kurallarını sağlamalı ve eskisinden farklı olmalı. Başarılı yanıt 204. |
+| `POST /users/me/email/request` | `current_password`, `email`. Eski ve yeni adrese ayrı kodlar gönderilir. 202 ile `challenge_id` döner. |
+| `POST /users/me/email/confirm` | Aynı oturumda `challenge_id`, `previous_code` ve `code` (yeni adres) gönderilir. 10 dakika, 5 deneme. Başarılı yanıt 204. |
+| `POST /users/me/close` | `current_password` ve `confirmed: true` gerekir. Bekleyen veya kabul edilmiş açık takas varsa 409 ve işlem geri alınır. Başarılı yanıt 204. |
+
+Şifre değişikliği, e-posta onayı ve kapatma tüm oturumları geçersiz kılar. 400 geçersiz kod, 401 geçersiz oturum, 403 yeniden kimlik doğrulama hatası, 409 adres çakışması veya açık takas, 422 geçersiz alan, 429 istek sınırı, 503 hizmet kesintisi anlamına gelir.
+
+Konum kapatıldığında herkese açık profil ayrıntılarında şehir ve ilçe boş döner. İlçe filtresi bu profili eşleştirmez. İlan şehri ve hesap sahibinin konum bilgisi korunur. Bildirim tercihleri listeyi ve zil sayacını filtreler. Mesaj sayacı ve geçmiş kayıtlar korunur. `GET /notifications?activity=true` yalnızca son olayın kimliğini liste biçiminde döndürür ve ekran yenilemede kullanılır.
+
 ## Profil ayrıntıları, katalog ve ilan yönetimi
 
 `POST /services` mevcut `skill_id` biçimine ek olarak `title` ve `category_id` ya da `title` ve `new_category` kabul eder. `PATCH` aynı alanlarla başlığı ve kategoriyi günceller. Onayı bekleyen ilanın kategorisi değiştirilemez. Yeni kategori önerileri genel katalogda, aramada ve eşleşmede görünmez. İlan sahibi `/users/me/services` yanıtında `category_status` alanını görebilir.

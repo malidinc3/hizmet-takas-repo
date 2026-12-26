@@ -25,9 +25,10 @@ def details(request: Request) -> ProfileDetails:
     return service
 
 
-def visible_details(request: Request, user_id: int) -> dict:
+def visible_details(request: Request, user_id: int, *, public: bool = False) -> dict:
     row = details(request).get(user_id)
-    return {"city_id": row["city_id"], "district_id": row["district_id"],
+    visible = not public or row.get("show_location", True)
+    return {"city_id": row["city_id"] if visible else None, "district_id": row["district_id"] if visible else None,
             "avatar_url": f"/users/{user_id}/avatar" if row["avatar_key"] else None}
 
 
@@ -44,7 +45,7 @@ def get_my_details(user_id: CurrentProfileId, request: Request):
 @router.get("/users/{id}/details")
 def get_public_details(id: UserPath, profiles: ProfileServiceDep, request: Request):
     _get_profile(id, profiles)
-    return visible_details(request, id)
+    return visible_details(request, id, public=True)
 
 
 @router.patch("/users/me/location")

@@ -41,6 +41,7 @@ export default function Tabs({ label, items, selected, onSelect, children }) {
             aria-controls={uid + "-panel"}
             onClick={() => onSelect(i)}
           >
+            {item.icon && <item.icon size={18} aria-hidden="true" />}
             {item.name}
             {item.count != null ? " (" + item.count + ")" : ""}
           </button>

@@ -1,0 +1,508 @@
+{
+  "hakkimizda": {
+    "title": "Hakkımızda",
+    "intro": [],
+    "sections": [
+      {
+        "heading": "Yetenekler buluşur, hayat kolaylaşır.",
+        "body": [
+          "Hizmet Takası, insanların sahip oldukları yetenekleri paylaşarak ihtiyaç duydukları hizmetlere karşılıklı destek yoluyla ulaşmalarını kolaylaştırmak amacıyla geliştirilmiş bir dijital platformdur.",
+          "Herkesin paylaşabileceği bir yeteneği olduğuna inanıyoruz. Bir kişi İngilizce konuşma pratiği sunarken fotoğraf çekimi desteğine ihtiyaç duyabilir. Başka biri tasarım konusunda yardımcı olabilir ve bir bilgisayar programını öğrenmek isteyebilir. Hizmet Takası, bu farklı ihtiyaçları ve yetenekleri bir araya getirerek kullanıcıların birbirlerine yardımcı olabilecekleri kişilerle tanışmasını destekler."
+        ]
+      },
+      {
+        "heading": "Amacımız",
+        "body": [
+          "Hizmetlere erişimi kolaylaştırmak, kişilerin becerilerini değerlendirebilecekleri bir ortam oluşturmak ve karşılıklı yardımlaşmayı desteklemek istiyoruz. Platformda iki kullanıcı, sunabilecekleri ve almak istedikleri hizmetler üzerinde birlikte anlaşarak para ödemeden hizmet takası yapabilir."
+        ]
+      },
+      {
+        "heading": "Yapay zekâ ile daha uygun eşleşmeler",
+        "body": [
+          "Yapay zekâ destekli eşleşme sistemi, kullanıcıların sunduğu ve aradığı hizmetleri, hizmetin sunum biçimini ve ilgili tercihleri değerlendirerek olası takas adaylarını önerir. Eşleşme önerileri bir başlangıç noktasıdır; kullanıcılar hangi kişilerle iletişime geçmek ve takas yapmak istediklerine kendileri karar verir."
+        ]
+      },
+      {
+        "heading": "Akademik proje",
+        "body": [
+          "Hizmet Takası, hizmet takasının uygulanabilirliğini ve kullanıcı deneyimini inceleyen bir akademik proje kapsamında geliştirilmiştir. Platform üyeliği araştırmaya katılma zorunluluğu oluşturmaz. Araştırma faaliyetleri için ayrıca bilgilendirme ve gerekli onay süreçleri yürütülür."
+        ]
+      },
+      {
+        "heading": "Değerlerimiz",
+        "body": [
+          [
+            "Karşılıklılık: Her iki tarafın da ihtiyaç ve beklentilerine değer veririz.",
+            "Saygı: Farklı deneyimlere ve becerilere sahip kullanıcıların birbirine saygılı davranmasını destekleriz.",
+            "Güven: Açık iletişimi, doğru bilgileri ve güvenli takas alışkanlıklarını teşvik ederiz.",
+            "Erişilebilirlik: Hizmetlere ulaşmayı ve yetenek paylaşmayı mümkün olduğunca kolaylaştırmayı amaçlarız."
+          ],
+          "Senin de paylaşabileceğin bir yeteneğin var. Topluluğa katıl ve takas olanaklarını keşfet!"
+        ]
+      }
+    ]
+  },
+  "nasil-calisir": {
+    "title": "Nasıl çalışır?",
+    "intro": [],
+    "sections": [
+      {
+        "heading": "Karşılıklı hizmet takasına birkaç adımda başla",
+        "body": [
+          "Hizmet Takası'nda para yerine yeteneklerini paylaşarak ihtiyaç duyduğun hizmetleri bulabilirsin. Takasın kapsamını ve koşullarını karşılıklı olarak belirlersiniz."
+        ]
+      },
+      {
+        "heading": "1. Profilini oluştur",
+        "step": true,
+        "body": [
+          "Ücretsiz üye ol ve e-posta doğrulama adımlarını tamamla. Profilinde kendini kısaca tanıt, paylaşabileceğin yetenekleri ve ihtiyaç duyduğun hizmetleri ekle. Hizmetin çevrim içi mi yoksa yüz yüze mi olacağını ve deneyim bilgilerini belirt. Dilersen profil fotoğrafı ve çalışmalarından örnekler ekleyebilirsin."
+        ]
+      },
+      {
+        "heading": "2. İhtiyacına uygun kişileri keşfet",
+        "step": true,
+        "body": [
+          "Keşfet sayfasından hizmetleri incele, kategoriler ve filtreler yardımıyla sana uygun seçenekleri bul. Yapay zekâ destekli eşleşmeler, hem senin aradığın hizmeti sunan hem de senin sunduğun hizmete ihtiyaç duyan kişileri bulmana yardımcı olur."
+        ]
+      },
+      {
+        "heading": "3. İletişime geç ve teklif gönder",
+        "step": true,
+        "body": [
+          "İlgilendiğin bir kullanıcıya mesaj gönder veya takas teklifi oluştur. Hangi hizmetleri karşılıklı sunacağınızı, süreyi, kapsamı, teslim biçimini ve diğer beklentilerinizi açıkça konuşun. Karşı taraf teklifini kabul edebilir veya reddedebilir."
+        ]
+      },
+      {
+        "heading": "4. Hizmetleri karşılıklı tamamla",
+        "step": true,
+        "body": [
+          "Teklif kabul edildikten sonra anlaştığınız şekilde hizmetleri gerçekleştirirsiniz. Takasın tamamlandığını her iki taraf da platform üzerinden onaylar. Sorun yaşarsanız karşılıklı iletişim kurun; gerektiğinde platformun güvenlik ve şikâyet araçlarından yararlanın."
+        ]
+      },
+      {
+        "heading": "5. Deneyimini değerlendir",
+        "step": true,
+        "body": [
+          "Tamamlanan takas sonrasında birbirinizi puanlayabilir ve deneyiminize ilişkin yorum bırakabilirsiniz. İki tarafın da değerlendirmesi tamamlandığında değerlendirmeler yayımlanır. Dürüst ve yapıcı geri bildirimler, diğer kullanıcıların karar vermesine yardımcı olur."
+        ]
+      },
+      {
+        "heading": "Örnek takas",
+        "body": [
+          "Elif logo tasarımı yapabiliyor ve İngilizce konuşma pratiğine ihtiyaç duyuyor. Can İngilizce konuşma pratiği sunabiliyor ve bir logo tasarımına ihtiyaç duyuyor. Birbirlerinin hizmetlerini inceler, kapsamı ve süreyi konuşur, karşılıklı teklif üzerinde anlaşır ve hizmetlerini tamamlarlar.",
+          "Bu yalnızca işleyişi açıklayan örnektir. Her kullanıcı için uygun takas adayı bulunması garanti edilmez."
+        ]
+      }
+    ]
+  },
+  "sss": {
+    "title": "Sıkça sorulan sorular",
+    "intro": [],
+    "sections": [
+      {
+        "heading": "Hizmet Takası nedir?",
+        "body": [
+          "Bir hizmeti para ödemeden, başka bir hizmet karşılığında almanı ve kendi yeteneğini paylaşmanı sağlayan karşılıklı hizmet değişimi platformudur."
+        ]
+      },
+      {
+        "heading": "Üye olmak ücretli mi?",
+        "body": [
+          "Platformun mevcut sürümüne üye olmak ücretsizdir. Mevcut takas akışında para, coin, bakiye veya platform üzerinden ödeme kullanılmaz."
+        ]
+      },
+      {
+        "heading": "Profesyonel olmam gerekiyor mu?",
+        "body": [
+          "Hayır. Gerçekten sunabileceğin ve deneyim düzeyini doğru belirttiğin bir yeteneği paylaşabilirsin. Kanunen yetki, izin veya mesleki yeterlilik gerektiren hizmetler bu şartlar sağlanmadan sunulmamalıdır."
+        ]
+      },
+      {
+        "heading": "Hangi hizmetleri takas edebilirim?",
+        "body": [
+          "Eğitim, tasarım, teknoloji, yabancı dil, müzik, sanat, fotoğraf, günlük yaşam ve sosyal etkinlik gibi farklı alanlardan, hukuka ve kullanım koşullarına uygun hizmetleri sunabilir veya arayabilirsin."
+        ]
+      },
+      {
+        "heading": "Çevrim içi takas yapılabilir mi?",
+        "body": [
+          "Evet. Hizmetini çevrim içi, yüz yüze veya her iki biçimde sunabilirsin. Uygun biçim ve ayrıntılar taraflarca önceden belirlenir."
+        ]
+      },
+      {
+        "heading": "Yapay zekâ eşleşmeleri nasıl çalışır?",
+        "body": [
+          "Sistem, kullanıcıların sunduğu ve aradığı hizmetler ile ilgili tercihleri karşılıklı olarak karşılaştırır ve uygun olabilecek adaylar önerir. Önerilen puan kesin bir uygunluk garantisi değildir; son kararı kullanıcılar verir."
+        ]
+      },
+      {
+        "heading": "Bir takas teklifi nasıl gönderilir?",
+        "body": [
+          "İlgilendiğin hizmeti veya kullanıcı profilini inceleyerek takas teklifi oluşturabilirsin. Kendi sunacağın hizmeti ve almak istediğin hizmeti seç, gerekirse ayrıntıları mesajlaşarak belirle ve karşı tarafın yanıtını bekle."
+        ]
+      },
+      {
+        "heading": "Takas teklifini kabul etmek zorunda mıyım?",
+        "body": [
+          "Hayır. Kullanıcılar teklifleri değerlendirebilir, kabul edebilir veya reddedebilir. Kabul etmeden önce hizmetin kapsamını ve beklentileri netleştirmeni öneririz."
+        ]
+      },
+      {
+        "heading": "Takası iptal edebilir miyim?",
+        "body": [
+          "Takasın durumuna göre platformdaki uygun geri çekme veya iptal işlemlerini kullanabilirsin. Hizmet başlamışsa karşı tarafla iletişime geçerek durumu açıkça konuşman önemlidir. İptal, varsa tarafların kanuni hak ve yükümlülüklerini kendiliğinden ortadan kaldırmaz."
+        ]
+      },
+      {
+        "heading": "Takas ne zaman tamamlanır?",
+        "body": [
+          "Her iki taraf da üzerinde anlaşılan hizmetleri tamamladığında ve platformdaki tamamlanma onayını verdiğinde takas tamamlanmış olarak kaydedilir."
+        ]
+      },
+      {
+        "heading": "Değerlendirmeler ne zaman görünür?",
+        "body": [
+          "Tamamlanan takas sonrasında yapılan karşılıklı değerlendirmeler, iki taraf da değerlendirme girdikten sonra yayımlanır. Yorumların dürüst, deneyime dayalı ve saygılı olması gerekir."
+        ]
+      },
+      {
+        "heading": "Bir sorun yaşarsam ne yapmalıyım?",
+        "body": [
+          "Öncelikle karşı tarafla güvenli ve saygılı şekilde iletişim kurabilirsin. Taciz, sahte ilan, uygunsuz davranış veya başka bir güvenlik sorunu varsa şikâyet etme ve engelleme araçlarını kullanabilirsin. Ayrıca İletişim sayfasından ekibe ulaşabilirsin. Acil tehlike varsa ilgili acil yardım birimlerine başvur."
+        ]
+      },
+      {
+        "heading": "Profil bilgilerimi değiştirebilir miyim?",
+        "body": [
+          "Evet. Profilinden hizmetlerini, ihtiyaçlarını ve portföy bilgilerini düzenleyebilirsin. Hesap ayarlarından mevcut hesap yönetimi seçeneklerine ulaşabilirsin."
+        ]
+      },
+      {
+        "heading": "Hesabımı nasıl kapatabilirim?",
+        "body": [
+          "Hesap Ayarları bölümündeki hesap kapatma/silme işlevini kullanabilir veya İletişim sayfasından talepte bulunabilirsin. Kayıtların saklanması ve silinmesine ilişkin ayrıntılar KVKK Aydınlatma Metni'nde açıklanır."
+        ]
+      },
+      {
+        "heading": "Kişisel verilerim nasıl kullanılıyor?",
+        "body": [
+          "Üyelik, profil, hizmet eşleştirme ve platform işlevlerinin yürütülmesi için gerekli bilgiler işlenir. Hangi kişisel verilerin hangi amaçlarla işlendiği, aktarıldığı ve hakların hakkında KVKK Aydınlatma Metni'ni inceleyebilirsin."
+        ]
+      }
+    ]
+  },
+  "gizlilik-politikasi": {
+    "title": "Gizlilik politikası",
+    "intro": [
+      "Hizmet Takası, kullanıcılarımızın kişisel bilgilerini ve ikili iletişimlerini korumaya önem verir. Bu politika, platformdaki bilgi paylaşımı, gizlilik tercihleri ve veri güvenliği konusunda kullanıcıların bilgilendirilmesi amacıyla hazırlanmıştır. Kişisel verilerin işlenmesine ilişkin KVKK kapsamındaki ayrıntılar ayrıca KVKK Aydınlatma Metni'nde yer alır."
+    ],
+    "sections": [
+      {
+        "heading": "Hesabın ve kişisel bilgilerin",
+        "body": [
+          "Üyelik ve hesabının yönetimi için gerekli ad-soyad, e-posta ve doğrulama bilgilerin kullanılır. Şifrelerin açık metin olarak saklanmaz. E-posta adresin ve hesap doğrulama bilgilerin herkese açık profilde gösterilmez."
+        ]
+      },
+      {
+        "heading": "Profil ve diğer kullanıcılara görünür bilgiler",
+        "body": [
+          "Hizmet Takası'nın çalışabilmesi için profilinde paylaşmayı seçtiğin bilgiler, hizmet ve ihtiyaç ilanların, portföy içeriklerin ve yayımlanan değerlendirmelerin ilgili profil ve keşfet ekranlarında görüntülenebilir. Profilde herkese görünmesini istemediğin özel bilgilerini, açık adresini veya hassas bilgilerini paylaşmamalısın."
+        ]
+      },
+      {
+        "heading": "Mesajlar ve takas bilgileri",
+        "body": [
+          "Mesajların ve takas tekliflerin ilgili tarafların iletişim kurması ve takas sürecini yönetmesi amacıyla kullanılır. Yetkili ekip, gerekli olduğu ölçüde destek, güvenlik, şikâyetlerin incelenmesi veya hukuki yükümlülüklerin yerine getirilmesi amacıyla ilgili bilgilere erişebilir.",
+          "Mesajlaşma sırasında başka kullanıcıların özel bilgilerini izinsiz paylaşma; işin kapsamını ve anlaşma koşullarını netleştirmeye yetecek kadar bilgi paylaş."
+        ]
+      },
+      {
+        "heading": "Yapay zekâ eşleştirmesi",
+        "body": [
+          "Eşleştirme işlevi, sunduğun ve aradığın hizmetleri, hizmet biçimini, konumu ve ilgili tercihleri değerlendirerek olası adaylar önerir. Şifre ve e-posta bilgilerin eşleştirme amacıyla kullanılmaz. Modelin uygulandığı teknik ortam ve kişisel veri aktarımına ilişkin ayrıntılar KVKK Aydınlatma Metni'nde açıklanır. Eşleştirme sonucunun bir öneri olduğunu unutma."
+        ]
+      },
+      {
+        "heading": "Teknik hizmet sağlayıcıları",
+        "body": [
+          "Platformun işletilmesi için barındırma, veritabanı, dosya depolama ve e-posta doğrulama gibi teknik hizmetlerden yararlanılır. Bunlar için kullanılan sağlayıcılar, aktarım amaçları ve uygulanıyorsa yurt dışı veri aktarımı koşulları KVKK Aydınlatma Metni'nde açıklanır."
+        ]
+      },
+      {
+        "heading": "Çerezler ve tarayıcı depolaması",
+        "body": [
+          "Oturumunun açık kalması, giriş doğrulama işlemleri ve kullanıcı tercihlerinin hatırlanması için tarayıcıdaki gerekli oturum ve yerel depolama mekanizmaları kullanılır. Varsa zorunlu olmayan çerezler ve takip araçları için ilgili bilgilendirme ve mevzuata uygun tercih seçenekleri sunulur.&#x20;"
+        ]
+      },
+      {
+        "heading": "Güvenlik",
+        "body": [
+          "Kişisel verilerin güvenliğini sağlamak için veri işleme faaliyetlerine uygun teknik ve idari tedbirler uygulanır. Kendi güvenliğin için güçlü ve benzersiz bir şifre belirlemeni, şifreni ve doğrulama kodlarını kimseyle paylaşmamanı öneririz."
+        ]
+      },
+      {
+        "heading": "Veri yönetimi ve hesap kapatma",
+        "body": [
+          "Bilgilerini profil ve hesap ayarlarından güncelleyebilirsin. Hesabını kapatabilir ve KVKK kapsamındaki haklarını kullanabilirsin. Hesap kapatma, kanuni saklama yükümlülükleri veya karşı tarafın haklarının korunması nedeniyle bazı kayıtların gerekli süre boyunca sınırlı şekilde saklanmasına engel değildir. Ayrıntılar KVKK Aydınlatma Metni'nde bulunur."
+        ]
+      },
+      {
+        "heading": "Akademik araştırmaya katılım",
+        "body": [
+          "Platforma üye olmak, akademik araştırmaya katılıma ilişkin bir onay değildir. İhtiyaç anketi veya kontrollü kullanıcı değerlendirmeleri gibi araştırma faaliyetleri için ayrı bilgilendirme ve gereken katılım/onay süreçleri uygulanır."
+        ]
+      },
+      {
+        "heading": "İletişim ve hakların",
+        "body": [
+          "Gizlilikle ilgili sorularınız için hizmettakasi@gmail.com üzerinden bize ulaşabilirsiniz. Kişisel verilerinizle ilgili haklarınızı ve başvuru yöntemlerini KVKK Aydınlatma Metni'nde inceleyebilirsiniz.",
+          "Son güncelleme: [YAYIN VEYA GÜNCELLEME TARİHİ]"
+        ]
+      }
+    ]
+  },
+  "kullanim-kosullari": {
+    "title": "Kullanım koşulları",
+    "intro": [
+      "Bu kullanım koşulları, Hizmet Takası web platformunda üyelik ve kullanım sırasında geçerli hakları, yükümlülükleri ve topluluk kurallarını düzenler. Üye olmadan önce koşulları inceleyiniz.",
+      "Platform işletmecisi: [İŞLETMECİNİN TAM ADI VEYA UNVANI]",
+      "İletişim: hizmettakasi@gmail.com"
+    ],
+    "sections": [
+      {
+        "heading": "1. Platformun amacı ve kapsamı",
+        "body": [
+          "Hizmet Takası, kullanıcıların sunabildikleri hizmetleri ve ihtiyaç duydukları hizmetleri belirterek uygun kişileri bulmalarını, karşılıklı teklif oluşturabilmelerini ve takas sürecini yönetmelerini sağlayan bir dijital platformdur.",
+          "Platformun mevcut sürümünde para, coin, bakiye ve platform üzerinden ödeme işlevi bulunmaz. Kullanıcılar takasın konusu, kapsamı, biçimi ve süresi üzerinde kendi aralarında anlaşırlar."
+        ]
+      },
+      {
+        "heading": "2. Üyelik ve hesap güvenliği",
+        "body": [
+          [
+            "Üyelikte doğru ve güncel bilgiler verilmeli; başkasının kimliği kullanılarak hesap oluşturulmamalıdır.",
+            "Hizmet ilanlarında gerçekçi beceri, deneyim ve yeterlilik bilgileri belirtilmelidir.",
+            "Hesap ve giriş bilgileri kullanıcı tarafından güvenli tutulmalıdır. Şifreler ve doğrulama kodları üçüncü kişilerle paylaşılmamalıdır.",
+            "Yetkisiz erişimden şüphelenilmesi hâlinde hesap güvenliği için gerekli önlemler alınmalı ve proje ekibine bilgi verilmelidir."
+          ]
+        ]
+      },
+      {
+        "heading": "3. Hizmet ilanları ve kullanıcı içerikleri",
+        "body": [
+          "Kullanıcılar yalnızca sunabilecekleri, hukuka uygun ve gerekli durumlarda yetkili oldukları hizmetleri ilan etmelidir. İlan, profil, portföy, mesaj ve yorumlarda üçüncü kişilerin haklarına, kişilik haklarına ve fikri mülkiyet haklarına saygı gösterilmelidir.",
+          "Paylaştığınız içerik üzerindeki haklar sizde veya hak sahibinde kalır. Bu içerikler, platformun işlevlerini sağlamak üzere gerekli ölçüde barındırılabilir ve belirlenen görünürlük kapsamında gösterilebilir; bunun dışında kullanılmaları için geçerli hukuki dayanak veya gerekli izin bulunmalıdır."
+        ]
+      },
+      {
+        "heading": "4. Takas süreci",
+        "body": [
+          "Takas teklifinin kabulü öncesinde taraflar, değiştirilecek hizmetin kapsamı, süre veya teslim tarihi, çalışma biçimi ve önemli beklentiler üzerinde anlaşmalıdır. Taraflar anlaştıkları hizmetleri dürüstlük kuralına uygun olarak yerine getirmekten sorumludur.",
+          "Her iki tarafın tamamlanma onayı takasın platformdaki tamamlanma durumunu belirler. Teklifler, mevcut işlem durumuna uygun olarak geri çekilebilir, reddedilebilir veya iptal edilebilir. Tarafların kanundan doğan hak ve yükümlülükleri saklıdır."
+        ]
+      },
+      {
+        "heading": "5. Topluluk ve güvenlik kuralları",
+        "body": [
+          "Aşağıdaki davranışlar yasaktır:",
+          [
+            "Sahte ilan, kimlik taklidi, dolandırıcılık, yanlış veya aldatıcı bilgi paylaşmak.",
+            "Taciz, tehdit, nefret söylemi, ayrımcılık veya diğer kullanıcıları rahatsız eden davranışlarda bulunmak.",
+            "Yasadışı hizmetleri teşvik etmek, yetki gerektiren faaliyetleri yetkisiz yürütmek.",
+            "Başkalarına ait kişisel verileri, özel mesajları, görselleri veya eserleri hukuka aykırı paylaşmak.",
+            "Spam göndermek, güvenlik sistemlerini aşmaya çalışmak veya platformun çalışmasını bozmak.",
+            "Geçerli bir takas deneyimine dayanmayan sahte, tehditkâr veya manipülatif değerlendirmeler oluşturmak."
+          ],
+          "Güvenliğiniz için ilk yüz yüze görüşmelerde güvenli, kamusal ve uygun yerleri tercih edin. Kapsamını anlamadığınız veya riskli gördüğünüz bir takası kabul etmek zorunda değilsiniz."
+        ]
+      },
+      {
+        "heading": "6. Eşleşme önerileri ve değerlendirmeler",
+        "body": [
+          "Yapay zekâ destekli eşleşme sonuçları, mevcut bilgilere dayanarak hesaplanan önerilerdir. Kullanıcının becerisini, yeterliliğini veya hizmet kalitesini doğrulayan resmî bir belge değildir ve uygun takas garantisi vermez.",
+          "Değerlendirmeler tamamlanan deneyime dayalı, dürüst ve saygılı olmalıdır. Diğer kullanıcıların kişisel bilgilerini veya hukuka aykırı içerikleri yorumlarda paylaşmayınız."
+        ]
+      },
+      {
+        "heading": "7. Şikâyetler ve hesap işlemleri",
+        "body": [
+          "Kural ihlallerinde platformun şikâyet ve engelleme işlevleri kullanılabilir. Bildirimler gerekli olduğu ölçüde incelenebilir. Hukuka aykırı içerikler, güvenlik riski veya kullanım koşullarının ihlali hâlinde; durumun niteliğiyle orantılı şekilde içerik kaldırma, erişim kısıtlama veya hesabı askıya alma gibi tedbirler uygulanabilir. Uygun olduğu durumlarda kullanıcıya işlem gerekçesi ve başvuru kanalı bildirilir."
+        ]
+      },
+      {
+        "heading": "8. Platformun rolü ve sorumluluk",
+        "body": [
+          "Hizmet Takası, kullanıcıların birbirlerini bulmalarını ve takas sürecini yönetmelerini destekleyen teknik bir aracıdır. Kullanıcılar karşılıklı hizmet koşullarını belirler. Platform, her kullanıcı veya hizmetin her durumda güvenilir, uygun ya da kusursuz olacağını garanti etmez.",
+          "Platform işletmecisinin kanundan kaynaklanan sorumlulukları saklıdır. Bu koşullar hiçbir kullanıcının emredici mevzuattan doğan haklarını ortadan kaldırmaz, platform işletmecisini hukuken kaldırılamayacak sorumluluklarından muaf tutmaz."
+        ]
+      },
+      {
+        "heading": "9. Kişisel veriler ve araştırma",
+        "body": [
+          "Kişisel verilerle ilgili bilgilendirme ayrı KVKK Aydınlatma Metni ve Gizlilik Politikası sayfalarında bulunur. Kullanım koşullarının kabulü, kişisel verilerin işlenmesi için genel açık rıza olarak değerlendirilmez. İsteğe bağlı araştırma faaliyetlerine katılım, üyelikten ayrı yürütülür."
+        ]
+      },
+      {
+        "heading": "10. Üyeliği sona erdirme ve koşulların güncellenmesi",
+        "body": [
+          "Kullanıcılar hesap ayarlarından üyeliğini sona erdirebilir veya destek kanalından talepte bulunabilir. Hesabın kapatılmasıyla ilgili kişisel veri işlemleri KVKK Aydınlatma Metni'ne ve uygulanabilir mevzuata göre yürütülür.",
+          "Kullanım koşullarında önemli değişiklikler olması durumunda kullanıcılar uygun şekilde bilgilendirilir ve gerekli hâllerde yeni koşulları değerlendirme fırsatı sunulur."
+        ]
+      },
+      {
+        "heading": "11. İletişim ve uyuşmazlıklar",
+        "body": [
+          "Platform kullanımıyla ilgili talep veya sorunlar için hizmettakasi@gmail.com üzerinden iletişim kurulabilir. Türkiye Cumhuriyeti mevzuatından doğan haklar ve görevli/yetkili başvuru mercilerine başvurma hakkı saklıdır.",
+          "Yürürlük / son güncelleme:27.12.2026"
+        ]
+      }
+    ]
+  },
+  "iletisim": {
+    "title": "İletişim",
+    "intro": [],
+    "sections": [
+      {
+        "heading": "Sana nasıl yardımcı olabiliriz?",
+        "body": [
+          "Hizmet Takası ile ilgili sorularını, önerilerini veya yaşadığın sorunları bizimle paylaşabilirsin. Geri bildirimlerin platformu geliştirmemize yardımcı olur."
+        ]
+      },
+      {
+        "heading": "Bizimle iletişime geç",
+        "body": [
+          "E-posta: hizmettakasi@gmail.com",
+          "Web sitesi: https://hizmet-takasi-web.vercel.app/"
+        ]
+      },
+      {
+        "heading": "Hangi konularda bize ulaşabilirsin?",
+        "body": [
+          [
+            "Üyelik, e-posta doğrulama ve hesap işlemleri",
+            "Platformun kullanımıyla ilgili teknik sorunlar",
+            "Hizmet ilanları ve yapay zekâ eşleşmeleri",
+            "Takas işlemleriyle ilgili destek ve güvenlik bildirimleri",
+            "Görüş ve geliştirme önerileri",
+            "Kişisel verilerin korunmasına ilişkin sorular ve başvurular"
+          ]
+        ]
+      },
+      {
+        "heading": "Daha hızlı yardımcı olabilmemiz için",
+        "body": [
+          "E-postanda karşılaştığın sorunu kısaca açıklayabilir, ilgili ekranın veya işlemin adını belirtebilirsin. Gerekirse kişisel bilgileri gizleyerek ekran görüntüsü gönderebilirsin. Şifreni, doğrulama kodlarını veya gereksiz hassas bilgilerini bizimle paylaşma.",
+          "KVKK kapsamındaki resmî başvurular için KVKK Aydınlatma Metni'ndeki veri sorumlusu ve başvuru kanalı bilgilerini inceleyebilirsin."
+        ]
+      }
+    ]
+  },
+  "kvkk": {
+    "title": "Hizmet Takası KVKK Aydınlatma Metni",
+    "intro": [
+      "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca bu metin, Hizmet Takası web platformuna üye olurken ve platformu kullanırken kişisel verilerinizin nasıl ve hangi amaçlarla işlendiğini, kimlere aktarılabileceğini ve haklarınızı açıklamak amacıyla hazırlanmıştır."
+    ],
+    "sections": [
+      {
+        "heading": "1 Veri sorumlusu",
+        "body": [
+          "Veri sorumlusu: Halil Hürrem Kalyan ",
+          "KVKK başvuru ve iletişim e-postası: hurremhalil@gmail.com",
+          "Platform: https://hizmet-takasi-web.vercel.app/"
+        ]
+      },
+      {
+        "heading": "2 İşlenen kişisel veriler",
+        "body": [
+          [
+            "Üyelik ve hesap bilgileri: ad-soyad, e-posta adresi, hesap kimliği, üyelik ve doğrulama bilgileri; giriş, e-posta doğrulama ve şifre değiştirme işlemlerine ait kayıtlar. Şifreler açık metin olarak saklanmaz; doğrulamaya elverişli özet (hash) değerleri işlenir.",
+            "Profil ve hizmet bilgileri: eklemeyi tercih ettiğiniz profil fotoğrafı, hakkınızda bilgisi, il ve ilçe, sunulan ve aranan hizmetler, hizmet açıklamaları, kategoriler, deneyim düzeyi, hizmetin sunum biçimi, eşleşme tercihleri ve portföy içerikleri.",
+            "Platform işlemleri: arama ve eşleşme tercihleri, eşleşme önerileri ve puanları, mesajlar, takas teklifleri ve durumları, tamamlanma onayları, değerlendirmeler, bildirimler, engelleme ve şikâyet kayıtları.",
+            "İşlem güvenliği ve teknik veriler: oturum kimlikleri, doğrulama ve erişim kayıtları ile kullanılan altyapıda kaydedilen teknik istek ve hata bilgileri [gerçekte tutulan IP, cihaz/tarayıcı ve günlük verilerini kesinleştirin]."
+          ],
+          "Platformun rutin üyelik sürecinde T.C. kimlik numarası, açık ikamet adresi, ödeme kartı bilgisi veya KVKK m. 6 kapsamındaki özel nitelikli veriler istenmez. Profil, portföy ve mesaj alanlarında gereksiz kişisel bilgilerinizi veya başkalarına ait izinsiz verileri paylaşmamanızı öneririz."
+        ]
+      },
+      {
+        "heading": "3 Kişisel verilerin elde edilme yöntemi",
+        "body": [
+          "Kişisel verilerinizi üyelik, profil, hizmet ilanı, portföy, mesajlaşma, takas ve değerlendirme formlarında verdiğiniz bilgilerden; platformdaki işlemlerinizden ve teknik oturum kayıtlarından elektronik ortamda, tamamen veya kısmen otomatik yollarla elde ederiz. Diğer kullanıcıların sizinle ilgili değerlendirme ve şikâyetleri de ilgili işlem kapsamında elde edilebilir."
+        ]
+      },
+      {
+        "heading": "4 Verilerin işlenme amaçları ve hukuki sebepleri",
+        "body": [
+          [
+            "Üyelik oluşturma, kimlik doğrulama, hesabın yönetimi, e-posta doğrulaması, şifre yenileme, profil ve hizmet ilanlarının gösterimi, arama, karşılıklı eşleşme, mesajlaşma ve takas işlemleri: üyelik hizmetinin kurulması ve ifası için gerekli ölçüde KVKK m. 5/2-c.",
+            "Hesap ve platform güvenliği, yetkisiz erişimin, spam ve kötüye kullanımın önlenmesi, teknik sorunların giderilmesi ve topluluk güvenliği: temel hak ve özgürlüklerinize zarar vermemek kaydıyla zorunlu meşru menfaat kapsamında KVKK m. 5/2-f.",
+            "KVKK başvurularının yanıtlanması, mevzuatın gerektirdiği kayıt ve yetkili kurum taleplerinin karşılanması: KVKK m. 5/2-ç; uyuşmazlıkların incelenmesi ve hakların korunması için zorunlu işlemler: KVKK m. 5/2-e."
+          ],
+          "Yasal bir başka işleme şartı bulunmayan isteğe bağlı veri işlemleri için ayrıca ve özgür iradenizle açık rıza alınır (KVKK m. 5/1). Bu aydınlatma metnini okumak, açık rıza vermek veya üyelik sözleşmesini kabul etmek anlamına gelmez."
+        ]
+      },
+      {
+        "heading": "5 Yapay zekâ destekli eşleştirme",
+        "body": [
+          "Hizmet Takası platformunda, kullanıcıların sundukları ve aradıkları hizmetlerin başlıkları, açıklamaları, kategorileri, konum bilgileri, hizmet sunum biçimleri, deneyim düzeyleri ve ihtiyaç öncelikleri değerlendirilerek karşılıklı takas adayları belirlenir.",
+          "Yapay zekâ destekli eşleştirme özelliğinde, Türkçe dahil birden fazla dili destekleyen paraphrase-multilingual-MiniLM-L12-v2 modeli kullanılır. Model, hizmet başlıkları ve açıklamaları arasındaki anlamsal benzerliği analiz eder. Elde edilen sonuçlar, kural tabanlı uygunluk kontrolleriyle birleştirilerek çift yönlü eşleşme puanı oluşturulur.",
+          "Yapay zekâ destekli eşleştirme etkinleştirildiğinde model, ONNX Runtime aracılığıyla uygulama sunucusunda çalıştırılır. Eşleştirme amacıyla kullanılan hizmet metinleri harici yapay zekâ servislerine gönderilmez. Kullanıcıların e-posta adresleri, şifreleri ve özel mesaj içerikleri eşleştirme analizinde kullanılmaz.",
+          "Eşleşme sonuçları öneri niteliğindedir ve kullanıcılar açısından bağlayıcı değildir. Takas teklifinin oluşturulması, kabul edilmesi veya reddedilmesine ilişkin nihai karar kullanıcılara aittir."
+        ]
+      },
+      {
+        "heading": "6 Verilerin kimlerle ve hangi amaçlarla paylaşıldığı",
+        "body": [
+          [
+            "Diğer kullanıcılar ve profil görüntüleyen ziyaretçiler: profilinizde gösterilen ad-soyad, eklediğiniz fotoğraf, hakkınızda bilgisi, il/ilçe, hizmet ilanları, portföy ve yayımlanan puan/yorumlar, uygun bir takas tarafı bulunması ve güven ilişkisi kurulması için görünür olabilir. E-posta ve hesap doğrulama bilgileri herkese açık profilde gösterilmez.",
+            "Mesaj ve takas tarafları: gönderdiğiniz mesajlar, teklifler, yanıtlar ve ilgili takas bilgileri karşı tarafa iletilir. Yetkili ekip yalnızca destek, güvenlik, şikâyet ve hukuki gereklilik kapsamında görevle sınırlı erişim sağlar.",
+            "Teknik hizmet sağlayıcıları: Vercel (web barındırma ve uygulama hizmeti); Supabase (veritabanı ve profil/portföy dosyalarının saklanması); Halil Hürrem Kalyan (üyelik doğrulama, hesap işlemleri ve bildirimler). Yalnızca ilgili hizmet için gerekli veriler aktarılır."
+          ],
+          "Kanuni yükümlülüklerin yerine getirilmesi veya hakların korunması için gerekli durumlarda yetkili kamu kurumları ve yargı mercilerine ilgili veriler aktarılabilir (KVKK m. 8)."
+        ]
+      },
+      {
+        "heading": "7 Kişisel verilerin yurt dışına aktarılması",
+        "body": [
+          "Platformda kullanılan Vercel, Supabase ve e-posta altyapısı kapsamında kişisel verilerin işlenme ve saklanma bölgeleri, uzaktan erişim ve alt hizmet sağlayıcılar dahil olmak üzere belirlenir. Yurt dışına düzenli kişisel veri aktarımı, KVKK m. 9 ve ilgili yönetmelik uyarınca geçerli yeterlilik kararı veya uygun güvenceye dayanılarak yapılır. Standart sözleşme uygulanıyorsa öngörülen bildirim yükümlülüğü de yerine getirilir."
+        ]
+      },
+      {
+        "heading": "8 Tarayıcıda saklanan bilgiler ve çerezler",
+        "body": [
+          "Giriş durumunun sürdürülmesi, doğrulama adımlarının yönetilmesi ve kullanıcı tercihlerinin hatırlanması için gerekli oturum bilgileri tarayıcının oturum ve yerel depolama alanlarında saklanır. Bunlar üyelik hizmetinin yürütülmesi ve güvenliği amacıyla kullanılır."
+        ]
+      },
+      {
+        "heading": "9 Verilerin saklanması güvenliği ve hesap kapatma",
+        "body": [
+          "Kişisel veriler işlendikleri amaç için gerekli süreyle ve uygulanabilir mevzuatın gerektirdiği süreler boyunca saklanır. Hesap kapatma talebiniz ilgili işlev üzerinden veya KVKK başvurusu yoluyla alınabilir. Hesabın kapatılmasıyla hesap erişimi sona erdirilir; profil ve kimlik doğrulama bilgileri kaldırılır. Geçmiş mesaj, takas ve değerlendirme kayıtları, karşı tarafın haklarının korunması ve uyuşmazlıkların çözümü için gerekli olduğu sürece sınırlı biçimde tutulabilir. Kimlikle ilişkilendirilebilen kayıtlar anonim sayılmaz.",
+          "Üyelik ve profil verileri üyelik devam ettiği sürece, mesajlaşma kayıtları son iletişim tarihinden itibaren 1 yıl, takas ve değerlendirme kayıtları ilgili takasın sonuçlanmasından itibaren 1 yıl, genel teknik kayıtlar 6 ay ve sistem yedekleri 30 gün süreyle saklanır.",
+          "Hesabın kapatılması hâlinde, farklı bir hukuki saklama yükümlülüğü bulunmayan profil verileri en geç 30 gün içerisinde imha edilir. Yasal saklama yükümlülükleri ve hukuki uyuşmazlıklar nedeniyle tutulması gereken veriler için ilgili mevzuatta öngörülen veya zorunlu olan süreler uygulanır.",
+          "Saklama sebepleri sona erdiğinde kişisel veriler, KVKK'nın 7. maddesi uyarınca silinir, yok edilir veya anonim hâle getirilir. Kişisel verilerin korunması amacıyla uygun teknik ve idari tedbirler uygulanır."
+        ]
+      },
+      {
+        "heading": "10 KVKK kapsamındaki haklarınız",
+        "body": [
+          "KVKK m. 11 uyarınca veri sorumlusuna başvurarak:",
+          [
+            "Kişisel verilerinizin işlenip işlenmediğini öğrenebilir ve işlenmişse bilgi talep edebilirsiniz.",
+            "İşleme amacını, verilerin amaca uygun kullanılıp kullanılmadığını ve yurt içinde veya dışında aktarım yapılan üçüncü kişileri öğrenebilirsiniz.",
+            "Eksik veya yanlış verilerin düzeltilmesini, şartları oluştuğunda silinmesini veya yok edilmesini isteyebilirsiniz.",
+            "Bu düzeltme ve silme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteyebilirsiniz.",
+            "Yalnızca otomatik analiz sonucu aleyhinize ortaya çıkan bir sonuca itiraz edebilir, hukuka aykırı işleme nedeniyle uğradığınız zararın giderilmesini talep edebilirsiniz."
+          ],
+          "Taleplerinizi 1. bölümdeki iletişim adresine, veri sorumlusuna daha önce bildirdiğiniz ve sistemde kayıtlı bulunan e-posta adresiniz üzerinden veya mevzuatta belirtilen diğer yöntemlerle iletebilirsiniz. Başvurular en kısa sürede ve en geç 30 gün içinde cevaplanır. KVKK m. 14 kapsamında Kurula şikâyet hakkınız saklıdır."
+        ]
+      },
+      {
+        "heading": "11 Araştırmaya katılım ve açık rıza",
+        "body": [
+          "Hizmet Takası, akademik bir proje kapsamında geliştirilmiş olsa da platform üyeliği bilimsel araştırmaya katılım onayı veya araştırma amacıyla kişisel verilerin işlenmesine ilişkin açık rıza değildir. İhtiyaç anketi, kullanıcı testi veya görüşme gibi araştırma faaliyetlerinde ayrı aydınlatma metni ve gerekli katılım onayı ile uygulanacak hukuki şartlar doğrultusunda ayrı açık rıza süreçleri kullanılır. Üyelik, isteğe bağlı araştırmaya katılma koşuluna bağlanmaz.",
+          "Açık rızaya dayalı işlemlerde rızanızı her zaman geri alabilirsiniz. Bu işlem, geri alma sonrasındaki rızaya dayalı veri işleme faaliyetlerini durdurur; daha önce hukuka uygun şekilde yapılmış işlemleri ve geçerli diğer hukuki sebepleri ortadan kaldırmaz."
+        ]
+      }
+    ]
+  }
+}

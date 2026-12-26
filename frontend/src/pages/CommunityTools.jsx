@@ -217,26 +217,6 @@ export function Messages({ id }) {
   );
 }
 
-const noticeText = { review_received: "Yeni de?erlendirme ald?n", message: "Yeni mesaj", exchange_pending: "Yeni takas teklifi", exchange_accepted: "Takas teklifi kabul edildi", exchange_rejected: "Takas teklifi reddedildi", exchange_cancelled: "Takas teklifi iptal edildi", exchange_completed: "Takas tamamlandı" };
-export function Notifications() {
-  const { actor, request, version, refresh, busy, error, act } = useCommunityRequest();
-  useInboxRefresh(actor, refresh);
-  const [before, setBefore] = useState(null);
-  const notices = useApiData(() => request(`/notifications${before ? `?before_id=${before}` : ""}`), [actor, version, before]);
-  return <section className="paper pad stack"><div className="row between"><h1>Bildirimler</h1><button onClick={() => refresh((n) => n + 1)}>Yenile</button></div>
-    {error && <p className="error" role="alert">{error}</p>}
-    <Loaded result={notices} empty="Henüz bildirimin yok.">{(rows) => <>
-      {rows.map((row) => <article key={row.id} className="mint pad round row between"><div><a href={row.message_id ? `#/mesajlar${row.conversation_id ? `/${row.conversation_id}` : ""}` : "#/takaslar"}>{row.message_exchange_id ? "Yeni takas mesajı" : noticeText[row.kind] || row.kind}</a><p><small>{new Date(row.created_at).toLocaleString("tr-TR")}</small></p></div>
-        {!row.read_at && <button disabled={busy} onClick={() => act(async () => {
-          await request(`/notifications/${row.id}/read`, "PATCH");
-          window.dispatchEvent(new Event("inbox-read"));
-        })}>Okundu olarak işaretle</button>}</article>)}
-      {rows.length === 30 && <button onClick={() => setBefore(rows.at(-1).id)}>Eski bildirimler</button>}
-    </>}</Loaded>
-    {before && <button onClick={() => setBefore(null)}>Yeni bildirimler</button>}
-  </section>;
-}
-
 export function ModerationReports() {
   const { actor, request, version, busy, error, act } = useCommunityRequest();
   const [before, setBefore] = useState(null);
@@ -250,16 +230,5 @@ export function ModerationReports() {
         <button disabled={busy} onClick={() => act(() => request(`/moderation/reports/${row.id}`, "PATCH", { status: "dismissed" }))}>Kapat</button>
       </div> : <p>{row.status === "resolved" ? "Çözüldü" : "Kapatıldı"}</p>}
     </article>)}{data.length === 30 && <button onClick={() => setBefore(data.at(-1).id)}>Önceki kayıtlar</button>}</>}</Loaded>
-  </section>;
-}
-
-export function BlockedUsers() {
-  const { actor, request, version, busy, error, act } = useCommunityRequest();
-  const { setBlocked } = useApp();
-  const rows = useApiData(async () => Promise.all((await request("/blocks")).map(async (row) => ({ ...row, name: (await request(`/users/${row.blocked_id}`)).name }))), [actor, version]);
-  return <section className="paper pad stack"><h1>Engellenen kullanıcılar</h1>{error && <p role="alert">{error}</p>}
-    <Loaded result={rows} empty="Engellenen kullanıcı yok.">{(data) => data.map((row) => <div className="row between" key={row.blocked_id}><span>{row.name}</span><button disabled={busy} onClick={() => act(async () => {
-      await request(`/blocks/${row.blocked_id}`, "DELETE"); setBlocked((old) => old.filter((id) => id !== row.blocked_id));
-    })}>Engeli kaldır</button></div>)}</Loaded>
   </section>;
 }

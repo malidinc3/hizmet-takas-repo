@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.request_limits import RequestLimits
 from app.routers.email_code_auth import router as email_code_router
 from app.routers.password_auth import router as password_auth_router
+from app.routers.account_settings import router as account_settings_router
 from app.routers.email_verification import router as email_verification_router
 from app.routers.exchanges import router as exchanges_router
 from app.routers.profiles import router as profiles_router
@@ -201,6 +202,7 @@ def create_app(
     app.include_router(email_verification_router)
     app.include_router(email_code_router)
     app.include_router(password_auth_router)
+    app.include_router(account_settings_router)
     return app
 
 

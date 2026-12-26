@@ -11,10 +11,10 @@ function accessDetails(profile, details) {
       const db = open.result;
       const transaction = db.transaction(
         "profile-details",
-        details ? "readwrite" : "readonly",
+        details !== undefined ? "readwrite" : "readonly",
       );
       const store = transaction.objectStore("profile-details");
-      const result = store.get(key);
+      const result = details === null ? store.delete(key) : store.get(key);
       if (details)
         result.onsuccess = () =>
           store.put({ ...result.result, ...details }, key);
@@ -28,6 +28,10 @@ function accessDetails(profile, details) {
       };
     };
   });
+}
+
+export function removeProfileDetails(profile) {
+  return accessDetails(profile, null);
 }
 
 export async function restoreProfileDetails(profile) {

@@ -102,7 +102,13 @@ def read_conversation(id: IdPath, actor: CurrentProfileId, request: Request, thr
 
 
 @router.get("/notifications")
-def list_notifications(actor: CurrentProfileId, request: Request, limit: PageSize = 30, before_id: Cursor = None, unread: bool = False):
+def list_notifications(actor: CurrentProfileId, request: Request, limit: PageSize = 30, before_id: Cursor = None,
+                       unread: bool = False, activity: bool = False):
+    if activity:
+        with service(request).connection() as connection:
+            return connection.execute(
+                "SELECT id FROM public.notifications WHERE recipient_id = %s ORDER BY id DESC LIMIT 1", (actor,)
+            ).fetchall()
     return service(request).notifications(actor, limit, before_id, unread)
 
 

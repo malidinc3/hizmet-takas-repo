@@ -91,7 +91,7 @@ class PostgresListingRepository:
                   AND (%(city_id)s::bigint IS NULL OR l.city_id = %(city_id)s)
                   AND (cardinality(%(skill_ids)s::bigint[]) = 0 OR l.skill_id = ANY(%(skill_ids)s::bigint[]))
                   AND (%(district_id)s::bigint IS NULL OR EXISTS (SELECT 1 FROM public.profile_details p
-                       WHERE p.user_id = l.user_id AND p.city_id = l.city_id AND p.district_id = %(district_id)s))
+                       WHERE p.user_id = l.user_id AND p.show_location AND p.city_id = l.city_id AND p.district_id = %(district_id)s))
                   AND (%(delivery_mode)s::text IS NULL OR l.delivery_mode = %(delivery_mode)s)
                   AND (%(experience_level)s::text IS NULL OR l.experience_level = %(experience_level)s)
                   AND (%(term)s = ''
