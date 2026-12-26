@@ -126,7 +126,9 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
     <div className="inbox-thread">
       <div className="inbox-person">
         <a className="inbox-back" href="#/mesajlar" aria-label="Konuşmalara dön"><ArrowLeft /></a>
-        <Avatar p={conversation} size={40} />
+        <a href={`#/profil/${conversation.otherId}`} aria-label={`${conversation.name} profilini aç`}>
+          <Avatar p={conversation} size={40} />
+        </a>
         <h2>{conversation.name}</h2>
       </div>
       <div ref={history} className="inbox-history" role="log" aria-label="Mesaj geçmişi" tabIndex={0}>
@@ -165,7 +167,7 @@ export function Messages({ id }) {
     const people = await Promise.all(rows.map(async (row) => {
       const other = row.user_a_id === actor ? row.user_b_id : row.user_a_id;
       const name = row.name ?? (await request(`/users/${other}`)).name;
-      return { ...row, name, image: row.avatar_url ? apiBase + row.avatar_url : undefined };
+      return { ...row, otherId: other, name, image: row.avatar_url ? apiBase + row.avatar_url : undefined };
     }));
     return people.sort((a, b) =>
       Date.parse(b.last_message_at ?? b.created_at) - Date.parse(a.last_message_at ?? a.created_at)

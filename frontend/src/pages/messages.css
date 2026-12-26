@@ -58,6 +58,12 @@
   font-size: 17px;
 }
 
+.inbox-person a:not(.inbox-back) {
+  display: grid;
+  flex: none;
+  border-radius: 50%;
+}
+
 .inbox-links,
 .inbox-history {
   overflow-y: auto;

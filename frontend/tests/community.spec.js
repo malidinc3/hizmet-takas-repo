@@ -41,7 +41,7 @@ for (const action of ["accept", "reject"]) {
           "/users/me/services": [actor === 15 ? first : second],
           "/users/21/services": [second], "/users/15/services": [first],
           "/exchanges": [proposal], "/exchanges/4/details": { ...proposal, offered: first, requested: second },
-          "/conversations": [{ id: 12, name: actor === 15 ? "Halil" : "Ali",
+          "/conversations": [{ id: 12, user_a_id: 15, user_b_id: 21, name: actor === 15 ? "Halil" : "Ali",
             last_message: messages[0]?.body, last_exchange_id: 4 }],
           "/conversations/12/messages": messages,
         };
@@ -61,6 +61,7 @@ for (const action of ["accept", "reject"]) {
       await expect(sender.getByRole("dialog")).toContainText("Cumartesi");
       await expect(sender.getByRole("button", { name: "Kabul et" })).toHaveCount(0);
       await receiver.goto(root + "mesajlar/12");
+      await expect(receiver.getByRole("link", { name: "Ali profilini aç" })).toHaveAttribute("href", "#/profil/15");
       await expect(receiver.getByRole("log")).toContainText("Saat üç uygun mu?");
       await receiver.getByRole("button", { name: /Ali · Takas #4/ }).click();
       const dialog = receiver.getByRole("dialog");
@@ -108,7 +109,8 @@ for (const screen of ["mesajlar", "takaslar"]) {
     await expect(page.getByText(screen === "mesajlar" ? /Henüz konuşman yok/ : /Henüz takas teklifi yok/)).toBeVisible();
     received = true;
     await page.clock.fastForward(10000);
-    await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
+    const contact = screen === "mesajlar" ? page.locator(".inbox-links") : page.locator("main");
+    await expect(contact.getByRole("link", { name: "Halil" })).toBeVisible();
     if (screen === "takaslar") await expect(page.getByRole("button", { name: "Kabul et" })).toBeVisible();
   });
 }
@@ -144,7 +146,7 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
       "/users/me": { id: 15, name: "Ali", email: "ali@example.test" },
       "/users/21": { id: 21, name: "Halil" },
       "/notifications": [notice],
-      "/conversations": [{ id: 12, user_a_id: 15, user_b_id: 21, name: "Halil", last_message: "Merhaba Ali" }],
+      "/conversations": [{ id: 12, user_a_id: 15, user_b_id: 21, name: "Halil", last_message: "Merhaba Ali", avatar_url: "/users/21/avatar" }],
       "/conversations/12/messages": messages,
     };
     return route.fulfill({ headers, json: responses[path] || [] });
@@ -156,16 +158,19 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
   await expect(noticeLink).toBeVisible();
   await expect(markRead).toHaveCount(0);
   await noticeLink.click();
-  await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Halil", exact: true })).toBeVisible();
   await expect(page.getByRole("log").getByText("Merhaba Ali")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Konuşmalar" })).toContainText("Merhaba Ali");
   await expect(page.getByRole("log")).toHaveCSS("display", "flex");
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByRole("link", { name: "Konuşmalara dön" }).click();
-  await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
-  await page.getByRole("link", { name: "Halil" }).click();
+  await expect(page.getByRole("link", { name: "Halil", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Halil", exact: true }).click();
   await expect(page.getByRole("log")).toBeVisible();
   await page.getByRole("textbox", { name: "Mesaj" }).fill("Merhaba Halil");
   await page.getByRole("button", { name: "Gönder" }).click();
   await expect(page.getByText("Merhaba Halil")).toBeVisible();
+  await page.getByRole("link", { name: "Halil profilini aç" }).click();
+  await expect(page).toHaveURL(/#\/profil\/21$/);
+  await expect(page.locator(".profile-head h1")).toHaveText("Halil");
 });

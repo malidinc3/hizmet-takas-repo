@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import "./detail.css";
 import { ArrowLeftRight, Flag, MessageCircle, Share2, Star, UserRound } from "lucide-react";
-import { people, locationText } from "./data";
+import { people, locationText, modes } from "./data";
 import { Avatar, useApp, Failure, Loading, useShare } from "./common";
 import { Reviews } from "./components/ProfileMedia";
 import { getService, profileContent } from "./services/profileService";
@@ -42,7 +42,12 @@ export function Detail({ id, service }) {
   const selectedNeed = needs[selected];
   const categoryName = (item) =>
     item.category || p.categories?.find((category) => category.id === item.categoryId)?.name;
-  const meta = [categoryName(p), p.mode, p.level, locationText(p)].filter(Boolean).join(" · ");
+  const meta = [
+    ["Kategori", categoryName(p)],
+    ["Hizmet biçimi", p.mode === modes[2] ? "Yüz yüze ve çevrim içi" : p.mode ?? modes[0]],
+    ["Hizmet verenin deneyim seviyesi", p.level],
+    ["Konum", locationText(p)],
+  ];
 
   return (
     <div className="detail stack">
@@ -53,7 +58,14 @@ export function Detail({ id, service }) {
           </button>
           <h1>{p.title}</h1>
           <p>{p.description}</p>
-          <small>{meta}</small>
+          <dl className="detail-meta">
+            {meta.map(([label, value]) => value && (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div className="detail-owner stack">
           <div className="row">
