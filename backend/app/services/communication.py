@@ -41,11 +41,31 @@ class Communication:
 
     def start(self, actor, other):
         with self.connection() as connection:
-            self.require_contact(connection, actor, other)
+            return self._start(connection, actor, other)
+
+    def _start(self, connection, actor, other):
+        self.require_contact(connection, actor, other)
+        return connection.execute(
+            """INSERT INTO public.conversations (user_a_id, user_b_id) VALUES (%s, %s)
+               ON CONFLICT (user_a_id, user_b_id) DO UPDATE SET user_a_id = EXCLUDED.user_a_id
+               RETURNING id, user_a_id, user_b_id, created_at""", tuple(sorted((actor, other))),
+        ).fetchone()
+
+    def send_exchange_message(self, actor, exchange_id, body):
+        with self.connection() as connection:
+            exchange = connection.execute(
+                """SELECT sender_id, receiver_id FROM public.exchanges
+                   WHERE id = %s AND %s IN (sender_id, receiver_id)""", (exchange_id, actor),
+            ).fetchone()
+            if not exchange:
+                raise CommunicationNotFound
+            other = exchange["receiver_id"] if actor == exchange["sender_id"] else exchange["sender_id"]
+            conversation = self._start(connection, actor, other)
             return connection.execute(
-                """INSERT INTO public.conversations (user_a_id, user_b_id) VALUES (%s, %s)
-                   ON CONFLICT (user_a_id, user_b_id) DO UPDATE SET user_a_id = EXCLUDED.user_a_id
-                   RETURNING id, user_a_id, user_b_id, created_at""", tuple(sorted((actor, other))),
+                """INSERT INTO public.messages (conversation_id, sender_id, recipient_id, body, exchange_id)
+                   VALUES (%s, %s, %s, %s, %s)
+                   RETURNING id, conversation_id, sender_id, recipient_id, body, created_at, exchange_id""",
+                (conversation["id"], actor, other, body, exchange_id),
             ).fetchone()
 
     def conversations(self, actor, limit, before, include_preview=False):
@@ -54,13 +74,14 @@ class Communication:
                 return connection.execute(
                     """SELECT c.id, c.user_a_id, c.user_b_id, c.created_at, u.name,
                               CASE WHEN p.avatar_key IS NOT NULL THEN '/users/' || u.id || '/avatar' END AS avatar_url,
-                              latest.body AS last_message, latest.created_at AS last_message_at
+                              latest.body AS last_message, latest.created_at AS last_message_at,
+                              latest.exchange_id AS last_exchange_id
                        FROM public.conversations c
                        JOIN public.users u ON u.id = CASE WHEN c.user_a_id = %(actor)s
                                                          THEN c.user_b_id ELSE c.user_a_id END
                        LEFT JOIN public.profile_details p ON p.user_id = u.id
                        LEFT JOIN LATERAL (
-                           SELECT body, created_at FROM public.messages
+                           SELECT body, created_at, exchange_id FROM public.messages
                            WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1
                        ) latest ON true
                        WHERE %(actor)s IN (c.user_a_id, c.user_b_id)
@@ -88,7 +109,7 @@ class Communication:
         with self.connection() as connection:
             self.conversation(connection, actor, conversation_id)
             return connection.execute(
-                """SELECT id, sender_id, recipient_id, body, created_at FROM public.messages
+                """SELECT id, sender_id, recipient_id, body, created_at, exchange_id FROM public.messages
                    WHERE conversation_id = %s AND (%s::bigint IS NULL OR id < %s) ORDER BY id DESC LIMIT %s""",
                 (conversation_id, before, before, limit),
             ).fetchall()
@@ -106,7 +127,8 @@ class Communication:
     def notifications(self, actor, limit, before, unread):
         with self.connection() as connection:
             return connection.execute(
-                """SELECT n.id, n.kind, n.exchange_id, n.message_id, n.created_at, n.read_at, m.conversation_id
+                """SELECT n.id, n.kind, n.exchange_id, n.message_id, n.created_at, n.read_at, m.conversation_id,
+                          m.exchange_id AS message_exchange_id
                    FROM public.notifications n LEFT JOIN public.messages m ON m.id = n.message_id
                    WHERE n.recipient_id = %s AND (%s::bigint IS NULL OR n.id < %s) AND (NOT %s OR n.read_at IS NULL)
                    ORDER BY n.id DESC LIMIT %s""", (actor, before, before, unread, limit),

@@ -13,7 +13,7 @@ import { go, photo, locationText } from "./data";
 import ListingFields from "./components/ListingFields";
 import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
-import { useApiData } from "./services/community";
+import { fetchDistricts, useApiData } from "./services/community";
 function Password({ label, value, set, current = false, confirmation = false }) {
   const [visible, toggle] = useState(false);
   return (
@@ -731,7 +731,16 @@ export function Onboarding({ step }) {
   const [photoFailure, setPhotoFailure] = useState(null);
   const catalog = p.cityCatalogue?.length ? p.cityCatalogue : null;
   const cityId = catalog?.find((city) => city.name === p.city)?.id;
-  const districtOptions = useApiData(() => cityId ? apiRequest(`/cities/${cityId}/districts`) : Promise.resolve([]), [cityId]);
+  const [districtRetry, setDistrictRetry] = useState(0);
+  const districts = useApiData(async () => {
+    if (!cityId || step !== 1) return null;
+    const rows = await fetchDistricts(cityId);
+    return { cityId, names: rows.map((district) => district.name) };
+  }, [cityId, step, districtRetry]);
+  const districtNames = districts.data?.cityId === cityId ? districts.data?.names : undefined;
+  const districtStatus = !cityId ? "" : districts.error
+    ? "İlçeler yüklenemedi"
+    : !districtNames ? "İlçeler yükleniyor…" : "";
   if (!Number.isInteger(step) || step < 1 || step > 4)
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
@@ -836,7 +845,13 @@ export function Onboarding({ step }) {
             {p.bio.length}/300
           </label>
           <Place p={p} set={set} cityOptions={catalog?.map((city) => city.name)}
-            districtOptions={catalog ? (districtOptions.data ?? []).map((district) => district.name) : undefined} />
+            districtOptions={catalog ? districtNames ?? [] : undefined}
+            districtStatus={districtStatus} />
+          {cityId && districts.error && (
+            <button className="link" onClick={() => setDistrictRetry((n) => n + 1)}>
+              İlçeleri tekrar yükle
+            </button>
+          )}
           <small>
             {apiBase
               ? "Kaydettiğin fotoğraf ve konum profilinde görünür."

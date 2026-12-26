@@ -44,11 +44,13 @@ export function Select({
   onChange,
   all = "",
   required = false,
+  disabled = false,
 }) {
   return (
     <label>
       {label}
       <select
+        disabled={disabled}
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -61,7 +63,7 @@ export function Select({
     </label>
   );
 }
-export function Place({ p, set, cityOptions, districtOptions }) {
+export function Place({ p, set, cityOptions, districtOptions, districtStatus }) {
   return (
     <div className="two">
       <Select
@@ -72,6 +74,8 @@ export function Place({ p, set, cityOptions, districtOptions }) {
       />
       <Select
         label="İlçe"
+        disabled={!p.city || Boolean(districtStatus)}
+        all={districtStatus}
         value={p.district || ""}
         items={districtOptions ?? cities[p.city] ?? []}
         onChange={(district) => set({ ...p, district })}

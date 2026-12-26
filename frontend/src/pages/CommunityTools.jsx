@@ -5,6 +5,7 @@ import { Avatar, Failure, Loading, useApp } from "../common";
 import { apiBase, apiRequest } from "../services/api";
 import { useApiData, useInboxRefresh } from "../services/community";
 import { go } from "../data";
+import { ExchangeMessageDialog } from "./Exchanges";
 
 export function CommunityAction({ person, title }) {
   const { request, act, busy, error } = useCommunityRequest();
@@ -74,7 +75,7 @@ export function Loaded({ result, children, empty = "Henüz kayıt yok." }) {
 const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 const timeFormat = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short" });
 
-function MessageHistory({ rows, actor }) {
+function MessageHistory({ rows, actor, name, openExchange }) {
   return [...rows].reverse().map((row, index, ordered) => {
     const date = new Date(row.created_at);
     const previous = ordered[index - 1];
@@ -83,6 +84,12 @@ function MessageHistory({ rows, actor }) {
       <React.Fragment key={row.id}>
         {newDay && <div className="inbox-date">{dateFormat.format(date)}</div>}
         <article className={row.sender_id === actor ? "inbox-bubble sent" : "inbox-bubble"}>
+          {row.exchange_id && (
+            <button className="inbox-exchange" onClick={() => openExchange(row.exchange_id)}>
+              {row.sender_id === actor ? "Sen" : name} · Takas #{row.exchange_id}
+              <span>Teklifi incele</span>
+            </button>
+          )}
           <p>{row.body}</p>
           <time dateTime={row.created_at}>{timeFormat.format(date)}</time>
         </article>
@@ -92,6 +99,7 @@ function MessageHistory({ rows, actor }) {
 }
 
 function Thread({ conversation, actor, request, version, busy, error, act }) {
+  const [exchangeId, setExchangeId] = useState(null);
   const [message, setMessage] = useState("");
   const [before, setBefore] = useState(null);
   const history = useRef(null);
@@ -126,7 +134,7 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
           {(rows) => <>
             {rows.length === 30 && <button className="link" onClick={() => setBefore(rows.at(-1).id)}>Eski mesajlar</button>}
             {before && <button className="link" onClick={() => setBefore(null)}>Yeni mesajlar</button>}
-            <MessageHistory rows={rows} actor={actor} />
+            <MessageHistory rows={rows} actor={actor} name={conversation.name} openExchange={setExchangeId} />
           </>}
         </Loaded>
       </div>
@@ -142,6 +150,7 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
           }} />
         <button aria-label="Gönder" disabled={busy || !message.trim()}><Send size={20} /></button>
       </form>
+      {exchangeId && <ExchangeMessageDialog id={exchangeId} version={version} close={() => setExchangeId(null)} />}
     </div>
   );
 }
@@ -183,7 +192,7 @@ export function Messages({ id }) {
                 <Avatar p={row} size={40} />
                 <span className="inbox-summary">
                   <strong>{row.name}</strong>
-                  {row.last_message && <small>{row.last_message}</small>}
+                  {row.last_message && <small>{row.last_exchange_id ? "Takas · " : ""}{row.last_message}</small>}
                 </span>
               </a>
             ))}
@@ -208,7 +217,7 @@ export function Notifications() {
   return <section className="paper pad stack"><div className="row between"><h1>Bildirimler</h1><button onClick={() => refresh((n) => n + 1)}>Yenile</button></div>
     {error && <p className="error" role="alert">{error}</p>}
     <Loaded result={notices} empty="Henüz bildirimin yok.">{(rows) => <>
-      {rows.map((row) => <article key={row.id} className="mint pad round row between"><div><a href={row.message_id ? `#/mesajlar${row.conversation_id ? `/${row.conversation_id}` : ""}` : "#/takaslar"}>{noticeText[row.kind] || row.kind}</a><p><small>{new Date(row.created_at).toLocaleString("tr-TR")}</small></p></div>
+      {rows.map((row) => <article key={row.id} className="mint pad round row between"><div><a href={row.message_id ? `#/mesajlar${row.conversation_id ? `/${row.conversation_id}` : ""}` : "#/takaslar"}>{row.message_exchange_id ? "Yeni takas mesajı" : noticeText[row.kind] || row.kind}</a><p><small>{new Date(row.created_at).toLocaleString("tr-TR")}</small></p></div>
         {!row.read_at && <button disabled={busy} onClick={() => act(() => request(`/notifications/${row.id}/read`, "PATCH"))}>Okundu olarak işaretle</button>}</article>)}
       {rows.length === 30 && <button onClick={() => setBefore(rows.at(-1).id)}>Eski bildirimler</button>}
     </>}</Loaded>

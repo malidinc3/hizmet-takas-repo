@@ -42,6 +42,46 @@ def community():
         yield app, client, ids, storage
 
 
+@pytest.mark.parametrize("action,status", [("accept", "accepted"), ("reject", "rejected")])
+def test_exchange_message(community, action, status):
+    app, client, (a, b, c), _ = community
+    skill = client.get("/skills").json()[0]["id"]
+
+    def offer(actor, description):
+        app.dependency_overrides[get_current_profile_id] = lambda: actor
+        return client.post("/services", json={"skill_id": skill, "type": "offered",
+                                             "description": description}).json()["id"]
+
+    first = offer(a, "İngilizce konuşma pratiği")
+    second = offer(b, "Gitar dersi")
+    app.dependency_overrides[get_current_profile_id] = lambda: a
+    proposal = client.post("/exchanges", json={"receiver_id": b, "offered_service_id": first,
+                                               "requested_service_id": second, "message": "Cumartesi"}).json()
+    path = f"/exchanges/{proposal['id']}"
+    sent = client.post(path + "/messages", json={"body": "Saat üç uygun mu?"})
+    assert sent.status_code == 201
+    message = sent.json()
+    assert message["recipient_id"] == b and message["exchange_id"] == proposal["id"]
+    assert client.post(path + "/" + action).status_code == 403
+    app.dependency_overrides[get_current_profile_id] = lambda: c
+    assert client.post(path + "/messages", json={"body": "Yetkisiz"}).status_code == 404
+    assert client.get(path + "/details").status_code == 403
+    app.dependency_overrides[get_current_profile_id] = lambda: b
+    conversation = f"/conversations/{message['conversation_id']}/messages"
+    assert client.get(conversation).json()[0]["exchange_id"] == proposal["id"]
+    assert client.get("/conversations?include_preview=true").json()[0]["last_exchange_id"] == proposal["id"]
+    assert client.get("/notifications").json()[0]["message_exchange_id"] == proposal["id"]
+    details = client.get(path + "/details").json()
+    assert details["offered"]["owner"] == "İlk üye"
+    assert details["requested"]["description"] == "Gitar dersi"
+    assert details["message"] == "Cumartesi"
+    assert client.post(path + "/" + action).json()["status"] == status
+    assert client.get(path + "/details").json()["status"] == status
+    assert client.post(path + "/messages", json={"body": "Yanıt"}).json()["conversation_id"] == message["conversation_id"]
+    assert client.put(f"/blocks/{a}").status_code == 204
+    assert client.post(path + "/messages", json={"body": "Engellendi"}).status_code == 403
+
+
 def test_participant_permissions_notifications_and_block(community):
     app, client, (a, b, c), _ = community
     app.dependency_overrides[get_current_profile_id] = lambda: a

@@ -116,6 +116,9 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
     "base64",
   );
   let details = {};
+  let releaseDistricts;
+  let districtRequests = 0;
+  const districtsReady = new Promise((resolve) => { releaseDistricts = resolve; });
   const headers = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "*",
@@ -153,8 +156,11 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
     }
     if (path === "/cities")
       return route.fulfill({ json: [{ id: 35, name: "İzmir" }], headers });
-    if (path === "/cities/35/districts")
+    if (path === "/cities/35/districts") {
+      districtRequests++;
+      await districtsReady;
       return route.fulfill({ json: [{ id: 52, name: "Bornova" }], headers });
+    }
     if (path === "/users/me/location") {
       expect(request.headers().authorization).toBe(`Bearer ${token}`);
       expect(request.postDataJSON()).toEqual({ city_id: 35, district_id: 52 });
@@ -215,11 +221,15 @@ test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   await page
     .getByRole("combobox", { name: "İl", exact: true })
     .selectOption("İzmir");
-  await page
-    .getByRole("combobox", { name: "İlçe", exact: true })
-    .selectOption("Bornova");
+  const district = page.getByRole("combobox", { name: "İlçe", exact: true });
+  await expect(district).toBeDisabled();
+  await expect(district).toContainText("İlçeler yükleniyor");
+  releaseDistricts();
+  await expect(district).toBeEnabled();
+  await district.selectOption("Bornova");
   await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
   await expect(page).toHaveURL(/#\/basla\/2$/);
+  expect(districtRequests).toBe(1);
   await page.reload();
   await expect(page.getByRole("button", { name: "Profil menüsü" })).toBeVisible();
   await expect(page).toHaveURL(/#\/basla\/2$/);

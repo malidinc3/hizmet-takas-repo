@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Failure, Loading, useApp } from "../common";
+import { Failure, Loading, Modal, useApp } from "../common";
 import { apiRequest } from "../services/api";
-import { fetchPerson, useInboxRefresh } from "../services/community";
+import { deliveryNames, fetchPerson, useApiData, useInboxRefresh } from "../services/community";
 
 export function SwapForm({ profile, person, want, close, done }) {
   const [busy, setBusy] = useState(false);
@@ -96,10 +96,7 @@ const actionText = {
   complete: "Tamamladım",
 };
 
-function ExchangeCard({ row, profile, person, update }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [reviewed, setReviewed] = useState(false);
+function ExchangeActions({ row, profile, update, busy, run }) {
   const sender = row.sender_id === profile.id;
   const confirmed = sender ? row.sender_confirmed : row.receiver_confirmed;
   const actions =
@@ -110,6 +107,77 @@ function ExchangeCard({ row, profile, person, update }) {
       : row.status === "accepted" && !confirmed
         ? ["complete"]
         : [];
+  if (!actions.length) return null;
+  return (
+    <div className="row">
+      {actions.map((action) => (
+        <button key={action} className="btn outline" disabled={busy}
+          onClick={() => run(async () => {
+            const result = await apiRequest(
+              `/exchanges/${row.id}/${action}`, "POST", undefined, profile.id,
+            );
+            update(result);
+          })}>
+          {actionText[action]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ExchangeMessageDialog({ id, close, version }) {
+  const { profile } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [decision, setDecision] = useState(null);
+  const details = useApiData(
+    () => apiRequest(`/exchanges/${id}/details`, "GET", undefined, profile.id),
+    [id, profile.id, version], true,
+  );
+  const row = details.data && { ...details.data, ...decision };
+  async function run(operation) {
+    setBusy(true);
+    setError("");
+    try {
+      await operation();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`Takas #${id}`} close={close}>
+      {details.error ? <Failure message={details.error} /> : !row ? <Loading /> : <>
+        <p role="status">{statusText[row.status]}</p>
+        {[row.offered, row.requested].map((listing, index) => (
+          <section key={listing.id} className="mint pad round">
+            <small>{listing.owner} · {index === 0 ? "Teklif edilen" : "İstenen"}</small>
+            <h3>{listing.title}</h3>
+            <p>{listing.description}</p>
+            <small>{deliveryNames[listing.delivery_mode]}{listing.city && ` · ${listing.city}`}</small>
+          </section>
+        ))}
+        <p>{row.terms}</p>
+        {row.message && <p>Teklif notu · {row.message}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
+        {row.status === "pending" && row.receiver_id === profile.id && (
+          <ExchangeActions row={row} profile={profile} update={setDecision} busy={busy} run={run} />
+        )}
+        <a className="link" href={`#/takaslar/${id}`}>Takaslarımda aç</a>
+      </>}
+    </Modal>
+  );
+}
+
+function ExchangeCard({ row, profile, person, update }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const [conversation, setConversation] = useState(null);
+  const sender = row.sender_id === profile.id;
+  const confirmed = sender ? row.sender_confirmed : row.receiver_confirmed;
   const title = (id) =>
     [...profile.offered, ...person.offered].find((item) => item.id === id)
       ?.title ?? `İlan #${id}`;
@@ -143,31 +211,33 @@ function ExchangeCard({ row, profile, person, update }) {
           {error}
         </p>
       )}
-      {actions.length > 0 && (
+      <ExchangeActions row={row} profile={profile} update={update} busy={busy} run={run} />
+      <form className="stack" onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const body = form.elements.body.value.trim();
+        if (!body) return;
+        run(async () => {
+          const message = await apiRequest(
+            `/exchanges/${row.id}/messages`, "POST", { body }, profile.id,
+          );
+          form.reset();
+          setConversation(message.conversation_id);
+        });
+      }}>
+        <label>
+          Takas mesajı
+          <textarea name="body" required maxLength={2000} readOnly={busy}
+            placeholder={`${person.name} için bu takasa özel bir mesaj yaz…`}
+            onChange={() => setConversation(null)} />
+        </label>
         <div className="row">
-          {actions.map((action) => (
-            <button
-              key={action}
-              className="btn outline"
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  update(
-                    await apiRequest(
-                      `/exchanges/${row.id}/${action}`,
-                      "POST",
-                      undefined,
-                      profile.id,
-                    ),
-                  );
-                })
-              }
-            >
-              {actionText[action]}
-            </button>
-          ))}
+          <button className="btn" disabled={busy}>Mesaj gönder</button>
+          {conversation && <a href={`#/mesajlar/${conversation}`} role="status">
+            Mesaj gönderildi · Konuşmayı aç
+          </a>}
         </div>
-      )}
+      </form>
       {row.status === "completed" &&
         (reviewed ? (
           <p role="status">Değerlendirmen kaydedildi.</p>
@@ -215,7 +285,7 @@ function ExchangeCard({ row, profile, person, update }) {
   );
 }
 
-export function Exchanges() {
+export function Exchanges({ id }) {
   const { profile } = useApp();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -253,6 +323,7 @@ export function Exchanges() {
     <section className="paper pad stack">
       <div className="row between">
         <h1>Takaslarım</h1>
+        {id && <a href="#/takaslar">Tüm takaslar</a>}
         <button className="btn outline" onClick={() => refresh(version + 1)}>
           Yenile
         </button>
@@ -261,10 +332,12 @@ export function Exchanges() {
         <Failure message={error} retry={() => refresh(version + 1)} />
       ) : !data ? (
         <Loading />
+      ) : id && !data.rows.some((row) => String(row.id) === String(id)) ? (
+        <p>Takas bulunamadı.</p>
       ) : !data.rows.length ? (
         <p>Henüz takas teklifi yok.</p>
       ) : (
-        data.rows.map((row) => (
+        data.rows.filter((row) => !id || String(row.id) === String(id)).map((row) => (
           <ExchangeCard
             key={row.id}
             row={row}

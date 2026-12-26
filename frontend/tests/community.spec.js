@@ -1,5 +1,81 @@
 import { expect, test } from "@playwright/test";
 
+for (const action of ["accept", "reject"]) {
+  test(`Takas kartından gönderilen mesajın içinden ${action} işlemi`, async ({ browser }) => {
+    const proposal = {
+      id: 4, sender_id: 15, receiver_id: 21, offered_service_id: 77, requested_service_id: 78,
+      status: "pending", terms: "Karşılıklı hizmet takası", message: "Cumartesi",
+    };
+    const first = { id: 77, title: "İngilizce", owner: "Ali", type: "offered", description: "Konuşma pratiği" };
+    const second = { id: 78, title: "Gitar", owner: "Halil", type: "offered", description: "Akustik gitar" };
+    const messages = [];
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    };
+    const root = "http://127.0.0.1:5191/#/";
+    async function login(actor) {
+      const page = await browser.newPage();
+      await page.addInitScript((token) => sessionStorage.setItem("emailCodeSession", token), String(actor).repeat(22));
+      await page.route("http://127.0.0.1:8199/**", async (route) => {
+        const request = route.request();
+        if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+        const path = new URL(request.url()).pathname;
+        if (path === "/exchanges/4/messages") {
+          expect(actor).toBe(15);
+          const message = { id: 1, sender_id: 15, conversation_id: 12, exchange_id: 4,
+            created_at: "2026-01-01T12:00:00Z", ...request.postDataJSON() };
+          messages.push(message);
+          return route.fulfill({ headers, json: message });
+        }
+        if (path === `/exchanges/4/${action}`) {
+          expect(actor).toBe(21);
+          proposal.status = action === "accept" ? "accepted" : "rejected";
+          return route.fulfill({ headers, json: proposal });
+        }
+        const data = {
+          "/users/me": { id: actor, name: actor === 15 ? "Ali" : "Halil" },
+          "/users/21": { id: 21, name: "Halil" },
+          "/users/15": { id: 15, name: "Ali" },
+          "/users/me/services": [actor === 15 ? first : second],
+          "/users/21/services": [second], "/users/15/services": [first],
+          "/exchanges": [proposal], "/exchanges/4/details": { ...proposal, offered: first, requested: second },
+          "/conversations": [{ id: 12, name: actor === 15 ? "Halil" : "Ali",
+            last_message: messages[0]?.body, last_exchange_id: 4 }],
+          "/conversations/12/messages": messages,
+        };
+        return route.fulfill({ headers, json: data[path] ?? [] });
+      });
+      return page;
+    }
+    const sender = await login(15);
+    const receiver = await login(21);
+    try {
+      await sender.goto(root + "takaslar");
+      await sender.getByLabel("Takas mesajı").fill("Saat üç uygun mu?");
+      await sender.getByRole("button", { name: "Mesaj gönder" }).click();
+      await sender.getByText("Konuşmayı aç").click();
+      await sender.getByRole("button", { name: /Takas #4/ }).click();
+      await expect(sender.getByRole("dialog")).toContainText("Cumartesi");
+      await expect(sender.getByRole("button", { name: "Kabul et" })).toHaveCount(0);
+      await receiver.goto(root + "mesajlar/12");
+      await expect(receiver.getByRole("log")).toContainText("Saat üç uygun mu?");
+      await receiver.getByRole("button", { name: /Ali · Takas #4/ }).click();
+      const dialog = receiver.getByRole("dialog");
+      await expect(dialog).toContainText("Konuşma pratiği");
+      await expect(dialog).toContainText("Akustik gitar");
+      await dialog.getByRole("button", { name: action === "accept" ? "Kabul et" : "Reddet" }).click();
+      await expect(dialog).toContainText(action === "accept" ? "Kabul edildi" : "Reddedildi");
+      await dialog.getByText("Takaslarımda aç").click();
+      await expect(receiver).toHaveURL(root + "takaslar/4");
+      await expect(receiver.getByText("İngilizce ⇄ Gitar")).toBeVisible();
+    } finally {
+      await Promise.all([sender.close(), receiver.close()]);
+    }
+  });
+}
+
 for (const screen of ["mesajlar", "takaslar"]) {
   test(`Açık ${screen} ekranı yeni gelen kaydı kendiliğinden gösterir`, async ({ page }) => {
     const headers = {

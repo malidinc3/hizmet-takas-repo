@@ -87,6 +87,26 @@ class ExchangeService:
         with self._connect() as connection:
             return self._get(connection, actor, exchange_id)
 
+    def details(self, actor: int, exchange_id: int):
+        with self._connect() as connection:
+            proposal = self._get(connection, actor, exchange_id)
+            listings = connection.execute(
+                """SELECT l.id, u.name AS owner, COALESCE(l.title, s.name) AS title,
+                          l.description, l.delivery_mode, c.name AS city
+                   FROM public.user_services l
+                   JOIN public.users u ON u.id = l.user_id
+                   JOIN public.skills s ON s.id = l.skill_id
+                   LEFT JOIN public.cities c ON c.id = l.city_id
+                   WHERE l.id IN (%s, %s)""",
+                (proposal.offered_service_id, proposal.requested_service_id),
+            ).fetchall()
+            by_id = {row["id"]: row for row in listings}
+            return {
+                **proposal.model_dump(),
+                "offered": by_id[proposal.offered_service_id],
+                "requested": by_id[proposal.requested_service_id],
+            }
+
     def act(self, actor: int, exchange_id: int, action: ExchangeAction) -> ExchangeRead:
         with self._connect() as connection:
             proposal = self._get(connection, actor, exchange_id, lock=True)

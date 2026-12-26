@@ -49,6 +49,7 @@ Seed tekrar çalıştırılabilir. `DATABASE_URL` ayarlıysa katalog `public.ski
 | 007–008 | İlan duraklatma, deneyim seviyesi, ihtiyaç önceliği, ilçeler ve profil ayrıntıları |
 | 009 | Kullanıcı engelleme, mesaj ve bildirim indeksleri, dört bildirim tetikleyicisi |
 | 010 | Portföy öğesini sahibinin ilanına bağlayan yabancı anahtar |
+| 014 | [Takas mesajları](../backend/db/migrations/014_exchange_messages.sql) için isteğe bağlı `messages.exchange_id → exchanges.id` bağlantısı. Mevcut mesajlar boş bağlantıyla korunur. |
 | 011 | Kategori inceleme durumu, ilan başlığı, discoverable_services görünümü ve takas ilanı denetimi |
 
 Mevcut kategoriler 011 ile varsayılan olarak onaylı sayılır. Kategori onayı, takas önerilerinin admin tarafından onaylanmasından ayrı bir işlemdir. Bu güncellemede demo veya ilçe verisi yüklenmedi.

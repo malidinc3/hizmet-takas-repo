@@ -85,6 +85,11 @@ def send_message(id: IdPath, data: MessageCreate, actor: CurrentProfileId, reque
     return service(request).send(actor, id, data.body)
 
 
+@router.post("/exchanges/{id}/messages", status_code=201)
+def send_exchange_message(id: IdPath, data: MessageCreate, actor: CurrentProfileId, request: Request):
+    return service(request).send_exchange_message(actor, id, data.body)
+
+
 @router.get("/notifications")
 def list_notifications(actor: CurrentProfileId, request: Request, limit: PageSize = 30, before_id: Cursor = None, unread: bool = False):
     return service(request).notifications(actor, limit, before_id, unread)

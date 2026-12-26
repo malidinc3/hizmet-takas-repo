@@ -58,11 +58,31 @@ export function useInboxRefresh(actor, refresh) {
   }, [actor, refresh]);
 }
 
-export const fetchSkills = () => apiRequest("/skills?include_category=true");
-export const fetchCities = async () => {
-  const rows = await apiRequest("/cities");
-  return Array.isArray(rows) ? rows : [];
-};
+const catalogRequests = new Map();
+
+function publicCatalog(path, ttl) {
+  const cached = catalogRequests.get(path);
+  if (cached && cached.expires > Date.now()) return cached.request;
+
+  const entry = { expires: Infinity };
+  entry.request = apiRequest(path).then((rows) => {
+    if (!Array.isArray(rows)) {
+      catalogRequests.delete(path);
+      return [];
+    }
+    entry.expires = Date.now() + ttl;
+    return rows;
+  }).catch((error) => {
+    catalogRequests.delete(path);
+    throw error;
+  });
+  catalogRequests.set(path, entry);
+  return entry.request;
+}
+
+export const fetchSkills = () => publicCatalog("/skills?include_category=true", 60_000);
+export const fetchDistricts = (cityId) => publicCatalog(`/cities/${cityId}/districts`, 600_000);
+export const fetchCities = () => publicCatalog("/cities", 600_000);
 
 export const deliveryNames = { online: "Çevrim içi", in_person: "Yüz yüze", hybrid: "Her ikisi de" };
 export const levelNames = { beginner: "Başlangıç", intermediate: "Orta", advanced: "İleri", any: "Fark etmez" };
@@ -77,7 +97,7 @@ async function profileDetails(id, actor) {
     own ? [] : apiRequest(`/users/${id}/portfolio?limit=100`).catch(() => []),
   ]);
   const city = info?.city_id ? (own ? cities : await fetchCities().catch(() => [])).find((row) => row.id === info.city_id) : null;
-  const districts = city && info?.district_id ? await apiRequest(`/cities/${city.id}/districts`).catch(() => []) : [];
+  const districts = city && info?.district_id ? await fetchDistricts(city.id).catch(() => []) : [];
   return {
     cityCatalogue: cities,
     ...(city && { city: city.name, cityId: city.id, district: districts.find((row) => row.id === info.district_id)?.name || "" }),
@@ -94,7 +114,7 @@ export async function updateProfileLocation(profile) {
   const city = profile.cityCatalogue?.find((row) => row.name === profile.city);
   if (profile.cityCatalogue?.length) {
     if (profile.city && !city) throw new Error("Katalogdan bir il seç.");
-    const districts = city && profile.district ? await apiRequest(`/cities/${city.id}/districts`) : [];
+    const districts = city && profile.district ? await fetchDistricts(city.id) : [];
     const district = districts.find((row) => row.name === profile.district);
     if (profile.district && !district) throw new Error("Seçtiğin ilde geçerli bir ilçe seç.");
     await apiRequest("/users/me/location", "PATCH", { city_id: city?.id ?? null, district_id: district?.id ?? null }, profile.id);
@@ -106,10 +126,7 @@ export async function uploadAvatar(profile) {
   await apiRequest("/users/me/avatar", "PUT", contents, profile.id);
   return `${apiBase}/users/${profile.id}/avatar?v=${Date.now()}`;
 }
-export const fetchCategories = async () => {
-  const result = await apiRequest("/categories");
-  return Array.isArray(result) ? result : [];
-};
+export const fetchCategories = () => publicCatalog("/categories", 60_000);
 
 export function listingView(row, skills) {
   const skill = skills.find((item) => item.id === row.skill_id);
@@ -130,7 +147,7 @@ export function listingView(row, skills) {
 }
 
 export async function fetchPerson(id, actor, withReviews = false, catalog) {
-  const [user, listings, skills] = await Promise.all([
+  const [user, listings, skills, publicReviews, categories, extras, portfolio] = await Promise.all([
     apiRequest(
       id === "me" ? "/users/me" : `/users/${id}`,
       "GET",
@@ -139,14 +156,13 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
     ),
     id === "me" ? apiRequest("/users/me/services", "GET", undefined, actor) : apiRequest(`/users/${id}/services`),
     catalog ?? fetchSkills(),
-  ]);
-  const [rows, reviews, categories, extras, portfolio] = await Promise.all([
-    Array.isArray(listings) ? listings : apiRequest(`/users/${user.id}/services`),
-    withReviews ? apiRequest(`/users/${user.id}/reviews`) : [],
+    withReviews && id !== "me" ? apiRequest(`/users/${id}/reviews`) : [],
     id === "me" ? fetchCategories() : [],
     id === "me" || withReviews ? profileDetails(id, actor) : {},
     id === "me" ? apiRequest("/users/me/portfolio?limit=100", "GET", undefined, actor).catch(() => []) : [],
   ]);
+  const rows = Array.isArray(listings) ? listings : await apiRequest(`/users/${user.id}/services`);
+  const reviews = withReviews && id === "me" ? await apiRequest(`/users/${user.id}/reviews`) : publicReviews;
   const offered = rows
     .filter((row) => row.type === "offered")
     .map((row) => listingView(row, skills));

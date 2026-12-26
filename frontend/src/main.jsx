@@ -556,7 +556,7 @@ function App() {
   else if (path === "profil" && own)
     page = <Profile id="ben" tab={query.get("tab")} />;
   else if (path === "eslesmeler") page = <Matches />;
-  else if (path === "takaslar" && apiBase) page = <Exchanges />;
+  else if (path === "takaslar" && apiBase) page = <Exchanges id={id} />;
   else if (path === "takaslar") {
     page = (
       <section className="paper pad stack">

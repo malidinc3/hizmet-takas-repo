@@ -30,6 +30,7 @@ Eski profil ve temel ilan yanıtları aynı biçimi kullanır. Yeni alanlar değ
 | Alan | Uç noktalar |
 |---|---|
 | Mesajlaşma | `POST /conversations` (`user_id`), `GET /conversations`, `GET` ve `POST /conversations/{id}/messages` (`body`) |
+| Takas mesajı | `POST /exchanges/{id}/messages` yalnızca `body` alır. Sunucu alıcıyı takas taraflarından belirler ve mesajı aynı konuşmada `exchange_id` ile kaydeder. `GET /exchanges/{id}/details` taraflara teklifin güncel durumunu ve iki ilanı gösterir. Kabul ve ret mevcut uç noktaları kullanır. |
 | Bildirimler | `GET /notifications`, `PATCH /notifications/{id}/read`. Mesaj bildirimleri ilgili konuşmayı `conversation_id` alanında gösterir. Mesaj, teklif ve takas durumu bildirimleri veritabanı işlemiyle birlikte kaydedilir. |
 | Engelleme | `GET /blocks`, `PUT` ve `DELETE /blocks/{id}`. İki taraf arasında yeni mesaj, takas teklifi ve eşleşme engellenir. Geçmiş konuşmalar katılımcılara açık kalır. |
 | Şikâyet | `POST /reports`. `target_user_id`, `target_service_id` veya `target_message_id` alanlarından biri, `reason_code` ve isteğe bağlı `details` alır. |

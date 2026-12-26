@@ -35,6 +35,11 @@ def read_exchange(id: PositiveId, actor: CurrentProfileId, service: ExchangeDep)
     return service.get(actor, id)
 
 
+@router.get("/exchanges/{id}/details")
+def exchange_details(id: PositiveId, actor: CurrentProfileId, service: ExchangeDep):
+    return service.details(actor, id)
+
+
 @router.post("/exchanges/{id}/accept")
 def accept_exchange(id: PositiveId, actor: CurrentProfileId, service: ExchangeDep) -> ExchangeRead:
     return service.act(actor, id, "accept")

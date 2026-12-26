@@ -18,8 +18,7 @@ import {
   Failure,
 } from "./common";
 import { apiBase } from "./services/api";
-import { codeFor, deliveryNames, fetchCategories, fetchCities, fetchSkills, levelNames, searchCommunity, useApiData } from "./services/community";
-import { apiRequest } from "./services/api";
+import { codeFor, deliveryNames, fetchCategories, fetchCities, fetchDistricts, fetchSkills, levelNames, searchCommunity, useApiData } from "./services/community";
 import { buildCatalog } from "./discoverCatalog";
 import {
   CategorySlider,
@@ -137,7 +136,7 @@ export default function Discover({ query }) {
   );
   const cityId = cities.data?.find((city) => city.name === filter.city)?.id;
   const draftCityId = cities.data?.find((city) => city.name === (draft ? draft.city : filter.city))?.id;
-  const districts = useApiData(() => draftCityId ? apiRequest(`/cities/${draftCityId}/districts`) : Promise.resolve([]), [draftCityId]);
+  const districts = useApiData(() => draftCityId ? fetchDistricts(draftCityId) : Promise.resolve([]), [draftCityId]);
   const districtId = filter.districtId ?? districts.data?.find((row) => row.name === filter.district)?.id;
   const waitingForLocation = apiBase && filter.city && (!cities.data || (filter.district && !districtId && !districts.data));
   const remoteFilters = {
