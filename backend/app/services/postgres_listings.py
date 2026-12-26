@@ -85,6 +85,7 @@ class PostgresListingRepository:
                 SELECT {columns} FROM public.discoverable_services l JOIN public.skills s ON s.id = l.skill_id
                 {scores} {completed}
                 WHERE l.archived_at IS NULL AND l.paused_at IS NULL
+                  AND (%(exclude_user_id)s::bigint IS NULL OR l.user_id <> %(exclude_user_id)s)
                   AND (%(kind)s::text IS NULL OR l.type = %(kind)s)
                   AND (%(category_id)s::bigint IS NULL OR s.category_id = %(category_id)s)
                   AND (%(city_id)s::bigint IS NULL OR l.city_id = %(city_id)s)

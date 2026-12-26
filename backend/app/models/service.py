@@ -60,6 +60,7 @@ class SearchFilters:
     sort: SearchSort = "oldest"
     limit: int | None = None
     offset: int = 0
+    exclude_user_id: int | None = None
 
 
 class InvalidListingDetails(Exception):

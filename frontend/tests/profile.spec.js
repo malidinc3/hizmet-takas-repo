@@ -37,9 +37,26 @@ test("Profil sekmeleri, misafir işlemleri ve hizmet sahibi", async ({
   }
   await page.getByText("Hizmeti incele").nth(1).click();
   await expect(page.locator("h1")).toHaveText("Dijital illüstrasyon");
-  await expect(page.getByText("Örnek çalışma 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("Örnek çalışma 2", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Örnek çalışma 1", { exact: true })).toHaveCount(0);
   await expect(page.locator("main")).toContainText("Elif Yılmaz");
+  await expect(page.locator(".detail-overview")).toContainText("4.9/5");
+  await expect(page.locator(".detail-overview")).toContainText("Mesaj gönder");
+  await expect(page.locator(".detail-overview")).toContainText("Profili incele");
+  await page.getByRole("radio").nth(1).check();
+  await expect(page.locator(".detail-side").last()).toContainText("Gitar");
+  for (const width of [1200, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const sizes = await page.locator(".detail-side").evaluateAll((cards) =>
+      cards.map((card) => [card.offsetWidth, card.offsetHeight]),
+    );
+    expect(sizes[0]).toEqual(sizes[1]);
+  }
+  await expect(page.locator(".detail img")).toHaveCount(0);
+  await expect(page.getByText("Hizmet hakkında")).toHaveCount(0);
+  await expect(page.getByText("Kullanıcıyı engelle")).toHaveCount(0);
+  await page.getByRole("button", { name: "Hizmeti şikâyet et" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Önce giriş yap");
 });
 test("Kendi profili, şikâyet ve engelleme onayı", async ({ page }) => {
   await page.goto("/#/giris");

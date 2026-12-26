@@ -78,7 +78,7 @@ export function Reviews({ p, rows = publishedReviews(p), average = p.rating }) {
           </b>
           <small>{r.date}</small>
           <p>{r.text}</p>
-          <small>Tamamlanan takas · {r.exchange}</small>
+          {r.exchange && <small>Tamamlanan takas · {r.exchange}</small>}
         </article>
       ))}
       {count < reviews.length && (

@@ -545,6 +545,8 @@ function App() {
   else if (path === "kesfet") page = <Discover query={query} />;
   else if (path === "hizmet")
     page = <Detail id={id} service={query.get("service")} />;
+  else if (path === "profil" && apiBase && member && Number(id) === profile.id)
+    page = <Profile id="ben" tab={query.get("tab")} />;
   else if (path === "profil" && id !== "ben")
     page = <Profile id={id} tab={query.get("tab")} />;
   else if (

@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -38,6 +40,21 @@ def test_list_skills_without_demo(monkeypatch):
     assert skills
     assert all(skill["id"] > 0 and skill["name"] for skill in skills)
     assert len({skill["id"] for skill in skills}) == len(skills)
+
+
+def test_search_excludes_signed_in_owner_before_pagination(local_app_client, payload):
+    app, client = local_app_client
+    own = client.post("/services", json=payload).json()
+    other = client.post("/users", json={"name": "Diğer", "email": "other@example.test"}).json()
+    app.dependency_overrides[get_current_profile_id] = lambda: other["id"]
+    listing = client.post("/services", json=payload).json()
+    assert client.get("/search?limit=1").json() == [own]
+    app.state.email_code_mode = True
+    app.state.email_code_auth = SimpleNamespace(session=lambda token: own["user_id"])
+    response = client.get("/search?limit=1", headers={"Authorization": "Bearer " + "a" * 43})
+    assert response.json() == [listing]
+    assert response.headers["cache-control"] == "private, no-store"
+    assert client.get("/search", headers={"Authorization": "Bearer invalid"}).status_code == 401
 
 
 def test_catalog_metadata_pause_and_search_filters(client, payload):

@@ -131,6 +131,8 @@ E-postaya bağlı şifreli bir hesap zaten varsa geçerli kayıt kodu doğruland
 - Optional `type` accepts `offered` or `wanted`. When supplied, both the keyword and type must match. Omitting `q` or supplying a blank value skips keyword filtering. Omitting `type` includes both types. Invalid query parameters return 422.
 - The 200 response is an array with the same listing fields as `GET /users/{id}/services`, ordered by ascending listing ID. No results returns `[]`. Search reads the current active listings, so updates and deletions are reflected immediately.
 
+Oturumla yapılan `GET /search` çağrılarında kullanıcının kendi ilanları sayfalamadan önce çıkarılır. Misafir araması herkese açık ilanları gösterir. Kendine takas teklifi göndermek 409 döndürür.
+
 ## Exchanges, reviews and matching
 
 Admin listesi uygun kartlara ek olarak her sayfada düşük puan ve koşul uyuşmazlığı gruplarından ayrı ayrı onda bir örnek gösterir. Aynı aday kümesi için örnek seçimi sabittir. Karar isteğindeki isteğe bağlı `seconds` alanı 0–86400 arası geçen süredir. Kontrol örneğinde olumlu karar kaçırılan uygun takası işaretler. Kullanıcı önerileri yalnız `ready` grubunda onaylanmış ve güncel içerikle eşleşen ilanlardan üretilir.

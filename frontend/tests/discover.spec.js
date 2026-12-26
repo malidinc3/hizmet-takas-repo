@@ -55,6 +55,40 @@ test("Katalog kimlikleri benzersiz ve eski ilanların tümü eşleşiyor", () =>
     expect(catalog.findByName(alias)?.name).toBe(name);
 });
 
+test("Üye kendi ilanını keşfette görmez ve kendi bağlantısından teklif gönderemez", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
+  const own = { id: 9, user_id: 15, type: "offered", skill_id: 7, description: "Kendi ilanım" };
+  const other = { ...own, id: 10, user_id: 21, description: "Başka ilan" };
+  const data = {
+    "/users/me": { id: 15, name: "Ali" },
+    "/users/15": { id: 15, name: "Ali" },
+    "/users/me/services": [own],
+    "/users/15/services": [own],
+    "/users/21": { id: 21, name: "Halil" },
+    "/users/21/services": [other],
+    "/categories": [{ id: 1, name: "Eğitim" }],
+    "/skills": [{ id: 7, name: "Matematik Özel Ders", category_id: 1 }],
+    "/search": [own, other],
+  };
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+    return route.fulfill({ headers, json: data[path] ?? [] });
+  });
+  const root = "http://127.0.0.1:5191/#/";
+  for (const query of ["cat=0&sonuclar=1", "q=Matematik"]) {
+    await page.goto(root + "kesfet?" + query);
+    await expect(page.locator(".person")).toHaveCount(1);
+    await expect(page.locator(".person")).toContainText("Halil");
+  }
+  await page.goto(root + "hizmet/15?service=9");
+  await expect(page.getByText("Bu ilan sana ait")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Takas teklifi gönder" })).toHaveCount(0);
+  await page.goto(root + "profil/15");
+  await expect(page.getByText("Profili düzenle")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Takas teklifi gönder" })).toHaveCount(0);
+});
+
 test("Kategori ve arama kartlarında fotoğraf, il ve uygun ilçe görünür", async ({ page }) => {
   const requests = [];
   await page.route("http://127.0.0.1:8199/**", (route) => {

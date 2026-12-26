@@ -146,7 +146,9 @@ export function listingView(row, skills) {
   };
 }
 
-export async function fetchPerson(id, actor, withReviews = false, catalog, { withAvatar = false, withLocation = false } = {}) {
+export async function fetchPerson(id, actor, withReviews = false, catalog, {
+  withAvatar = false, withLocation = false, withPortfolio = withReviews,
+} = {}) {
   const [user, listings, skills, publicReviews, categories, extras, portfolio, avatar] = await Promise.all([
     apiRequest(
       id === "me" ? "/users/me" : `/users/${id}`,
@@ -157,8 +159,8 @@ export async function fetchPerson(id, actor, withReviews = false, catalog, { wit
     id === "me" ? apiRequest("/users/me/services", "GET", undefined, actor) : apiRequest(`/users/${id}/services`),
     catalog ?? fetchSkills(),
     withReviews && id !== "me" ? apiRequest(`/users/${id}/reviews`) : [],
-    id === "me" ? fetchCategories() : [],
-    id === "me" || withReviews || withLocation ? profileDetails(id, actor, id !== "me" && withReviews) : {},
+    id === "me" || withReviews ? fetchCategories() : [],
+    id === "me" || withReviews || withLocation ? profileDetails(id, actor, id !== "me" && withPortfolio) : {},
     id === "me" ? apiRequest("/users/me/portfolio?limit=100", "GET", undefined, actor).catch(() => []) : [],
     withAvatar && !withLocation && !withReviews ? apiRequest(`/users/${id}/details`).catch(() => null) : null,
   ]);
@@ -201,7 +203,7 @@ export async function fetchPerson(id, actor, withReviews = false, catalog, { wit
   };
 }
 
-export async function searchCommunity(query = "", { catalog, matches, filters = {} } = {}) {
+export async function searchCommunity(query = "", { catalog, matches, filters = {}, viewerId } = {}) {
   const params = new URLSearchParams({
     type: "offered",
     q: query,
@@ -211,11 +213,11 @@ export async function searchCommunity(query = "", { catalog, matches, filters = 
     else if (value != null && value !== "") params.set(key, value);
   }
   const [found, skills] = await Promise.all([
-    apiRequest(`/search?${params}`),
+    apiRequest(`/search?${params}`, "GET", undefined, viewerId),
     catalog ?? fetchSkills(),
   ]);
   const pageSize = filters.limit ? filters.limit - 1 : found.length;
-  const visible = found.slice(0, pageSize);
+  const visible = found.filter((row) => row.user_id !== viewerId).slice(0, pageSize);
   const rows = matches ? visible.filter(matches) : visible;
   const ids = [...new Set(rows.map((row) => row.user_id))];
   const [people, cities] = await Promise.all([

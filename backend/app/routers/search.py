@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Header, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.models.service import DeliveryMode, ExperienceLevel, SearchFilters, SearchSort, ServiceListing, ServiceType
 from app.routers.services import ListingServiceDep
+from app.routers.profiles import get_current_profile_id
 from app.schemas.input import UserText
 from app.schemas.service import ServiceRead
 
@@ -31,5 +32,14 @@ class SearchQuery(BaseModel):
 def search_services(
     service: ListingServiceDep,
     query: Annotated[SearchQuery, Query()],
+    request: Request,
+    response: Response,
+    authorization: Annotated[str | None, Header()] = None,
+    actor: Annotated[str | None, Header(alias="X-Local-Demo-User")] = None,
 ) -> list[ServiceListing]:
-    return service.search(query.q, query.type, SearchFilters(**query.model_dump(exclude={"q", "type"})))
+    viewer = None
+    if authorization is not None or actor is not None:
+        viewer = get_current_profile_id(request, actor, authorization)
+        response.headers["Cache-Control"] = "private, no-store"
+    filters = SearchFilters(**query.model_dump(exclude={"q", "type"}), exclude_user_id=viewer)
+    return service.search(query.q, query.type, filters)

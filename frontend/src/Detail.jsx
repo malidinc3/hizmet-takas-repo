@@ -1,15 +1,18 @@
 import React, { useState } from "react";
-import { ArrowLeftRight, Share2 } from "lucide-react";
-import { people, locationText, categories } from "./data";
+import "./detail.css";
+import { ArrowLeftRight, Flag, MessageCircle, Share2, Star, UserRound } from "lucide-react";
+import { people, locationText } from "./data";
 import { Avatar, useApp, Failure, Loading, useShare } from "./common";
-import { Gallery, Reviews } from "./components/ProfileMedia";
-import { getService } from "./services/profileService";
+import { Reviews } from "./components/ProfileMedia";
+import { getService, profileContent } from "./services/profileService";
 import { apiBase } from "./services/api";
 import { fetchPerson, useApiData } from "./services/community";
 export function Detail({ id, service }) {
+  const { blocked, action, member, profile } = useApp();
+  const own = apiBase && member && Number(id) === profile.id;
   const remote = useApiData(
-    () => fetchPerson(Number(id), undefined, true),
-    [id],
+    () => own ? Promise.resolve(null) : fetchPerson(Number(id), undefined, true, undefined, { withPortfolio: false }),
+    [id, own],
   );
   const person = apiBase ? remote.data : people[id];
   const listing =
@@ -21,180 +24,114 @@ export function Detail({ id, service }) {
     : Number.isInteger(person?.id)
       ? getService(person, Number(service ?? 0))
       : null;
-  const { blocked, action, member, profile } = useApp(),
-    share = useShare();
+  const share = useShare();
   const [selected, choose] = useState(0),
-    [all, expand] = useState(false),
-    [more, read] = useState(false);
+    [all, expand] = useState(false);
   if (id === "kaldirildi")
     return <Failure message="Hizmet yayından kaldırılmış" />;
+  if (own)
+    return <section className="paper pad stack">
+      <h1>Bu ilan sana ait</h1>
+      <a className="btn" href="#/profil/ben">Hizmetlerimi yönet</a>
+    </section>;
   if (apiBase && remote.error) return <Failure message={remote.error} />;
   if (apiBase && !remote.data) return <Loading />;
   if (!Number.isInteger(p?.id)) return <Failure message="Hizmet bulunamadı" />;
   if (blocked.includes(p.id)) return <Failure message="Hizmete erişilemiyor" />;
-  const want = p.wants[selected],
-    meta = [p.mode, p.level, locationText(p)].filter(Boolean).join(" · ");
+  const { needs, reviews } = profileContent(p, false);
+  const selectedNeed = needs[selected];
+  const categoryName = (item) =>
+    item.category || p.categories?.find((category) => category.id === item.categoryId)?.name;
+  const meta = [categoryName(p), p.mode, p.level, locationText(p)].filter(Boolean).join(" · ");
+
   return (
     <div className="detail stack">
-      <section className="mint pad round two">
+      <section className="detail-overview mint pad round">
         <div className="stack">
           <button className="link" onClick={share}>
-            <Share2 /> Paylaş
+            <Share2 size={18} /> Paylaş
           </button>
           <h1>{p.title}</h1>
           <p>{p.description}</p>
           <small>{meta}</small>
         </div>
-        <img className="cover" src={p.cover} alt={p.title} />
+        <div className="detail-owner stack">
+          <div className="row">
+            <Avatar p={p.remote ? p : { ...p, image: "" }} size={64} />
+            <div>
+              <h2>{p.name}</h2>
+              {reviews.length > 0 && (
+                <small>
+                  <Star aria-hidden="true" /> {p.rating}/5 · {reviews.length} değerlendirme
+                </small>
+              )}
+            </div>
+          </div>
+          {p.bio && <p>{p.bio}</p>}
+          <div className="row">
+            <a className="btn" href={"#/profil/" + p.id}>
+              <UserRound size={18} /> Profili incele
+            </a>
+            <button className="btn outline" onClick={() => action("Mesaj gönder", p)}>
+              <MessageCircle size={18} /> Mesaj gönder
+            </button>
+          </div>
+        </div>
       </section>
+
       <section className="paper pad stack center">
         <h2>Birlikte takas yapalım!</h2>
         <div className="exchange">
-          <div className="mint pad round">
+          <div className="mint round detail-side">
             <small>Alacağın hizmet</small>
             <h3>{p.title}</h3>
+            {categoryName(p) && <small>{categoryName(p)}</small>}
           </div>
-          <ArrowLeftRight className="large" />
-          <div className="lilac pad round stack">
-            <b>
-              {p.wants.length
-                ? "Sunabileceğin hizmeti seç"
-                : "Bu kullanıcı henüz ihtiyaç eklememiş."}
-            </b>
-            {p.wants.slice(0, all ? undefined : 2).map((w, i) => (
-              <label className="row" key={w}>
-                <input
-                  type="radio"
-                  name="need"
-                  checked={selected === i}
-                  onChange={() => choose(i)}
-                />
-                {w}
+          <ArrowLeftRight aria-hidden="true" />
+          <div className="lilac round detail-side">
+            <small>Sunabileceğin hizmet</small>
+            {selectedNeed ? (
+              <>
+                <h3>{selectedNeed.title}</h3>
+                {categoryName(selectedNeed) && <small>{categoryName(selectedNeed)}</small>}
+                <p>{selectedNeed.description}</p>
+              </>
+            ) : <p>Bu kullanıcı henüz ihtiyaç eklememiş.</p>}
+          </div>
+        </div>
+        {needs.length > 1 && (
+          <fieldset className="detail-choices">
+            <legend>Sunabileceğin hizmeti seç</legend>
+            {needs.slice(0, all ? undefined : 2).map((need, i) => (
+              <label key={need.id ?? i}>
+                <input type="radio" name="need" checked={selected === i} onChange={() => choose(i)} />
+                {need.title}
               </label>
             ))}
-            {p.wants.length > 2 && (
-              <button
-                className="link"
-                onClick={() => {
-                  if (all && selected > 1) choose(0);
-                  expand(!all);
-                }}
-              >
+            {needs.length > 2 && (
+              <button className="link" onClick={() => {
+                if (all && selected > 1) choose(0);
+                expand(!all);
+              }}>
                 {all ? "Daha az göster" : "Diğer ihtiyaçlar"}
               </button>
             )}
-          </div>
-        </div>
-        <b>{want && `${p.title} ⇄ ${want}`}</b>
-        <button
-          className="btn"
-          onClick={() => action("Takas teklif et", p, want)}
-        >
+          </fieldset>
+        )}
+        <button className="btn" onClick={() => action("Takas teklif et", p, selectedNeed?.title)}>
           Takas teklifi gönder
         </button>
         {!member && (
           <p className="mint round reminder">
-            Teklif ve mesaj göndermek için{" "}
-            <a href="#/giris" className="link">
-              giriş yap
-            </a>
-            .
+            Teklif ve mesaj göndermek için <a href="#/giris" className="link">giriş yap</a>.
           </p>
         )}
       </section>
-      <section className="paper pad stack">
-        <h2>Hizmet hakkında</h2>
-        <p>
-          {p.description}{" "}
-          {!p.remote &&
-            more &&
-            "Önce neye ihtiyacın olduğunu konuşalım. Ardından örnekler üzerinden ilerleyip çalışmamızı birlikte değerlendirelim."}
-        </p>
-        {!p.remote && (
-          <button className="link" onClick={() => read(!more)}>
-            {more ? "Kısalt" : "Devamını oku"}
-          </button>
-        )}
-        <small>{[categories[p.cat], meta].filter(Boolean).join(" · ")}</small>
-      </section>
-      <section className="paper pad stack">
-        <h2>Bu yeteneğin sahibi.</h2>
-        <div className="step">
-          <Avatar p={p} size={86} />
-          <div>
-            <h3>{p.name}</h3>
-            <small>
-              {locationText(p)} {p.rating != null && `· ★ ${p.rating}`}{" "}
-              {!p.remote && `· ${p.swaps} takas`}
-            </small>
-            <p>{p.bio}</p>
-          </div>
-        </div>
-        <div className="row">
-          <a className="btn" href={"#/profil/" + p.id}>
-            Profili incele
-          </a>
-          <button
-            className="btn outline"
-            onClick={() => action("Mesaj gönder", p)}
-          >
-            Mesaj gönder
-          </button>
-        </div>
-      </section>
-      <section className="stack">
-        <h2>Sen de yardımcı olabilirsin!</h2>
-        {p.wants.slice(0, all ? undefined : 2).map((w, i) => (
-          <details className="lilac round pad" key={w}>
-            <summary>{w}</summary>
-            <p>
-              {p.remote
-                ? p.wanted[i]?.description
-                : people.find((x) => x.title === w)?.description}
-            </p>
-            {!p.remote && (
-              <p>
-                {categories[people.find((x) => x.title === w)?.cat]} · Orta ·{" "}
-                {p.mode} · Öncelik {i ? "Normal" : "Yüksek"}
-              </p>
-            )}
-            <button
-              className="btn"
-              onClick={() => {
-                choose(i);
-                action("Takas teklif et", p, w);
-              }}
-            >
-              Bu hizmeti sunabilirim
-            </button>
-          </details>
-        ))}
-        {p.wants.length > 2 && (
-          <button
-            className="link"
-            onClick={() => {
-              expand(!all);
-              if (all && selected > 1) choose(0);
-            }}
-          >
-            {all ? "Kapat" : "Tüm ihtiyaçları göster"}
-          </button>
-        )}
-      </section>
-      <Gallery
-        p={p}
-        works={p.remote && member && profile.id === p.id
-          ? profile.portfolio?.filter(work => work.serviceId === p.listingId)
-          : p.remote ? p.portfolio?.filter(work => work.serviceId === p.listingId) : undefined}
-      />
-      <Reviews p={p} />
-      <div className="row">
-        {["Hizmeti şikâyet et", "Kullanıcıyı engelle"].map((t) => (
-          <button className="link" key={t} onClick={() => action(t, p)}>
-            {t}
-          </button>
-        ))}
-      </div>
+
+      {reviews.length > 0 && <Reviews p={p} rows={reviews} />}
+      <button className="detail-report" onClick={() => action("Hizmeti şikâyet et", p)}>
+        <Flag aria-hidden="true" size={21} /> Hizmeti şikâyet et
+      </button>
     </div>
   );
 }

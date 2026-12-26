@@ -5,6 +5,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.routers.profiles import get_current_profile_id
+
+
+def test_self_offer_rejected_before_database_write():
+    app = create_app(database_url="postgresql://127.0.0.1/test")
+    app.dependency_overrides[get_current_profile_id] = lambda: 15
+    with TestClient(app) as client:
+        response = client.post("/exchanges", json={
+            "receiver_id": 15, "offered_service_id": 12, "requested_service_id": 13,
+        })
+        assert response.status_code == 409
 
 
 def test_new_routes_require_identity_or_database():

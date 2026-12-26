@@ -104,7 +104,8 @@ function SearchInput({ value, onFocus, ...props }) {
 }
 
 export default function Discover({ query }) {
-  const { blocked, profile } = useApp();
+  const { blocked, profile, member } = useApp();
+  const viewerId = apiBase && member ? profile.id : undefined;
   const skills = useApiData(fetchSkills, []);
   const approvedCategories = useApiData(fetchCategories, []);
   const cities = useApiData(fetchCities, []);
@@ -180,6 +181,7 @@ export default function Discover({ query }) {
     () =>
       results && skills.data && !waitingForLocation
         ? searchCommunity(searchText, {
+            viewerId,
             catalog: skills.data,
             filters: remoteFilters,
             matches: service
@@ -187,13 +189,14 @@ export default function Discover({ query }) {
               : undefined,
           })
         : Promise.resolve({ items: [], hasNext: false }),
-    [results, searchText, service, skills.data, waitingForLocation, JSON.stringify(remoteFilters)],
+    [results, searchText, service, skills.data, waitingForLocation, viewerId, JSON.stringify(remoteFilters)],
   );
   const pending = apiBase && (!skills.data || !remote.data || q !== searchText || waitingForLocation);
   const list = (apiBase ? (remote.data?.items ?? []) : people).filter((p) => {
     const offered = catalog.serviceFor(p);
     return (
       !blocked.includes(p.id) &&
+      p.id !== viewerId &&
       (!service || offered === service) &&
       (cat === -1 ||
         (offered ? offered.categoryIds.includes(cat) : p.cat === cat)) &&

@@ -75,6 +75,7 @@ class InMemoryServiceRepository:
                 listing
                 for listing in self._services.values()
                 if not listing.paused and (kind is None or listing.type == kind)
+                and listing.user_id != filters.exclude_user_id
                 and (filters.category_id is None or (skills.get(listing.skill_id) and skills[listing.skill_id].category_id == filters.category_id))
                 and (filters.city_id is None or listing.city_id == filters.city_id)
                 and (not filters.skill_ids or listing.skill_id in filters.skill_ids)
