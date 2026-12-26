@@ -150,6 +150,11 @@ class ExchangeService:
                 (exchange_id, actor, data.rating, data.comment),
             ).fetchone()
             reviewee = proposal.receiver_id if actor == proposal.sender_id else proposal.sender_id
+            connection.execute(
+                """INSERT INTO public.notifications (recipient_id, kind, exchange_id)
+                   VALUES (%s, 'review_received', %s)""",
+                (reviewee, exchange_id),
+            )
             return ReviewRead.model_validate({**row, "reviewee_id": reviewee})
 
     def published_reviews(self, user_id: int) -> list[ReviewRead]:

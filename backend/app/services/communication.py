@@ -124,6 +124,25 @@ class Communication:
                 (conversation_id, actor, recipient, body),
             ).fetchone()
 
+    def unread_counts(self, actor):
+        with self.connection() as connection:
+            return connection.execute(
+                """SELECT count(*) AS notifications, count(message_id) AS messages
+                   FROM public.notifications WHERE recipient_id = %s AND read_at IS NULL""",
+                (actor,),
+            ).fetchone()
+
+    def read_conversation(self, actor, conversation_id, through_id):
+        with self.connection() as connection:
+            self.conversation(connection, actor, conversation_id)
+            connection.execute(
+                """UPDATE public.notifications n SET read_at = now()
+                   FROM public.messages m WHERE n.message_id = m.id
+                   AND n.recipient_id = %s AND n.read_at IS NULL
+                   AND m.conversation_id = %s AND m.id <= %s""",
+                (actor, conversation_id, through_id),
+            )
+
     def notifications(self, actor, limit, before, unread):
         with self.connection() as connection:
             return connection.execute(

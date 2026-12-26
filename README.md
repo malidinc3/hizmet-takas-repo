@@ -19,6 +19,7 @@ Eşleştirme, ortak API sözleşmesi ve entegrasyon testleri ekipçe değerlendi
 
 | Alan | Tamamlanan çalışma ve ekip için anlamı |
 |---|---|
+| Bildirimler | Ali i?in `GET /notifications/counts` ve `PATCH /conversations/{id}/read?through_id=?` eklendi. Nesibe i?in mesaj ve bildirim saya?lar? ile de?erlendirme bildirimi ba?land?. ?ema ve demo verisi ayn?, iki uygulama birlikte g?ncellenmeli. |
 | Yapay zekâ motoru | MiniLM, aynı kategoride farklı beceri adlarıyla açılan ilanları da değerlendiriyor. İlan başlığı ve açıklaması iki yönde puanlanıyor. Deneyim seviyesi asgari koşul olarak uygulanıyor. İhtiyaç önceliği, uygun adayların sırasını belirliyor. Tekrarlanan metinler için vektör önbelleği kullanılıyor. |
 | Eşleşme ekranları | Nesibe’nin kullandığı `GET /matches` yanıtında uyum puanı ve iki yönün gerekçesi bulunuyor. Yerel backend `MATCHING_MODE=reviewed` ile çalışıyor. Adminin onayladığı dört ilan güncelliğini koruduğu sürece iki kullanıcı da aynı takası görebiliyor. |
 | Admin kararları | Ali’nin ayrı bir veritabanı kurarken sırayla uygulayacağı 012 ve 013 migration’ları ortak Supabase’e uygulandı. Karar, inceleyen kişi, not, kart türü ve inceleme süresi saklanıyor. Düşük puan ve koşul uyuşmazlığı gruplarından alınan %10’luk kontrol örnekleri, motorun kaçırdığı uygun takasları ölçmek için kullanılıyor. |

@@ -108,6 +108,13 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
     () => request(`/conversations/${id}/messages${before ? `?before_id=${before}` : ""}`),
     [id, actor, version, before], true,
   );
+  useEffect(() => {
+    if (before || !messages.data?.length) return;
+    const latest = Math.max(...messages.data.map((row) => row.id));
+    apiRequest(`/conversations/${id}/read?through_id=${latest}`, "PATCH", undefined, actor)
+      .then(() => window.dispatchEvent(new Event("inbox-read")))
+      .catch(() => {});
+  }, [messages.data, actor, id, before]);
   useLayoutEffect(() => {
     if (messages.data) history.current.scrollTop = before ? 0 : history.current.scrollHeight;
   }, [messages.data, before]);
@@ -210,7 +217,7 @@ export function Messages({ id }) {
   );
 }
 
-const noticeText = { message: "Yeni mesaj", exchange_pending: "Yeni takas teklifi", exchange_accepted: "Takas teklifi kabul edildi", exchange_rejected: "Takas teklifi reddedildi", exchange_cancelled: "Takas teklifi iptal edildi", exchange_completed: "Takas tamamlandı" };
+const noticeText = { review_received: "Yeni de?erlendirme ald?n", message: "Yeni mesaj", exchange_pending: "Yeni takas teklifi", exchange_accepted: "Takas teklifi kabul edildi", exchange_rejected: "Takas teklifi reddedildi", exchange_cancelled: "Takas teklifi iptal edildi", exchange_completed: "Takas tamamlandı" };
 export function Notifications() {
   const { actor, request, version, refresh, busy, error, act } = useCommunityRequest();
   useInboxRefresh(actor, refresh);
@@ -220,7 +227,10 @@ export function Notifications() {
     {error && <p className="error" role="alert">{error}</p>}
     <Loaded result={notices} empty="Henüz bildirimin yok.">{(rows) => <>
       {rows.map((row) => <article key={row.id} className="mint pad round row between"><div><a href={row.message_id ? `#/mesajlar${row.conversation_id ? `/${row.conversation_id}` : ""}` : "#/takaslar"}>{row.message_exchange_id ? "Yeni takas mesajı" : noticeText[row.kind] || row.kind}</a><p><small>{new Date(row.created_at).toLocaleString("tr-TR")}</small></p></div>
-        {!row.read_at && <button disabled={busy} onClick={() => act(() => request(`/notifications/${row.id}/read`, "PATCH"))}>Okundu olarak işaretle</button>}</article>)}
+        {!row.read_at && <button disabled={busy} onClick={() => act(async () => {
+          await request(`/notifications/${row.id}/read`, "PATCH");
+          window.dispatchEvent(new Event("inbox-read"));
+        })}>Okundu olarak işaretle</button>}</article>)}
       {rows.length === 30 && <button onClick={() => setBefore(rows.at(-1).id)}>Eski bildirimler</button>}
     </>}</Loaded>
     {before && <button onClick={() => setBefore(null)}>Yeni bildirimler</button>}

@@ -55,7 +55,33 @@ function currentRoute() {
   }
   return location.hash;
 }
-function Header({ member, logout, path, notify, capabilities }) {
+function Header({ member, logout, path, notify, capabilities, actor }) {
+  const [counts, setCounts] = useState({});
+  useEffect(() => {
+    if (!member || !actor || !apiBase) return;
+    let active = true;
+    let sequence = 0;
+    async function update() {
+      if (document.hidden) return;
+      const current = ++sequence;
+      try {
+        const result = await apiRequest("/notifications/counts", "GET", undefined, actor);
+        if (active && current === sequence) setCounts(result);
+      } catch {
+        // Keep the last counts until the next refresh.
+      }
+    }
+    update();
+    const timer = setInterval(update, 5000);
+    window.addEventListener("inbox-read", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("inbox-read", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [member, actor]);
   const [open, set] = useState("");
   useEffect(() => {
     function dismiss(e) {
@@ -111,17 +137,19 @@ function Header({ member, logout, path, notify, capabilities }) {
             {link("takaslar", "Takaslarım")}
             <button
               className="icon"
-              aria-label="Mesajlar"
+              aria-label={counts.messages ? `Mesajlar, ${counts.messages} okunmam??` : "Mesajlar"}
               onClick={() => apiBase ? go("/mesajlar") : notify("Demo hesabında henüz mesaj yok.")}
             >
               <MessageCircle />
+              {counts.messages > 0 && <span className="inbox-count">{counts.messages}</span>}
             </button>
             <button
               className="icon"
-              aria-label="Bildirimler"
+              aria-label={counts.notifications ? `Bildirimler, ${counts.notifications} okunmam??` : "Bildirimler"}
               onClick={() => apiBase ? go("/bildirimler") : notify("Yeni bildirim yok.")}
             >
               <Bell />
+              {counts.notifications > 0 && <span className="inbox-count">{counts.notifications}</span>}
             </button>
             <button
               className="icon"
@@ -595,7 +623,8 @@ function App() {
         document.getElementById("main-content").focus();
       }}>İçeriğe geç</a>
       {!restoring && !restoreError && <Header
-        key={"nav" + hash + member}
+        actor={profile.id}
+        key={"nav" + hash + member + profile.id}
         {...{ member, logout, path, notify, capabilities }}
       />}
       <main

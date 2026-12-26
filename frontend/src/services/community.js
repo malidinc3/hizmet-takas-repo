@@ -37,7 +37,7 @@ export function useInboxRefresh(actor, refresh) {
         const [notice] = await apiRequest("/notifications?limit=1", "GET", undefined, actor);
         if (!active) return;
         const next = notice?.id ?? 0;
-        if (latest !== undefined && latest !== next) refresh((value) => value + 1);
+        if (latest !== next && (latest !== undefined || next > 0)) refresh((value) => value + 1);
         latest = next;
       } catch {
         // Keep the current view and retry on the next interval or when the tab returns.

@@ -90,6 +90,17 @@ def send_exchange_message(id: IdPath, data: MessageCreate, actor: CurrentProfile
     return service(request).send_exchange_message(actor, id, data.body)
 
 
+@router.get("/notifications/counts")
+def unread_counts(actor: CurrentProfileId, request: Request):
+    return service(request).unread_counts(actor)
+
+
+@router.patch("/conversations/{id}/read")
+def read_conversation(id: IdPath, actor: CurrentProfileId, request: Request, through_id: int = Query(gt=0)):
+    service(request).read_conversation(actor, id, through_id)
+    return {"read": True}
+
+
 @router.get("/notifications")
 def list_notifications(actor: CurrentProfileId, request: Request, limit: PageSize = 30, before_id: Cursor = None, unread: bool = False):
     return service(request).notifications(actor, limit, before_id, unread)

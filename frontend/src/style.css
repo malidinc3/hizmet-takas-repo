@@ -274,6 +274,22 @@ nav a.btn:hover {
   color: white;
 }
 nav .icon {
+  position: relative;
+}
+.inbox-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #b42336;
+  color: white;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+nav .icon {
   padding: 0;
 }
 nav .icon svg {
