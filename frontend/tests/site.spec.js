@@ -155,12 +155,13 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.getByRole("button", { name: "Hizmet ekle" }).click();
   await p.getByRole("combobox", { name: "Kategori" }).selectOption("new");
   await p.getByLabel("Hizmet adı", { exact: true }).fill("Serbest hizmet başlığı");
-  await p.getByLabel("Açıklama").fill("Örnek");
+  const description = "Bu hizmet kapsamında başlangıç seviyesinde birebir uygulamalı eğitim veriyorum.";
+  await p.getByLabel("Açıklama").fill(description);
   await p.getByLabel("Yeni kategori adı").fill("Yeni Alan");
   await p.locator("dialog button[type=submit]").click();
   await expect(p.locator("main")).toContainText("Hizmet eklendi.");
   await expect(p.locator("main")).toContainText("Onay bekliyor");
-  expect(sent).toEqual({ title: "Serbest hizmet başlığı", new_category: "Yeni Alan", type: "offered", description: "Örnek" });
+  expect(sent).toEqual({ title: "Serbest hizmet başlığı", new_category: "Yeni Alan", type: "offered", description });
   await p.getByRole("button", { name: "Hizmet ekle" }).click();
   await p.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("3");
   await p.getByLabel("Alt kategori").selectOption({ label: "Tasarım" });

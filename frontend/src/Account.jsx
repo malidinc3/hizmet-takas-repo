@@ -678,6 +678,9 @@ function Listings({ kind, next }) {
           if (!entry.title || !entry.description) return;
           if (apiBase) {
             if (!entry.categoryId && (entry.newCategory?.trim().length ?? 0) < 2) return setCategoryError("Bir kategori seç veya yeni kategori adı yaz.");
+            if (entry.newCategory?.trim() && [...entry.description].length < 70) {
+              return setCategoryError("Kategori onayı için açıklama en az 70 karakter olmalı.");
+            }
             if (!(await saveRemote(index, entry))) return;
             resetEditor();
           } else

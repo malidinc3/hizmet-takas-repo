@@ -1,5 +1,29 @@
 from unittest.mock import MagicMock
 
+import pytest
+from pydantic import ValidationError
+
+from app.schemas.service import ServiceCreate
+from app.services.matching_rules import check
+
+
+@pytest.mark.parametrize("need,offer", [
+    ("Ürün fotoğraf çekimi istiyorum", "Portre fotoğraf çekimi yapıyorum"),
+    ("Python oyun geliştirme istiyorum", "Python web geliştirme öğretiyorum"),
+    ("Kurumsal web sitesi tasarımı istiyorum",
+     "Kurumsal web sitesi tasarımı sunuyorum, fakat kurumsal web sitesi yapmıyorum."),
+    ("İngilizce iş görüşmesi için sözlü pratik istiyorum", "Sadece yazılı çeviri yapıyorum."),
+])
+def test_incompatible_specialties(need, offer):
+    assert check(need, offer)
+
+
+def test_category_proposal_requires_70_trimmed_characters():
+    data = dict(type="wanted", title="Eğitim", new_category="Yeni alan")
+    with pytest.raises(ValidationError):
+        ServiceCreate(**data, description="a" * 69 + "  ")
+    assert ServiceCreate(**data, description="a" * 70).description == "a" * 70
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -60,6 +84,43 @@ def test_title_affects_score_without_overriding_conflicts():
     changed = semantic_matching._leg(want, dict(offer, title="Bas gitar"), vectors)
     assert abs(changed["score"] - 200 / 3) < 1e-6
     assert semantic_matching._leg(want, dict(offer, delivery_mode="in_person"), vectors)["reason"] == "mode"
+
+
+@pytest.mark.parametrize("title,need,offer,expected", [
+    ("Resim", "Karakalem için birebir yardım arıyorum", "Akrilik üzerine birebir yardım veriyorum", "specialty_review"),
+    ("İspanyolca", "Gramer konusunda destek istiyorum", "Okuma konusunda destek veriyorum", "specialty_review"),
+    ("Bisiklet", "Fren konusunda destek istiyorum", "Fren konusunda destek veriyorum", None),
+    ("Bisiklet", "Nasıl olur acaba", "Nasıl olur acaba", "unclear"),
+    ("Dikiş", "Paça kısaltma için yardım istiyorum", "Paça kısaltma hizmeti sunuyorum", None),
+])
+def test_specialty_with_same_title_and_high_similarity(title, need, offer, expected):
+    common = dict(title=title, skill_id=1, delivery_mode="online")
+    want = dict(common, id=1, description=need)
+    supplied = dict(common, id=2, description=offer)
+    vectors = {text: UnitVector() for text in (title, need, offer)}
+    assert semantic_matching._leg(want, supplied, vectors)["reason"] == expected
+
+
+def test_matching_text_keeps_announcement_and_snapshot(monkeypatch):
+    from app.services.matching_rules import matching_text
+
+    assert matching_text("inglzce konusma pratigi") == "İngilizce konuşma pratiği"
+    assert matching_text("CV için iş görüşmesi") == "özgeçmiş için mülakat"
+    assert matching_text("İNGİLİZCE yardım istemiyorum") == "İngilizce yardım istemiyorum"
+    monkeypatch.setattr(semantic_matching, "embed", lambda texts: {key: UnitVector() for key in texts})
+    row = {
+        "a_offer": dict(id=1, user_id=1, title="CV", description="CV hazırlama desteği veriyorum"),
+        "a_want": dict(id=2, user_id=1, title="inglzce", description="konusma pratigi istiyorum"),
+        "b_offer": dict(id=3, user_id=2, title="İngilizce", description="konuşma pratiği veriyorum"),
+        "b_want": dict(id=4, user_id=2, title="Özgeçmiş", description="Özgeçmiş hazırlama desteği istiyorum"),
+    }
+    for listing in row.values():
+        listing["delivery_mode"] = "online"
+    key = semantic_matching.snapshot_key(row)
+    card = semantic_matching.score_candidates([row])[0]
+    assert card["key"] == key == semantic_matching.snapshot_key(row)
+    assert "CV" in card["reason"]
+    assert card["bucket"] == "ready"
 
 
 class UnitVector:

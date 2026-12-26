@@ -6,6 +6,12 @@ from app.routers import match_reviews
 from app.routers.profiles import get_current_profile_id
 
 
+def test_title_mismatch_always_reaches_admin():
+    cards = [dict(key=str(i), bucket="flagged", title_review=True) for i in range(12)]
+    cards.append(dict(key="specialty", bucket="flagged", specialty_review=True))
+    assert match_reviews.review_sample(cards) == cards
+
+
 def test_control_sample_is_stable_and_separate_per_group():
     groups = ["ready"] * 5 + ["flagged"] * 11 + ["borderline"] * 3
     cards = [dict(key=f"{i:064x}", bucket=b) for i,b in enumerate(groups)]

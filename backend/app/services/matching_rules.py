@@ -10,6 +10,11 @@ def normalize(text):
 
 # Each group represents alternative values of one constraint.
 GROUPS = {
+    "photo_specialty": [r"\b" + subject + r"\s+(?:foto|cekim)" for subject in
+                        ("urun", "portre", "dugun", "spor", "mimari")],
+    "development": [r"\boyun gelistir", r"\bweb gelistir"],
+    "language_practice": [r"sozlu pratik|konusma pratigi", r"yazili ceviri"],
+    "guitar": [r"\b" + kind + r" gitar" for kind in ("klasik", "elektro", "akustik", "bas", "flamenko")],
     "mode": [r"online|cevrimici|uzaktan|zoom", r"yuz yuze|yerinde|fiziksel"],
     "time": [r"sabah", r"aksam", r"gece", r"gunduz"],
     "week": [r"hafta son|haftason|cumartesi|pazar\b", r"hafta ici|haftaici"],
@@ -75,6 +80,57 @@ def terms(text):
     return {w[:4] for w in WORDS.findall(text) if len(w) >= 3 and w not in STOP}
 
 
+MATCHING_WORDS = {
+    "cv": "özgeçmiş", "is gorusmesi": "mülakat", "gramer": "dilbilgisi",
+    "dil bilgisi": "dilbilgisi", "sozcuk": "kelime", "monitor": "ekran",
+    "maas": "ücret", "inglzce": "İngilizce", "inglicce": "İngilizce",
+    "gtr": "gitar", "yazlim": "yazılım", "tasarm": "tasarım", "egtim": "eğitim",
+    "yardm": "yardım", "istiorm": "istiyorum", "istiyom": "istiyorum",
+    "istyrm": "istiyorum", "yapyrm": "yapıyorum", "yprm": "yapıyorum",
+    "lazm": "lazım", "bna": "bana", "konusma": "konuşma", "pratigi": "pratiği",
+    "sinav": "sınav", "hazirligi": "hazırlığı", "arayuz": "arayüz",
+    "veritabani": "veritabanı", "brosur": "broşür", "afis": "afiş",
+    "dugme": "düğme", "paca": "paça", "turkce": "Türkçe", "cografya": "coğrafya",
+    "icin": "için", "egitim": "eğitim", "ingilizce": "İngilizce",
+    "web site": "web sitesi", "ritm": "ritim", "dinlme": "dinleme",
+    "kelme": "kelime", "uygulma": "uygulama", "otmasyon": "otomasyon",
+    "akorr": "akor", "egzerszi": "egzersizi", "okma": "okuma",
+    "grafk": "grafik", "kartvzit": "kartvizit", "matmatik": "matematik",
+    "fizk": "fizik", "tus takimi": "klavye", "tavsiye mektubu": "referans",
+    "aksan": "telaffuz", "sohbet": "konuşma", "nikah cekimi": "düğün çekimi",
+    "yuz fotografi": "portre fotoğrafı", "metin anlama": "okuma",
+    "doga cekimi": "manzara çekimi", "bina cekimi": "mimari çekim",
+}
+MATCHING_PATTERN = re.compile(r"\b(?:" + "|".join(map(re.escape, MATCHING_WORDS)) + r")\b")
+
+
+def matching_text(text):
+    """İlanı değiştirmeden yalnızca karşılaştırma metnini düzenle."""
+    folded = normalize(text)
+    if len(folded) != len(text):
+        return text
+    pieces = []
+    start = 0
+    for match in MATCHING_PATTERN.finditer(folded):
+        pieces.extend((text[start:match.start()], MATCHING_WORDS[match[0]]))
+        start = match.end()
+    return "".join(pieces) + text[start:]
+
+
+GENERAL_TERMS = terms(normalize(
+    "alanında konusunda özellikle üzerine birebir uygulamalı yardım olabilirim arıyorum "
+    "destek veriyorum yaparak yapıyorum almak istiyorum ders eğitim öğrenmek hizmet gerekiyor "
+    "sadece online yalnızca yüz yüze çalışıyorum daha sunuyorum yaparım kanka acil olur "
+    "nasıl acaba sonra bakarız detayları biraz başlangıç kişi istek deneyim bilmiyorum "
+    "olmak lazım lazm bna yprm"
+))
+
+
+def specialty_terms(text, title):
+    """Başlık ve genel yardım ifadeleri dışında kalan hizmet ayrıntılarını bul."""
+    return terms(normalize(text)) - terms(normalize(title)) - GENERAL_TERMS
+
+
 def languages(text):
     return re.findall(r"\b(ingilizce|turkce|almanca|fransizca|ispanyolca|rusca|italyanca|arapca)", text)
 
@@ -117,6 +173,9 @@ def check(need, offer):
             if wanted & terms(clause.split("dokunmadan")[0]):
                 return "exclusion"
         if NEG.search(clause):
+            if re.search(r"\b(?:yapmiyorum|vermiyorum|sunmuyorum|yapmiyoruz|vermiyoruz|olamiyorum)\b", clause):
+                if len(wanted & terms(clause)) >= 2:
+                    return "exclusion"
             if "komple" in clause and "sadece" in need and "komple" not in need:
                 continue
             denied.update(terms(clause))

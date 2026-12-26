@@ -20,9 +20,11 @@ class Decision(Input):
 
 
 def review_sample(cards):
-    selected = [c for c in cards if c["bucket"] == "ready"]
+    selected = [c for c in cards if c["bucket"] == "ready" or c.get("title_review") or c.get("specialty_review")]
     for bucket in ("borderline", "flagged"):
-        pool = sorted((c for c in cards if c["bucket"] == bucket), key=lambda c: c["key"])
+        pool = sorted((c for c in cards if c["bucket"] == bucket and not c.get("title_review")
+                       and not c.get("specialty_review")),
+                      key=lambda c: c["key"])
         selected.extend(pool[:ceil(len(pool) / 10)])
     return selected
 

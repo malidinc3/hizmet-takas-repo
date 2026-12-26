@@ -197,7 +197,7 @@ def test_new_category_requires_admin_and_releases_public_listings(community):
     app.dependency_overrides[get_current_profile_id] = lambda: seller
     title = f"Serbest başlık {uuid4().hex[:8]}"
     name = f"Yeni kategori {uuid4().hex[:8]}"
-    base = {"title": title, "type": "offered", "description": "Örnek ilan"}
+    base = {"title": title, "type": "offered", "description": "Bu hizmet kapsamında başlangıç seviyesinde birebir uygulamalı eğitim veriyorum."}
     approved = client.get("/categories").json()[0]["id"]
     normal = client.post("/services", json={**base, "category_id": approved})
     assert normal.status_code == 201 and normal.json()["title"] == title

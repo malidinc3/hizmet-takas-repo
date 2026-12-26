@@ -44,7 +44,7 @@ export default function MatchModeration() {
     {cards && <p>{cards.length} aday bekliyor.</p>}
     {card && <article className="stack">
       <h2>{Math.round(card.total)} / 100</h2>
-      {audit && <p>Kalite kontrol örneği · {card.bucket === "flagged" ? "Koşul uyuşmazlığı" : "Düşük puan"}. Karar kalite ölçümüne kaydedilir.</p>}
+      {audit && <p>Kalite kontrol örneği · {card.specialty_review ? "Hizmet ayrıntılarını karşılaştırın" : card.title_review ? "Başlıklar farklı, açıklamalar benzer" : card.bucket === "flagged" ? "Koşul uyuşmazlığı" : "Düşük puan"}. Karar kalite ölçümüne kaydedilir.</p>}
       <p>{card.reason}</p>
       {card.legs.map(leg => <div className="mint pad round" key={leg.want_id}>
         <p><b>İhtiyaç</b> · {leg.need}</p><p><b>Teklif</b> · {leg.offer}</p>

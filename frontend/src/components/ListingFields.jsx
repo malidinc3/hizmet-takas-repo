@@ -143,10 +143,13 @@ export default function ListingFields({
       </label>}
       <label>
         Açıklama
+        {apiBase && (draft.newCategory?.trim() || draft.category_status === "pending") &&
+          <small> Kategori onayı için en az 70 karakter yaz. ({[...draft.description.trim()].length}/70)</small>}
         <textarea
           name="description"
           autoComplete="off"
           required
+          minLength={apiBase && (draft.newCategory?.trim() || draft.category_status === "pending") ? 70 : 1}
           maxLength={500}
           value={draft.description}
           onChange={(e) => {

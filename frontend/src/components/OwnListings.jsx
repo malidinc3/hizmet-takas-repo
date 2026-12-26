@@ -37,6 +37,8 @@ function listingErrors(draft, wanted) {
     ...(!draft.title.trim() && { title: "Hizmet adını yaz." }),
     ...(!draft.categoryId && (draft.newCategory?.trim().length ?? 0) < 2 && { category: "Bir kategori seç veya yeni kategori adı yaz." }),
     ...(!draft.description.trim() && { description: "Kısa bir açıklama yaz." }),
+    ...((draft.newCategory?.trim() || draft.category_status === "pending") &&
+      [...draft.description.trim()].length < 70 && { description: "Kategori onayı için en az 70 karakter yaz." }),
   };
 }
 

@@ -9,7 +9,7 @@ import sys
 from threading import Lock
 
 from app.services.match_candidates import best_per_pair, delivery_issue
-from app.services.matching_rules import check
+from app.services.matching_rules import check, matching_text, specialty_terms
 
 
 class ModelUnavailable(Exception):
@@ -99,12 +99,32 @@ def _leg(want, offer, vectors):
     )
     if len(positive.split()) < 3 or ambiguous:
         positive = text
-    if len(text.split()) < 3:
+    requested = specialty_terms(need, want["title"])
+    supplied = specialty_terms(positive, offer["title"])
+    if min(len(text.split()), len(need.split())) < 3:
+        reason = reason or "unclear"
+    if not requested and not supplied and need.strip().casefold() == text.strip().casefold() and (
+        not any(word in need.casefold() for word in want["title"].casefold().split())
+    ):
+        reason = reason or "unclear"
+    if any(re.fullmatch(r"(?:detayları|ayrıntıları) (?:sonra|daha sonra) (?:konuşuruz|görüşürüz)[.! ]*",
+                        value.strip(), re.I) for value in (need, text)):
+        reason = reason or "unclear"
+    if any(re.fullmatch(r"(?:başlangıç için (?:destek|yardım)|(?:biraz |bir )?(?:yardım|destek) (?:lazım|istiyorum|gerekiyor))[.! ]*",
+                        value.strip(), re.I) for value in (need, text)):
         reason = reason or "unclear"
     similarity = vectors[need] @ vectors[positive]
     topic = vectors[want["title"]] @ vectors[offer["title"]]
-    if want.get("skill_id") != offer.get("skill_id") and (topic < .70 or similarity < .75):
-        reason = reason or "semantic_similarity"
+    if requested and supplied and requested.isdisjoint(supplied):
+        reason = reason or ("specialty_review" if similarity >= .78 else "specialty")
+    elif requested and requested == supplied:
+        # İki taraf aynı ayrıntıyı veriyorsa genel cümle kalıpları puanı bastırmasın.
+        similarity = max(similarity, .80)
+    if want.get("skill_id") != offer.get("skill_id"):
+        if similarity < .75:
+            reason = reason or "semantic_similarity"
+        elif topic < .70:
+            reason = reason or "title_review"
     score = 100 * min(1.0, max(0.0, float((2 * similarity + topic) / 3)))
     experience = compare_experience(want.get("experience_level"), offer.get("experience_level"))
     if experience in {"below", "unknown"}:
@@ -120,13 +140,18 @@ def snapshot_key(row):
 
 def score_candidates(rows, *, for_review=False):
     texts = {}
+    normalized = []
     for row in rows:
-        for listing in row.values():
+        current = {key: dict(listing, title=matching_text(listing["title"]),
+                             description=matching_text(listing["description"]))
+                   for key, listing in row.items()}
+        normalized.append(current)
+        for listing in current.values():
             text = listing["description"]
             texts.update(dict.fromkeys((listing["title"], text, part(text), part(text, True))))
     vectors = embed(list(texts))
     cards = []
-    for row in rows:
+    for original, row in zip(rows, normalized):
         legs = [_leg(row["a_want"], row["b_offer"], vectors),
                 _leg(row["b_want"], row["a_offer"], vectors)]
         a, b = (leg["score"] for leg in legs)
@@ -134,15 +159,21 @@ def score_candidates(rows, *, for_review=False):
         bucket = "ready" if min(a, b) >= 50 and total >= 60 else "borderline"
         if any(leg["reason"] for leg in legs):
             bucket = "flagged"
+        needs_review = bucket == "flagged" and all(
+            leg["reason"] in (None, "title_review", "specialty_review") for leg in legs
+        ) and min(a, b) >= 50 and total >= 60
+        specialty_review = needs_review and any(leg["reason"] == "specialty_review" for leg in legs)
+        title_review = needs_review and not specialty_review
         # Only the viewer's own priorities can move suggestions in their feed.
         wants = ("a_want", "b_want") if for_review else ("a_want",)
         urgency = max({"high": 1, "low": -1}.get(row[key].get("need_priority"), 0)
                       for key in wants)
-        key = snapshot_key(row)
-        explanation = (f"{row['b_offer']['title']} için uyum {a:.0f}/100. "
-                       f"Karşılığında {row['a_offer']['title']} için uyum {b:.0f}/100.")
+        key = snapshot_key(original)
+        explanation = (f"{original['b_offer']['title']} için uyum {a:.0f}/100. "
+                       f"Karşılığında {original['a_offer']['title']} için uyum {b:.0f}/100.")
         cards.append(dict(offers=[leg["offer_id"] for leg in legs], legs=legs, urgency=urgency,
                           user_id=row["b_offer"]["user_id"], bucket=bucket, total=total,
-                          key=key, reason=explanation))
+                          key=key, reason=explanation, title_review=title_review,
+                          specialty_review=specialty_review))
     return sorted(best_per_pair(cards), key=lambda card: (
         card["bucket"] != "ready", -card["urgency"], -card["total"]))

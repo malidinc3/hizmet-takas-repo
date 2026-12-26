@@ -151,6 +151,8 @@ class PostgresListingRepository:
                 )
                 changes["title"] = title
             draft = replace(listing, **changes)
+            if (new_category is not None or listing.category_status == "pending") and len(draft.description.strip()) < 70:
+                raise InvalidListingDetails("Kategori onayı için açıklama en az 70 karakter olmalı.")
             validate_details(draft)
             updated = connection.execute(
                 sql.SQL("""UPDATE public.user_services AS l

@@ -31,6 +31,8 @@ class ServiceCreate(ListingDetails):
 
     @model_validator(mode="after")
     def choose_service(self):
+        if self.new_category is not None and len(self.description) < 70:
+            raise ValueError("Kategori onayı için açıklama en az 70 karakter olmalı.")
         if self.skill_id is not None:
             if self.title is None and self.category_id is None and self.new_category is None:
                 return self
