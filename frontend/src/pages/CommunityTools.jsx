@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { Failure, Loading, useApp } from "../common";
-import { apiRequest } from "../services/api";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft, RefreshCw, Send } from "lucide-react";
+import "./messages.css";
+import { Avatar, Failure, Loading, useApp } from "../common";
+import { apiBase, apiRequest } from "../services/api";
 import { useApiData, useInboxRefresh } from "../services/community";
 import { go } from "../data";
 
@@ -69,34 +71,132 @@ export function Loaded({ result, children, empty = "Henüz kayıt yok." }) {
   return children(result.data);
 }
 
-export function Messages({ id }) {
-  const { actor, request, version, refresh, busy, error, act } = useCommunityRequest();
-  useInboxRefresh(actor, refresh);
+const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
+const timeFormat = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short" });
+
+function MessageHistory({ rows, actor }) {
+  return [...rows].reverse().map((row, index, ordered) => {
+    const date = new Date(row.created_at);
+    const previous = ordered[index - 1];
+    const newDay = !previous || date.toDateString() !== new Date(previous.created_at).toDateString();
+    return (
+      <React.Fragment key={row.id}>
+        {newDay && <div className="inbox-date">{dateFormat.format(date)}</div>}
+        <article className={row.sender_id === actor ? "inbox-bubble sent" : "inbox-bubble"}>
+          <p>{row.body}</p>
+          <time dateTime={row.created_at}>{timeFormat.format(date)}</time>
+        </article>
+      </React.Fragment>
+    );
+  });
+}
+
+function Thread({ conversation, actor, request, version, busy, error, act }) {
   const [message, setMessage] = useState("");
   const [before, setBefore] = useState(null);
+  const history = useRef(null);
+  const id = conversation.id;
+  const messages = useApiData(
+    () => request(`/conversations/${id}/messages${before ? `?before_id=${before}` : ""}`),
+    [id, actor, version, before], true,
+  );
+  useLayoutEffect(() => {
+    if (messages.data) history.current.scrollTop = before ? 0 : history.current.scrollHeight;
+  }, [messages.data, before]);
+
+  function send(event) {
+    event.preventDefault();
+    if (!message.trim()) return;
+    act(async () => {
+      await request(`/conversations/${id}/messages`, "POST", { body: message });
+      setMessage("");
+      setBefore(null);
+    });
+  }
+
+  return (
+    <div className="inbox-thread">
+      <div className="inbox-person">
+        <a className="inbox-back" href="#/mesajlar" aria-label="Konuşmalara dön"><ArrowLeft /></a>
+        <Avatar p={conversation} size={40} />
+        <h2>{conversation.name}</h2>
+      </div>
+      <div ref={history} className="inbox-history" role="log" aria-label="Mesaj geçmişi" tabIndex={0}>
+        <Loaded result={messages} empty="Bu konuşmada henüz mesaj yok.">
+          {(rows) => <>
+            {rows.length === 30 && <button className="link" onClick={() => setBefore(rows.at(-1).id)}>Eski mesajlar</button>}
+            {before && <button className="link" onClick={() => setBefore(null)}>Yeni mesajlar</button>}
+            <MessageHistory rows={rows} actor={actor} />
+          </>}
+        </Loaded>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <form className="inbox-composer" onSubmit={send}>
+        <textarea aria-label="Mesaj" placeholder="Mesaj yaz…" rows={1} required maxLength={2000}
+          value={message} readOnly={busy} onChange={(event) => setMessage(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form.requestSubmit();
+            }
+          }} />
+        <button aria-label="Gönder" disabled={busy || !message.trim()}><Send size={20} /></button>
+      </form>
+    </div>
+  );
+}
+
+export function Messages({ id }) {
+  const state = useCommunityRequest();
+  const [selected, setSelected] = useState(id);
+  const { actor, request, version, refresh } = state;
+  useInboxRefresh(actor, refresh);
   const conversations = useApiData(async () => {
-    const rows = await request("/conversations");
-    return Promise.all(rows.map(async (row) => {
+    const rows = await request("/conversations?include_preview=true");
+    const people = await Promise.all(rows.map(async (row) => {
       const other = row.user_a_id === actor ? row.user_b_id : row.user_a_id;
-      const person = await request(`/users/${other}`);
-      return { ...row, name: person.name };
+      const name = row.name ?? (await request(`/users/${other}`)).name;
+      return { ...row, name, image: row.avatar_url ? apiBase + row.avatar_url : undefined };
     }));
-  }, [actor, version]);
-  const messages = useApiData(() => id ? request(`/conversations/${id}/messages${before ? `?before_id=${before}` : ""}`) : Promise.resolve([]), [id, actor, version, before]);
-  return <section className="paper pad stack"><div className="row between"><h1>Mesajlar</h1><button onClick={() => refresh((n) => n + 1)}>Yenile</button></div>
-    {error && <p className="error" role="alert">{error}</p>}
-    <div className="two"><div className="stack"><Loaded result={conversations} empty="Henüz konuşman yok. Bir profilden mesaj gönderebilirsin.">{(rows) => rows.map((row) => <a className="btn outline" key={row.id} href={`#/mesajlar/${row.id}`}>{row.name}</a>)}</Loaded></div>
-    {id && <div className="stack">
-      <Loaded result={messages} empty="Bu konuşmada henüz mesaj yok.">{(rows) => <>
-        {rows.length === 30 && <button className="link" onClick={() => setBefore(rows.at(-1).id)}>Eski mesajlar</button>}
-        {before && <button className="link" onClick={() => setBefore(null)}>Yeni mesajlar</button>}
-        {[...rows].reverse().map((row) => <article key={row.id} className={`${row.sender_id === actor ? "mint" : "lilac"} pad round`}><p>{row.body}</p><small>{new Date(row.created_at).toLocaleString("tr-TR")}</small></article>)}
-      </>}</Loaded>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); act(async () => {
-        await request(`/conversations/${id}/messages`, "POST", { body: message }); setMessage(""); setBefore(null);
-      }); }}><label>Mesaj<textarea required maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} /></label><button className="btn" disabled={busy || !message.trim()}>Gönder</button></form>
-    </div>}</div>
-  </section>;
+    return people.sort((a, b) =>
+      Date.parse(b.last_message_at ?? b.created_at) - Date.parse(a.last_message_at ?? a.created_at)
+    );
+  }, [actor, version], true);
+  const active = selected
+    ? conversations.data?.find((row) => String(row.id) === String(selected))
+    : conversations.data?.[0];
+  useEffect(() => {
+    if (!selected && active) setSelected(active.id);
+  }, [selected, active]);
+  return (
+    <section className={id ? "inbox inbox-open" : "inbox"}>
+      <div className="inbox-list">
+        <div className="inbox-heading">
+          <h1>Mesajlar</h1>
+          <button aria-label="Yenile" onClick={() => refresh((n) => n + 1)}><RefreshCw size={18} /></button>
+        </div>
+        <div role="navigation" aria-label="Konuşmalar" className="inbox-links">
+          <Loaded result={conversations} empty="Henüz konuşman yok. Bir profilden mesaj gönderebilirsin.">
+            {(rows) => rows.map((row) => (
+              <a key={row.id} href={`#/mesajlar/${row.id}`} aria-label={row.name}
+                aria-current={active?.id === row.id ? "page" : undefined}>
+                <Avatar p={row} size={40} />
+                <span className="inbox-summary">
+                  <strong>{row.name}</strong>
+                  {row.last_message && <small>{row.last_message}</small>}
+                </span>
+              </a>
+            ))}
+          </Loaded>
+        </div>
+      </div>
+      {active ? <Thread key={active.id} conversation={active} {...state} /> :
+        <div className="inbox-empty">
+          {id && <a href="#/mesajlar">Konuşmalara dön</a>}
+          {conversations.data && <p>{id ? "Konuşma bulunamadı." : "Bir konuşma seç."}</p>}
+        </div>}
+    </section>
+  );
 }
 
 const noticeText = { message: "Yeni mesaj", exchange_pending: "Yeni takas teklifi", exchange_accepted: "Takas teklifi kabul edildi", exchange_rejected: "Takas teklifi reddedildi", exchange_cancelled: "Takas teklifi iptal edildi", exchange_completed: "Takas tamamlandı" };

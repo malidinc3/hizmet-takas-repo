@@ -70,8 +70,9 @@ def create_conversation(data: ConversationCreate, actor: CurrentProfileId, reque
 
 
 @router.get("/conversations")
-def list_conversations(actor: CurrentProfileId, request: Request, limit: PageSize = 30, before_id: Cursor = None):
-    return service(request).conversations(actor, limit, before_id)
+def list_conversations(actor: CurrentProfileId, request: Request, limit: PageSize = 30,
+                       before_id: Cursor = None, include_preview: bool = False):
+    return service(request).conversations(actor, limit, before_id, include_preview)
 
 
 @router.get("/conversations/{id}/messages")

@@ -20,14 +20,14 @@ export function Gallery({ p, works = publicWorks(p) }) {
                 title: work.title,
                 body: (
                   <>
-                    <img src={work.image} alt={work.title} />
+                    {work.image && <img src={work.image} alt={work.title} />}
                     <p>{work.description}</p>
                   </>
                 ),
               })
             }
           >
-            <img src={work.image} alt="" />
+            {work.image && <img src={work.image} alt="" loading="lazy" width={480} height={320} />}
             <div>
               {work.title}
               <small>{work.description}</small>

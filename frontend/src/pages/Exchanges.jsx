@@ -73,7 +73,7 @@ export function SwapForm({ profile, person, want, close, done }) {
         className="btn"
         disabled={busy || !offered.length || !person.offered.length}
       >
-        Teklifi onayla
+        {busy ? "Teklif gönderiliyor…" : "Teklifi onayla"}
       </button>
       <button type="button" onClick={close}>
         Vazgeç

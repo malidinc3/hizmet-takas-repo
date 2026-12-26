@@ -33,7 +33,7 @@ import {
   readSession,
   clearSession,
 } from "./services/api";
-import { changeListing, fetchPerson, listingView, updateProfileDetails } from "./services/community";
+import { changeListing, fetchPerson, listingView, updateProfileLocation, uploadAvatar } from "./services/community";
 import CategoryModeration from "./pages/CategoryModeration";
 import MatchModeration from "./pages/MatchModeration";
 import { BlockedUsers, CommunityAction, Messages, ModerationReports, Notifications } from "./pages/CommunityTools";
@@ -88,11 +88,13 @@ function Header({ member, logout, path, notify, capabilities }) {
       <button
         className="icon hamburger"
         aria-label="Menü"
+        aria-expanded={Boolean(open)}
+        aria-controls="main-nav"
         onClick={() => toggle("nav")}
       >
         {open ? <X /> : <Menu />}
       </button>
-      <nav className={open ? "show" : ""}>
+      <nav id="main-nav" aria-label="Ana menü" className={open ? "show" : ""}>
         {link("", "Ana sayfa")}
         {link("kesfet", "Keşfet")}
         {exampleMode && (
@@ -303,13 +305,14 @@ function App() {
       profile.id,
     );
     setProfile((old) => ({ ...old, ...updated, bio: updated.bio ?? "" }));
-    const { image, city, district } = profile;
-    await saveProfileDetails(profile, { image, city, district });
-    const details = await updateProfileDetails(profile);
-    if (details.image) {
-      setProfile((old) => ({ ...old, image: details.image, serverAvatar: details.image }));
-      await saveProfileDetails(profile, { image: details.image });
-    }
+    await updateProfileLocation(profile);
+    const { city, district, serverAvatar } = profile;
+    await saveProfileDetails(profile, { image: serverAvatar || "", city, district }).catch(() => {});
+  }
+  async function saveProfilePhoto() {
+    const image = await uploadAvatar(profile);
+    setProfile((old) => ({ ...old, image, serverAvatar: image }));
+    await saveProfileDetails(profile, { image }).catch(() => {});
   }
   async function setListingAvailability(kind, item) {
     const row = await apiRequest(`/services/${item.id}/availability`, "PATCH", { active: item.active === false }, profile.id);
@@ -517,6 +520,7 @@ function App() {
     close,
     setDialog,
     saveProfile,
+    saveProfilePhoto,
     saveListing,
     setListingAvailability,
   };
@@ -584,11 +588,17 @@ function App() {
   } else page = <Failure message="Sayfa bulunamadı" />;
   return (
     <AppContext.Provider value={ctx}>
+      <a className="skip-nav" href="#main-content" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("main-content").focus();
+      }}>İçeriğe geç</a>
       {!restoring && !restoreError && <Header
         key={"nav" + hash + member}
         {...{ member, logout, path, notify, capabilities }}
       />}
       <main
+        id="main-content"
+        tabIndex={-1}
         className={path ? "shell" : "home"}
         key={path === "profil" ? route : hash}
       >

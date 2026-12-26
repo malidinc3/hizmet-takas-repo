@@ -58,7 +58,9 @@ export async function apiRequest(path, method = "GET", payload, actor) {
         401: path === "/auth/password/login" ? "E-posta veya şifre hatalı." : "Devam etmek için giriş yap.",
         403: "Bu işlem için yetkin yok.",
         404: "Kayıt bulunamadı.",
-        409: "İşlem kayıtla veya mevcut durumla çakışıyor.",
+        409: path === "/exchanges"
+          ? "Teklif gönderilemedi. İki ilanın da aktif olduğunu kontrol edip yeniden seç."
+          : "İşlem kayıtla veya mevcut durumla çakışıyor.",
         413: "Gönderdiğin veri çok büyük. Görseller en fazla 3 MB olabilir.",
         414: "Arama adresi çok uzun. Daha kısa bir sorgu dene.",
         422: "Alanları kontrol et.",

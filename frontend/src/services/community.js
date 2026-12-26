@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { emptyProfile, photo } from "../data";
 import { apiBase, apiRequest } from "./api";
 
-export function useApiData(load, dependencies) {
+export function useApiData(load, dependencies, keepPrevious = false) {
   const [result, setResult] = useState({});
   useEffect(() => {
     if (!apiBase) return;
     let current = true;
-    setResult({});
+    if (!keepPrevious) setResult({});
     load().then(
       (data) => {
         if (current) setResult({ data });
@@ -90,7 +90,7 @@ export function portfolioView(rows) {
   return Array.isArray(rows) ? rows.map((row) => ({ ...row, description: row.description || "", serviceId: row.service_id, image: row.image_url ? apiBase + row.image_url : "" })) : [];
 }
 
-export async function updateProfileDetails(profile) {
+export async function updateProfileLocation(profile) {
   const city = profile.cityCatalogue?.find((row) => row.name === profile.city);
   if (profile.cityCatalogue?.length) {
     if (profile.city && !city) throw new Error("Katalogdan bir il seç.");
@@ -99,12 +99,12 @@ export async function updateProfileDetails(profile) {
     if (profile.district && !district) throw new Error("Seçtiğin ilde geçerli bir ilçe seç.");
     await apiRequest("/users/me/location", "PATCH", { city_id: city?.id ?? null, district_id: district?.id ?? null }, profile.id);
   }
-  if (profile.image?.startsWith("data:image/") && profile.image !== profile.serverAvatar) {
-    const contents = await (await fetch(profile.image)).blob();
-    await apiRequest("/users/me/avatar", "PUT", contents, profile.id);
-    return { image: `${apiBase}/users/${profile.id}/avatar?v=${Date.now()}` };
-  }
-  return {};
+}
+
+export async function uploadAvatar(profile) {
+  const contents = await (await fetch(profile.image)).blob();
+  await apiRequest("/users/me/avatar", "PUT", contents, profile.id);
+  return `${apiBase}/users/${profile.id}/avatar?v=${Date.now()}`;
 }
 export const fetchCategories = async () => {
   const result = await apiRequest("/categories");
@@ -112,14 +112,16 @@ export const fetchCategories = async () => {
 };
 
 export function listingView(row, skills) {
+  const skill = skills.find((item) => item.id === row.skill_id);
   return {
     ...row,
+    catalogSkillId: row.title == null ? row.skill_id : undefined,
     title:
-      row.title ?? skills.find((skill) => skill.id === row.skill_id)?.name ??
+      row.title ?? skill?.name ??
       `Beceri ${row.skill_id}`,
     cover: photo(7),
     category: row.category_name,
-    categoryId: row.category_id ?? skills.find((skill) => skill.id === row.skill_id)?.category_id,
+    categoryId: row.category_id ?? skill?.category_id,
     ...(row.delivery_mode && { mode: deliveryNames[row.delivery_mode] }),
     ...(row.experience_level && { level: levelNames[row.experience_level] }),
     ...(row.need_priority && { priority: priorityNames[row.need_priority] }),
@@ -194,18 +196,21 @@ export async function searchCommunity(query = "", { catalog, matches, filters = 
     apiRequest(`/search?${params}`),
     catalog ?? fetchSkills(),
   ]);
-  const rows = matches ? found.filter(matches) : found;
+  const pageSize = filters.limit ? filters.limit - 1 : found.length;
+  const visible = found.slice(0, pageSize);
+  const rows = matches ? visible.filter(matches) : visible;
   const ids = [...new Set(rows.map((row) => row.user_id))];
   const people = await Promise.all(
     ids.map((id) => fetchPerson(id, undefined, false, skills)),
   );
   const profiles = new Map(people.map((person) => [person.id, person]));
-  return rows.map((row) => ({
+  const items = rows.map((row) => ({
     ...profiles.get(row.user_id),
     ...listingView(row, skills),
     id: row.user_id,
     listingId: row.id,
   }));
+  return { items, hasNext: found.length > pageSize };
 }
 
 export async function changeListing(profile, kind, index, draft) {
@@ -218,12 +223,16 @@ export async function changeListing(profile, kind, index, draft) {
       profile.id,
     );
   const payload = {
-    title: draft.title.trim(),
     type: kind,
     description: draft.description.trim(),
-    ...(draft.newCategory?.trim()
-      ? { new_category: draft.newCategory.trim() }
-      : draft.categoryId ? { category_id: Number(draft.categoryId) } : {}),
+    ...(draft.catalogSkillId
+      ? { skill_id: draft.catalogSkillId }
+      : {
+          title: draft.title.trim(),
+          ...(draft.newCategory?.trim()
+            ? { new_category: draft.newCategory.trim() }
+            : { category_id: Number(draft.categoryId) }),
+        }),
   };
   if (profile.cityCatalogue?.length) {
     const mode = codeFor(deliveryNames, draft.mode) || "online";

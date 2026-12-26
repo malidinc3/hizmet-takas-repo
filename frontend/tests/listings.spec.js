@@ -1,5 +1,27 @@
 import { test, expect } from "@playwright/test";
 
+test("Alt kategori ana kategoriyle değişir ve ihtiyaç düzenlenirken korunur", async ({ page }) => {
+  await page.goto("/#/giris");
+  await page.locator("form input[type=email]").fill("demo@example.test");
+  await page.locator("input[type=password]").fill("Demo1234");
+  await page.locator("form .btn").click();
+  await page.goto("/#/basla/3");
+  const category = page.getByRole("combobox", { name: "Kategori", exact: true });
+  const subcategory = page.getByLabel("Alt kategori");
+  await category.selectOption("Eğitim");
+  await subcategory.selectOption({ label: "Matematik Özel Ders" });
+  await category.selectOption("Müzik ve sanat");
+  await expect(subcategory).toHaveValue("");
+  await expect(subcategory.getByRole("option", { name: "Matematik Özel Ders" })).toHaveCount(0);
+  await subcategory.selectOption({ label: "Gitar Eğitimi" });
+  await page.getByLabel("Açıklama").fill("Başlangıç seviyesinde ders arıyorum.");
+  await page.getByRole("button", { name: "İhtiyaç ekle" }).click();
+  await expect(page.locator("main .lilac h3")).toHaveText("Gitar Eğitimi");
+  await page.reload();
+  await page.getByRole("button", { name: "Düzenle" }).click();
+  await expect(subcategory.locator("option:checked")).toHaveText("Gitar Eğitimi");
+});
+
 test("Tanıtımı kaydedip hizmet ve ihtiyaçları sonraya bırakma", async ({ page }) => {
   await page.goto("/#/giris");
   await page.locator("form input[type=email]").fill("demo@example.test");
@@ -18,6 +40,8 @@ test("Tanıtımı kaydedip hizmet ve ihtiyaçları sonraya bırakma", async ({ p
   await expect(page.locator("textarea")).toHaveValue("Tasarım yapıyorum.");
   for (const step of [2, 3]) {
     await page.goto("/#/basla/" + step);
+    await page.locator("select").first().selectOption("Eğitim");
+    await page.getByLabel("Alt kategori").selectOption("other");
     await page.getByLabel("Hizmet adı").fill("Taslak");
     await later.click();
     await expect(page).toHaveURL(/#\/$/);
@@ -36,8 +60,9 @@ test("Üyelikte yalnızca sunulan hizmetler numaralanır", async ({ page }) => {
   await page.getByText("Kaydet ve devam et").click();
   await expect(page.locator("main h1")).toHaveText("Hizmet ekle");
   for (const title of ["Gitar", "Piyano", "Keman"]) {
-    await page.getByLabel("Hizmet adı").fill(title);
     await page.locator("select").first().selectOption("Müzik ve sanat");
+    await page.getByLabel("Alt kategori").selectOption("other");
+    await page.getByLabel("Hizmet adı").fill(title);
     await page.locator("textarea").fill("Ders veriyorum.");
     await page.getByRole("button", { name: "Yeni hizmet ekle" }).click();
   }
@@ -51,8 +76,9 @@ test("Üyelikte yalnızca sunulan hizmetler numaralanır", async ({ page }) => {
   await expect(numbers).toHaveText(["1. Hizmet", "2. Hizmet"]);
   await expect(services).toHaveText(["Gitar", "Keman"]);
   await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
-  await page.getByLabel("Hizmet adı").fill("Resim");
   await page.locator("select").first().selectOption("Müzik ve sanat");
+  await page.getByLabel("Alt kategori").selectOption("other");
+  await page.getByLabel("Hizmet adı").fill("Resim");
   await page.locator("textarea").fill("Ders almak istiyorum.");
   await page.getByRole("button", { name: "İhtiyaç ekle" }).click();
   await expect(page.locator("main .lilac h3")).toHaveText("Resim");
@@ -70,10 +96,11 @@ test("Kaydet ve devam et son hizmeti ve ihtiyacı bir kez kaydeder", async ({
   const advance = () =>
     page.getByText("Kaydet ve devam et", { exact: true }).click();
   for (const title of ["Gitar dersi", "Keratin bakımı"]) {
+    await page.locator("select").first().selectOption("Günlük yaşam");
+    await page.getByLabel("Alt kategori").selectOption("other");
     await page.getByLabel("Hizmet adı").fill(title);
     await advance();
     await expect(page.getByLabel("Hizmet adı")).toHaveValue(title);
-    await page.locator("select").first().selectOption("Günlük yaşam");
     await page.locator("textarea").fill("Örnek açıklama");
     await advance();
   }

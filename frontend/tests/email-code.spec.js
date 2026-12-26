@@ -56,6 +56,55 @@ test("Geçici API hatasında oturum korunur ve tekrar denenebilir", async ({ pag
   await expect(page.getByRole("heading", { name: "Takaslarım" })).toBeVisible();
 });
 
+for (const retry of [true, false]) {
+  test(`Fotoğraf yükleme hatasından sonra ${retry ? "tekrar yükleme" : "fotoğrafsız devam"}`, async ({ page }) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Allow-Methods": "GET, PATCH, PUT, OPTIONS",
+    };
+    const writes = [];
+    let uploaded = false;
+    await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
+    await page.route("http://127.0.0.1:8199/**", async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET") writes.push(path);
+      if (path === "/users/me/avatar") {
+        if (!uploaded) {
+          uploaded = true;
+          return route.fulfill({ status: 503, headers, json: { detail: "Storage unavailable" } });
+        }
+        return route.fulfill({ status: 204, headers });
+      }
+      const responses = {
+        "/users/me": { id: 15, name: "Ali", email: "ali@example.test" },
+        "/cities": [{ id: 35, name: "İzmir" }],
+        "/users/me/details": {},
+      };
+      return route.fulfill({ headers, json: responses[path] || [] });
+    });
+    await page.goto("http://127.0.0.1:5191/#/basla");
+    await page.getByLabel("Profil fotoğrafı (isteğe bağlı)").setInputFiles({
+      name: "profil.png", mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64"),
+    });
+    await expect(page.locator("main img.avatar")).toBeVisible();
+    await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
+    await expect(page.getByRole("alert")).toContainText("Profilin kaydedildi. Fotoğraf yüklenemedi.");
+    await page.getByRole("button", { name: retry ? "Fotoğrafı tekrar yükle" : "Fotoğrafsız devam et" }).click();
+    await expect(page).toHaveURL(/#\/basla\/2$/);
+    expect(writes).toEqual(["/users/me", "/users/me/location", "/users/me/avatar", ...(retry ? ["/users/me/avatar"] : [])]);
+    if (!retry) {
+      await page.goto("http://127.0.0.1:5191/#/profil/ben");
+      await page.reload();
+      await expect(page.locator(".profile-head")).toContainText("Ali");
+      await expect(page.locator(".profile-head img.avatar")).toHaveCount(0);
+    }
+  });
+}
+
 test("Üye ol ekranında e-posta kodu doğrulanınca profil açılır", async ({
   page,
 }) => {

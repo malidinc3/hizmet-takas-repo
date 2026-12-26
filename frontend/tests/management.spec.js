@@ -17,9 +17,11 @@ test("Yönetimde doğrulama, durum değişikliği ve silme onayı", async ({
     page.getByRole("button", { name, exact: true }).click();
   await click("Hizmet ekle");
   await click("Kaydet");
-  await expect(page.getByRole("alert")).toHaveCount(3);
-  await page.locator("dialog input").fill("Gitar dersi");
+  await expect(page.getByRole("alert")).toHaveCount(2);
   await page.locator("dialog select").first().selectOption("Müzik ve sanat");
+  await expect(page.getByLabel("Alt kategori").locator("option")).toContainText(["Gitar Eğitimi", "Diğer"]);
+  await page.getByLabel("Alt kategori").selectOption("other");
+  await page.locator("dialog input").fill("Gitar dersi");
   await page.locator("textarea").fill("Akor çalışması");
   await click("Kaydet");
   await click("Gitar dersi işlemleri");
@@ -44,8 +46,9 @@ test("Mobil ihtiyaç formu, profil ve pasif kayıtlar", async ({ page }) => {
   await login(page);
   await page.getByRole("tab", { name: "İhtiyaçlar (0)" }).click();
   await page.getByText("İhtiyaç ekle", { exact: true }).click();
-  await page.locator("dialog input").fill("Keratin bakımı");
   await page.locator("dialog select").first().selectOption("Günlük yaşam");
+  await page.getByLabel("Alt kategori").selectOption("other");
+  await page.locator("dialog input").fill("Keratin bakımı");
   await page.locator("textarea").fill("Saç bakımı için destek arıyorum.");
   await page.getByLabel("Aranan deneyim seviyesi").selectOption("Fark etmez");
   await page.getByLabel("Hizmet biçimi").selectOption("Yüz yüze");

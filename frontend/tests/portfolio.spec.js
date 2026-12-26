@@ -83,8 +83,9 @@ test("Portföye çalışma ekleme, saklama, düzenleme ve silme", async ({
     page.getByRole("button", { name, exact: true }).click();
   for (const name of ["Logo", "Afiş"]) {
     await click("Hizmet ekle");
-    await page.locator("dialog input").fill(name);
     await page.locator("dialog select").first().selectOption("Tasarım");
+    await page.getByLabel("Alt kategori").selectOption("other");
+    await page.locator("dialog input").fill(name);
     await page.locator("dialog textarea").fill(name + " tasarımı");
     await click("Kaydet");
   }

@@ -67,7 +67,7 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
       "/users/me": { id: 15, name: "Ali", email: "ali@example.test" },
       "/users/21": { id: 21, name: "Halil" },
       "/notifications": [notice],
-      "/conversations": [{ id: 12, user_a_id: 15, user_b_id: 21 }],
+      "/conversations": [{ id: 12, user_a_id: 15, user_b_id: 21, name: "Halil", last_message: "Merhaba Ali" }],
       "/conversations/12/messages": messages,
     };
     return route.fulfill({ headers, json: responses[path] || [] });
@@ -80,7 +80,14 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
   await expect(markRead).toHaveCount(0);
   await noticeLink.click();
   await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
-  await expect(page.getByText("Merhaba Ali")).toBeVisible();
+  await expect(page.getByRole("log").getByText("Merhaba Ali")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Konuşmalar" })).toContainText("Merhaba Ali");
+  await expect(page.getByRole("log")).toHaveCSS("display", "flex");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("link", { name: "Konuşmalara dön" }).click();
+  await expect(page.getByRole("link", { name: "Halil" })).toBeVisible();
+  await page.getByRole("link", { name: "Halil" }).click();
+  await expect(page.getByRole("log")).toBeVisible();
   await page.getByRole("textbox", { name: "Mesaj" }).fill("Merhaba Halil");
   await page.getByRole("button", { name: "Gönder" }).click();
   await expect(page.getByText("Merhaba Halil")).toBeVisible();

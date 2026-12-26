@@ -36,6 +36,8 @@ const orders = [
   "Aynı şehirdekiler önce",
 ];
 const filterFields = ["city", "district", "mode", "level", "rating"];
+const sortKeys = ["newest", "rating", "completed", "name", "same_city"];
+const pageSize = 12;
 const searchExamples = [
   "Logo Tasarımı",
   "Gitar Eğitimi",
@@ -88,6 +90,8 @@ function SearchInput({ value, onFocus, ...props }) {
   return (
     <input
       {...props}
+      name="q"
+      autoComplete="off"
       value={value}
       aria-label={searchLabel}
       placeholder={idle ? hint : searchLabel}
@@ -113,16 +117,15 @@ export default function Discover({ query }) {
       query.has("cat") ? Number(query.get("cat")) : -1,
     ),
     [serviceId, setService] = useState(query.get("service")),
-    [filter, apply] = useState(() =>
-      apiBase
-        ? {}
-        : Object.fromEntries(
-            filterFields.map((key) => [key, query.get(key) || ""]),
-          ),
-    ),
+    [filter, apply] = useState(() => Object.fromEntries(
+      filterFields.map((key) => [key, query.get(key) || ""]),
+    )),
     [draft, setDraft] = useState(null),
-    [sort, order] = useState(orders[0]),
-    [page, setPage] = useState(1),
+    [sort, order] = useState(orders[sortKeys.indexOf(query.get("sort"))] ?? orders[0]),
+    [page, setPage] = useState(() => {
+      const value = Number(query.get("page"));
+      return Number.isInteger(value) && value > 0 && (value - 1) * pageSize <= 10000 ? value : 1;
+    }),
     [focus, setFocus] = useState(false),
     [searchText, setSearchText] = useState(initialQuery);
   const service = catalog.services.find((s) => s.id === serviceId);
@@ -133,21 +136,35 @@ export default function Discover({ query }) {
     service || term || Object.values(filter).some(Boolean) || (apiBase && category && category.backendIds?.length && query.has("sonuclar")),
   );
   const cityId = cities.data?.find((city) => city.name === filter.city)?.id;
-  const draftCityId = cities.data?.find((city) => city.name === draft?.city)?.id;
+  const draftCityId = cities.data?.find((city) => city.name === (draft ? draft.city : filter.city))?.id;
   const districts = useApiData(() => draftCityId ? apiRequest(`/cities/${draftCityId}/districts`) : Promise.resolve([]), [draftCityId]);
+  const districtId = filter.districtId ?? districts.data?.find((row) => row.name === filter.district)?.id;
+  const waitingForLocation = apiBase && filter.city && (!cities.data || (filter.district && !districtId && !districts.data));
   const remoteFilters = {
     city_id: cityId,
-    district_id: filter.districtId,
+    district_id: districtId,
     delivery_mode: codeFor(deliveryNames, filter.mode),
     experience_level: codeFor(levelNames, filter.level),
     min_rating: filter.rating,
     preferred_city_id: cities.data?.find((city) => city.name === profile.city)?.id,
     category_id: category?.backendIds?.length === 1 ? category.backendIds[0] : undefined,
     skill_ids: service ? skills.data?.filter((skill) => catalog.serviceFor({ skill_id: skill.id }) === service).map((skill) => skill.id) : undefined,
-    sort: ["newest", "rating", "completed", "name", "same_city"][orders.indexOf(sort)],
-    limit: 13,
-    offset: (page - 1) * 12,
+    sort: sortKeys[orders.indexOf(sort)],
+    limit: pageSize + 1,
+    offset: (page - 1) * pageSize,
   };
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (categoryId >= 0) params.set("cat", categoryId);
+    if (serviceId) params.set("service", serviceId);
+    if (q) params.set("q", q);
+    if (query.has("sonuclar") && categoryId >= 0) params.set("sonuclar", "1");
+    for (const key of filterFields) if (filter[key]) params.set(key, filter[key]);
+    if (sort !== orders[0]) params.set("sort", sortKeys[orders.indexOf(sort)]);
+    if (page > 1) params.set("page", page);
+    const hash = "#/kesfet" + (params.size ? "?" + params : "");
+    if (location.hash !== hash) history.replaceState(history.state, "", hash);
+  }, [categoryId, serviceId, q, filter, sort, page, query.has("sonuclar")]);
   useEffect(() => {
     if (service) {
       panel.current?.focus({ preventScroll: true });
@@ -161,7 +178,7 @@ export default function Discover({ query }) {
   }, [q]);
   const remote = useApiData(
     () =>
-      results && skills.data
+      results && skills.data && !waitingForLocation
         ? searchCommunity(searchText, {
             catalog: skills.data,
             filters: remoteFilters,
@@ -169,11 +186,11 @@ export default function Discover({ query }) {
               ? (row) => catalog.serviceFor(row) === service
               : undefined,
           })
-        : Promise.resolve([]),
-    [results, searchText, service, skills.data, JSON.stringify(remoteFilters)],
+        : Promise.resolve({ items: [], hasNext: false }),
+    [results, searchText, service, skills.data, waitingForLocation, JSON.stringify(remoteFilters)],
   );
-  const pending = apiBase && (!skills.data || !remote.data || q !== searchText);
-  const list = (apiBase ? (remote.data ?? []) : people).filter((p) => {
+  const pending = apiBase && (!skills.data || !remote.data || q !== searchText || waitingForLocation);
+  const list = (apiBase ? (remote.data?.items ?? []) : people).filter((p) => {
     const offered = catalog.serviceFor(p);
     return (
       !blocked.includes(p.id) &&
@@ -400,7 +417,7 @@ export default function Discover({ query }) {
               <p>Şehir önceliği için profiline il ekle.</p>
             )}
             <div className="row">
-              {!pending && !remote.error && <span>{list.length} sonuç</span>}
+              {!pending && !remote.error && <span role="status">{list.length} sonuç{apiBase && remote.data?.hasNext ? " bu sayfada" : ""}</span>}
               {Object.entries(filter).map(
                 ([k, v]) =>
                   k !== "districtId" && v && (
@@ -423,8 +440,8 @@ export default function Discover({ query }) {
                   ),
               )}
             </div>
-            {skills.error || remote.error ? (
-              <Failure message={skills.error || remote.error} />
+            {skills.error || remote.error || (filter.city && cities.error) || (filter.district && districts.error) ? (
+              <Failure message={skills.error || remote.error || cities.error || districts.error} retry={() => location.reload()} />
             ) : pending ? (
               <Loading />
             ) : !list.length ? (
@@ -453,14 +470,14 @@ export default function Discover({ query }) {
             ) : (
               <>
                 <div className="grid">
-                  {(apiBase ? list.slice(0, 12) : list.slice((page - 1) * 12, page * 12)).map((p) => (
+                  {(apiBase ? list : list.slice((page - 1) * pageSize, page * pageSize)).map((p) => (
                     <PersonCard key={p.listingId ?? p.id} p={p} service />
                   ))}
                 </div>
                 {apiBase ? <div className="row pages">
                   <button className="icon" aria-label="Önceki" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft /></button>
                   <span>{page}</span>
-                  <button className="icon" aria-label="Sonraki" disabled={(remote.data?.length ?? 0) < 13} onClick={() => setPage(page + 1)}><ChevronRight /></button>
+                  <button className="icon" aria-label="Sonraki" disabled={!remote.data?.hasNext || page * pageSize > 10000} onClick={() => setPage(page + 1)}><ChevronRight /></button>
                 </div> : <div className="row pages">
                   {Array.from(
                     { length: Math.ceil(list.length / 12) + 2 },

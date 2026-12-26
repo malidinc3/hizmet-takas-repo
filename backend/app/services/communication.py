@@ -48,8 +48,26 @@ class Communication:
                    RETURNING id, user_a_id, user_b_id, created_at""", tuple(sorted((actor, other))),
             ).fetchone()
 
-    def conversations(self, actor, limit, before):
+    def conversations(self, actor, limit, before, include_preview=False):
         with self.connection() as connection:
+            if include_preview:
+                return connection.execute(
+                    """SELECT c.id, c.user_a_id, c.user_b_id, c.created_at, u.name,
+                              CASE WHEN p.avatar_key IS NOT NULL THEN '/users/' || u.id || '/avatar' END AS avatar_url,
+                              latest.body AS last_message, latest.created_at AS last_message_at
+                       FROM public.conversations c
+                       JOIN public.users u ON u.id = CASE WHEN c.user_a_id = %(actor)s
+                                                         THEN c.user_b_id ELSE c.user_a_id END
+                       LEFT JOIN public.profile_details p ON p.user_id = u.id
+                       LEFT JOIN LATERAL (
+                           SELECT body, created_at FROM public.messages
+                           WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1
+                       ) latest ON true
+                       WHERE %(actor)s IN (c.user_a_id, c.user_b_id)
+                         AND (%(before)s::bigint IS NULL OR c.id < %(before)s)
+                       ORDER BY c.id DESC LIMIT %(limit)s""",
+                    {"actor": actor, "before": before, "limit": limit},
+                ).fetchall()
             return connection.execute(
                 """SELECT id, user_a_id, user_b_id, created_at FROM public.conversations
                    WHERE %s IN (user_a_id, user_b_id) AND (%s::bigint IS NULL OR id < %s) ORDER BY id DESC LIMIT %s""",

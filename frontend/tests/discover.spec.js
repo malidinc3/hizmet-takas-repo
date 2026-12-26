@@ -136,6 +136,9 @@ test("Hizmet, geri dönüş, filtre, sıralama ve öneri", async ({ page }) => {
   await page.locator("dialog select").first().selectOption("İzmir");
   await page.getByText("Sonuçları göster").click();
   await expect(page.getByText("0 sonuç")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Sıralama")).toHaveValue("A–Z");
+  await expect(page.getByText("0 sonuç")).toBeVisible();
   await page.locator(".badge").filter({ hasText: "İzmir" }).click();
   await expect(page.getByText("1 sonuç")).toBeVisible();
   await page.getByText("Geri dön", { exact: true }).click();
@@ -149,6 +152,42 @@ test("Hizmet, geri dönüş, filtre, sıralama ve öneri", async ({ page }) => {
   await page.getByText("Hizmeti incele").click();
   await page.getByText("Profili incele").click();
   await expect(page).toHaveURL(/profil\/9/);
+});
+
+test("Keşfet sonraki sayfa için fazladan profil yüklemez ve filtreleri korur", async ({ page }) => {
+  const owners = new Set();
+  const listings = Array.from({ length: 13 }, (_, i) => ({
+    id: i + 1, user_id: i + 1, type: "offered", skill_id: 7, description: "Web tasarımı",
+  }));
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const url = new URL(route.request().url());
+    const owner = url.pathname.match(/^\/users\/(\d+)$/);
+    if (owner) owners.add(owner[1]);
+    const data = {
+      "/skills": [{ id: 7, name: "Web design" }],
+      "/cities": [{ id: 35, name: "İzmir" }],
+      "/cities/35/districts": [{ id: 52, name: "Bornova" }],
+      "/search": listings.slice(Number(url.searchParams.get("offset"))),
+    };
+    return route.fulfill({
+      json: owner ? { id: Number(owner[1]), name: "Üye " + owner[1] } : data[url.pathname] ?? [],
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+  });
+  await page.goto("http://127.0.0.1:5190/#/kesfet?q=web&city=İzmir&district=Bornova");
+  await expect(page.locator(".person")).toHaveCount(12);
+  expect(owners.size).toBe(12);
+  expect(owners.has("13")).toBe(false);
+  await page.getByRole("button", { name: "Sonraki", exact: true }).click();
+  await expect(page.locator(".person")).toHaveCount(1);
+  const request = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname === "/search" && url.searchParams.get("district_id") === "52"
+      && url.searchParams.get("offset") === "12";
+  });
+  await page.reload();
+  await request;
+  await expect(page.locator(".person")).toContainText("Üye 13");
 });
 
 test("API ilanları skill_id ile ayrılır ve sıralama demo verisine geçmez", async ({

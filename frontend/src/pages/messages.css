@@ -1,0 +1,255 @@
+.inbox {
+  display: grid;
+  grid-template-columns: clamp(260px, 28%, 330px) 1fr;
+  height: clamp(480px, 76dvh, 900px);
+  max-width: 1280px;
+  margin: auto;
+  border: 1px solid color-mix(in srgb, var(--slate) 12%, transparent);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--page);
+  font-size: 14px;
+}
+
+.inbox-list,
+.inbox-thread {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inbox-list {
+  padding: 0 14px;
+  background: var(--mist);
+  color: var(--navy);
+  border-right: 1px solid color-mix(in srgb, var(--teal) 20%, transparent);
+}
+
+.inbox-heading,
+.inbox-person,
+.inbox-links a,
+.inbox-composer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inbox-heading,
+.inbox-person {
+  min-height: 80px;
+  padding: 12px;
+}
+
+.inbox-heading {
+  justify-content: space-between;
+}
+
+.inbox-heading h1 {
+  font-size: 24px;
+  color: inherit;
+}
+
+.inbox-person {
+  padding-inline: 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--teal) 20%, transparent);
+}
+
+.inbox-person h2 {
+  font-size: 17px;
+}
+
+.inbox-links,
+.inbox-history {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+
+.inbox-links a {
+  color: inherit;
+  padding: 12px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+}
+
+.inbox-links a:hover {
+  background: var(--mint);
+}
+
+.inbox-links a[aria-current] {
+  background: var(--slate);
+  color: var(--page);
+}
+
+.inbox-links a[aria-current] small {
+  color: var(--mint);
+}
+
+.inbox .avatar {
+  object-fit: cover;
+  background: var(--mint);
+}
+
+.inbox-links a[aria-current] .avatar {
+  background: var(--soft-blue);
+}
+
+.inbox-summary strong,
+.inbox-summary small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inbox-summary strong {
+  font-weight: 600;
+}
+
+.inbox-summary small {
+  color: var(--slate);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.inbox-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px clamp(20px, 3vw, 40px) 24px;
+}
+
+.inbox-history > * {
+  flex-shrink: 0;
+}
+
+.inbox-date {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+  color: var(--slate);
+  font-size: 12px;
+}
+
+.inbox-date::before,
+.inbox-date::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--teal) 25%, transparent);
+}
+
+.inbox-bubble {
+  align-self: flex-start;
+  max-width: min(78%, 600px);
+  background: var(--soft-blue);
+  padding: 11px 16px 8px;
+  border-radius: 18px 18px 18px 5px;
+  white-space: pre-wrap;
+}
+
+.inbox-bubble.sent {
+  align-self: flex-end;
+  background: var(--mint);
+  border-radius: 18px 18px 5px 18px;
+}
+
+.inbox-bubble time {
+  display: block;
+  text-align: right;
+  color: var(--slate);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.inbox-composer {
+  padding: 16px 24px 20px;
+  border-top: 1px solid color-mix(in srgb, var(--teal) 20%, transparent);
+}
+
+.inbox-composer textarea {
+  min-height: 46px;
+  height: auto;
+  max-height: 120px;
+  field-sizing: content;
+  resize: none;
+  border-radius: 23px;
+  background: var(--mist);
+  border-color: transparent;
+  padding: 11px 18px;
+}
+
+.inbox-composer button,
+.inbox-heading button,
+.inbox-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.inbox-composer button {
+  background: var(--slate);
+  color: var(--page);
+}
+
+.inbox-composer button:hover:not(:disabled) {
+  background: var(--navy);
+}
+
+.inbox-composer button:disabled {
+  opacity: 1;
+  color: var(--slate);
+  background: var(--soft-blue);
+}
+
+.inbox-heading button:hover,
+.inbox-back:hover {
+  background: var(--mint);
+}
+
+.inbox-back {
+  display: none;
+}
+
+.inbox-empty {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.inbox-thread > .error {
+  padding: 8px 24px;
+}
+
+@media (max-width: 720px) {
+  .inbox {
+    grid-template-columns: 1fr;
+    border-radius: 18px;
+    height: max(390px, 76dvh);
+  }
+
+  .inbox:not(.inbox-open) .inbox-thread,
+  .inbox:not(.inbox-open) .inbox-empty,
+  .inbox-open .inbox-list {
+    display: none;
+  }
+
+  .inbox-back {
+    display: grid;
+  }
+
+  .inbox-person,
+  .inbox-history,
+  .inbox-composer {
+    padding-inline: 12px;
+  }
+
+  .inbox-bubble {
+    max-width: 88%;
+  }
+}

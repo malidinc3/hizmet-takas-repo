@@ -61,6 +61,22 @@ button:disabled {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
 }
+.skip-nav {
+  position: fixed;
+  left: var(--gutter);
+  top: 12px;
+  transform: translateY(-180%);
+  padding: 12px 18px;
+  background: white;
+  border-radius: 14px;
+  z-index: 20;
+}
+.skip-nav:focus {
+  transform: none;
+}
+main:focus {
+  outline: none;
+}
 img {
   display: block;
   max-width: 100%;
@@ -335,6 +351,17 @@ header aside {
 .hero .row {
   justify-content: center;
 }
+.hero-motion {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 1;
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  background: #ffffffed;
+  border: 1px solid var(--border);
+}
 .hero h1 {
   font-size: clamp(42px, 4.35vw, 82px);
   letter-spacing: -0.052em;
@@ -373,18 +400,17 @@ header aside {
   width: 17px;
 }
 .ribbon {
-  border-top: 20px solid white;
   background: var(--slate);
-  padding: 16px;
+  padding: 20px 16px;
   justify-content: center;
-  gap: min(4%, 48px);
+  gap: min(6%, 96px);
   font-size: 17px;
   font-weight: 500;
   color: white;
 }
-.ribbon b {
-  color: var(--mint);
-  font-size: 22px;
+.ribbon span {
+  text-align: center;
+  text-wrap: balance;
 }
 .block {
   margin-top: clamp(40px, 5vw, 74px);
@@ -606,6 +632,8 @@ form.stack > .btn,
   padding: 12px;
 }
 dialog {
+  overscroll-behavior: contain;
+  max-height: 92dvh;
   border: none;
   border-radius: 24px;
   width: min(550px, 94%);
@@ -935,6 +963,9 @@ dialog:has(.portfolio-full) {
   }
   nav.show {
     display: flex;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     align-items: start;
   }
@@ -979,6 +1010,14 @@ dialog:has(.portfolio-full) {
     grid-template-columns: 1fr;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .category, .icon, a, button {
+    transition: none;
+  }
+  .btn:hover:not(:disabled), .category:hover, .category:hover img {
+    transform: none;
+  }
+}
 @media (max-width: 620px) {
   :root {
     font-size: 14px;
@@ -1019,8 +1058,8 @@ dialog:has(.portfolio-full) {
     line-height: 1.4;
     padding: 12px 8px;
   }
-  .ribbon b {
-    font-size: 16px;
+  .ribbon span {
+    flex: 1;
   }
   .grid,
   .two,

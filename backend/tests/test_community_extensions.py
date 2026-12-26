@@ -49,7 +49,12 @@ def test_participant_permissions_notifications_and_block(community):
     created = client.post(f"/conversations/{conversation}/messages", json={"body": "Merhaba"})
     assert created.status_code == 201
     message_id = created.json()["id"]
+    preview = client.get("/conversations?include_preview=true").json()[0]
+    assert preview["name"] == "İkinci üye"
+    assert preview["last_message"] == "Merhaba"
+    assert "last_message" not in client.get("/conversations").json()[0]
     app.dependency_overrides[get_current_profile_id] = lambda: c
+    assert client.get("/conversations?include_preview=true").json() == []
     assert client.get(f"/conversations/{conversation}/messages").status_code == 404
     assert client.post("/reports", json={"target_message_id": message_id, "reason_code": "spam"}).status_code == 404
     app.dependency_overrides[get_current_profile_id] = lambda: b

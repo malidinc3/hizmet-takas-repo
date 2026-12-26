@@ -6,7 +6,6 @@ import {
   Search,
   Repeat2,
   Handshake,
-  Sparkles,
   ArrowLeftRight,
   X,
 } from "lucide-react";
@@ -41,7 +40,7 @@ export default function Home() {
         <HeroVideo src="/hero.mp4" />
         <div>
           <span className="badge">
-            <Sparkles /> Birlikte daha güzel!
+            Birlikte daha güzel!
           </span>
           <h1>
             Herkesin paylaşacak <br />
@@ -61,8 +60,9 @@ export default function Home() {
         </div>
       </section>
       <div className="ribbon">
-        Yeteneklerini paylaş <b>✦</b> İhtiyaçlarını karşıla <b>✦</b> Yeni
-        insanlar tanı
+        <span>Yeteneklerini paylaş</span>
+        <span>İhtiyaçlarını karşıla</span>
+        <span>Yeni insanlar tanı</span>
       </div>
       {member && incomplete && !hidden && (
         <div className="paper reminder row between">
@@ -86,7 +86,7 @@ export default function Home() {
         <div className="categories">
           {categories.map((c, i) => (
             <a key={c} className="paper category" href={"#/kesfet?cat=" + i}>
-              <img src={photo(covers[i])} alt="" />
+              <img src={photo(covers[i])} alt="" width={480} height={320} loading="lazy" />
               <div className="row between">
                 {c}
                 <ArrowUpRight />
@@ -124,7 +124,6 @@ export default function Home() {
             <React.Fragment key={i}>
               {i === 1 && (
                 <div className="stack">
-                  <Sparkles />
                   <ArrowLeftRight />
                 </div>
               )}

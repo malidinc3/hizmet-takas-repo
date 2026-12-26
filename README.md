@@ -68,6 +68,12 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 
 | Değişiklik | Ali’ye etkisi | Nesibe’ye etkisi |
 |---|---|---|
+| Mesajlar ekranı | `GET /conversations?include_preview=true` karşı tarafın adını, varsa avatar adresini ve son mesajı döndürür. Migration gerekmez. | Masaüstünde iki sütun, mobilde ayrı liste ve sohbet görünümü kullanılır. Önizlemeler için güncel API sürümü gerekir. |
+| [Eşleşme senaryoları](backend/tests/test_match_scenarios.py) | Halil ve Ali, 12 çiftle üç eşleşme modunu sınayabilir. `MATCH_TEST_URL` yalnızca boş, migration uygulanmış yerel bir test veritabanına bağlanmalı. Test 24 profil oluşturur ve MiniLM kullanır. | Karşıyaka ve Balçova aynı ilde eşleşti. Hibrit mod ilanların ilini değerlendirir. Onaylı bir ilan değişirse yeniden inceleme gerekir. |
+| Hizmet ve ihtiyaç formlarında alt kategori seçimi | Katalog seçimi `skill_id` ile, Diğer seçimi `title` ve `category_id` ile kaydedilir. Migration gerekmiyor. | İki form da Keşfet kataloğunu kullanır. Ana kategori değiştiğinde alt kategori yeniden seçilir. |
+| Ana sayfadaki mavi şerit video bölümüne bitişik. Yıldız süsleri kaldırıldı. | Görsel düzenleme. API, şema, migration, demo verisi ve kurulum aynı. | Üç metin mobilde eşit genişlikte ve ortalı gösterilir. |
+| Keşfet arama koşulları ve sayfa numarası URL’de saklanır. Giriş formları otomatik doldurmayı, açılır pencereler klavye ve ekran okuyucuyu destekler. | Mevcut arama API’si kullanılır. Şema, migration, demo verisi veya kurulum değişikliği gerekmez. | Filtreli Keşfet bağlantısını yenileyip sonuçları kontrol et. Mobil menüyü küçük ekranda, video duraklatmayı ve klavye ile içeriğe geçişi dene. |
+| Profil fotoğrafı yüklenemezse kullanıcı yeniden deneyebilir veya fotoğrafsız devam edebilir. | Mevcut profil, konum ve görsel API’leri kullanılır. Şema, migration, demo verisi ve kurulum değişikliği gerekmiyor. | Profil kurulumunda `PUT /users/me/avatar` için 503 yanıtıyla iki seçeneği de dene. Fotoğrafı tekrar yüklerken kaydedilmiş profil alanları yeniden gönderilmez. |
 | Ortak Supabase hizmet kataloğunda 14 kategori ve 227 beceri var. Altı eski becerinin kimliği korundu. | Ayrı veritabanında şema kurulduktan sonra `backend/db/service_catalog.sql` çalıştırılır. API alanları aynı kalır. | Kategori ve beceri seçimlerinde API’nin döndürdüğü kimlikler kullanılabilir. Eski İngilizce demo adları Türkçe görünür. |
 | Ortak Supabase konum kataloğu HGM 2026 listesine göre 81 il ve 973 ilçe içerir. | Ayrı veritabanlarında 008 sonrasında `backend/db/turkiye_locations.sql` uygulanabilir. İl plaka koduyla, ilçe il kimliği ve adıyla eşleştirilir. | API bağlantılı seçimlerde iller `/cities`, ilçeler `/cities/{id}/districts` üzerinden gelir. İkinci istekte ilk yanıttaki veritabanı kimliği kullanılır. |
 | 013 ile onaylanan dört ilanın kimlikleri, kart türü ve inceleme süresi kaydedilir. | Onaylı mod önce onay kararını ve güncel ilan içeriğini doğrular, ardından kullanıcı önceliğine göre sıralar. Ayrı veritabanlarına 012 sonrasında 013 uygulanır. | Admin listesinde her sayfanın düşük puan ve koşul uyuşmazlığı gruplarından ayrı ayrı %10 kontrol örneği gösterilir. Sayı yukarı yuvarlanır. Örneğe verilen olumlu karar kalite ölçümüne katılır. |
@@ -147,6 +153,26 @@ Araştırma kayıtları 003 migration’ındaki `research` tablolarını kullan�
 **E-posta doğrulama entegrasyonu.** [004 migration’ını](backend/db/migrations/004_email_verification.sql) ortak geliştirme ortamında ekip onayıyla uygula. Backend bağlantı rolünün `public.email_verifications` ve `public.users.email_verified_at` alanına erişimini doğrula. Gönderici adresini ve TLS SMTP sağlayıcısını belirleyip `backend/.env.example` içindeki ayarları güvenli ortam yapılandırmasına taşı.
 
 **Nesibe ve Halil için kayıt notu.** Mevcut şifreli hesap için kayıt isteği yine doğrulama kodu gönderir. Kod doğrulandıktan sonra `email_already_registered` yanıtı ekranda giriş ve şifre yenileme bağlantılarını gösterir. Bu değişiklik mevcut PostgreSQL benzersizlik kuralını kullanır.
+
+**Yayındaki e-posta göndericisi.** Yeni proje Gmail hesabında iki adımlı doğrulamayı aç ve FastAPI için bir Google uygulama şifresi oluştur. Barındırılan FastAPI’nin ortam ayarlarına şu değerleri gir. Kullanıcılar hangi cihazdan bağlanırsa bağlansın aynı FastAPI gönderici hesabını kullanır. [Google uygulama şifresi](https://support.google.com/accounts/answer/185833?hl=tr)
+
+| FastAPI ortam değişkeni | Değer |
+| --- | --- |
+| `AUTH_EMAIL_CODE_MODE` | `smtp` |
+| `AUTH_EMAIL_CODE_KEY` | Yeni kurulumda rastgele en az 32 karakter. Yalnızca göndericiyi değiştirirken mevcut değeri kullan. |
+| `VERIFICATION_SMTP_HOST` / `VERIFICATION_SMTP_PORT` | `smtp.gmail.com` / `465` (TLS) |
+| `VERIFICATION_SMTP_USER` / `VERIFICATION_SMTP_FROM` | Yeni proje Gmail adresi |
+| `VERIFICATION_SMTP_PASSWORD` | Yeni hesabın Google uygulama şifresi. Yalnızca backend’in gizli ortam ayarında sakla. |
+
+Canlı frontend’de `VITE_API_URL` değerini HTTPS FastAPI adresine, `VITE_EMAIL_CODE_AUTH` değerini `true` yap. Frontend adresini FastAPI’de `FRONTEND_ORIGINS` listesine ekle. Sunucu yapılandırması değişince yeni dağıtım yap. Canlı sitede yeni bir test hesabıyla kod gönderip gelen e-postanın gönderici adresini kontrol et ve kodu girerek kaydı tamamla. [Vercel ortam değişkenleri](https://vercel.com/docs/environment-variables) · [Vercel SMTP desteği](https://vercel.com/kb/guide/sending-emails-from-an-application-on-vercel)
+
+### Vercel demo kurulumu
+
+Güncel ekip dalından aynı GitHub deposunu iki Vercel projesine bağla. FastAPI projesinin kök klasörü `backend`, uygulama girişi `app/main.py` olsun. Vite projesinin kök klasörü `frontend`, derleme komutu `npm run build`, çıktı klasörü `dist` olsun. [Vercel FastAPI](https://vercel.com/docs/frameworks/backend/fastapi) · [Vercel Vite](https://vercel.com/docs/frameworks/frontend/vite)
+
+İlk yayında Halil, ortak Supabase şemasını ve TLS bağlantısını doğrular. Backend’in `DATABASE_URL` ve varsa Supabase Storage ayarları yalnızca backend’in gizli değişkenlerinde tutulur. İlk kayıt ve takas provası için `MATCHING_MODE=exact` kullanılır. Hibrit eşleşmeyi yayına almadan önce MiniLM modelinin ve bağımlılıklarının dağıtım paketinde çalışması ayrıca doğrulanır. [Supabase bağlantı seçenekleri](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+Önce backend’de `/health`, `/skills` ve `/auth/email-code/status` uç noktalarını aç. Ardından canlı frontend’de bir e-posta doğrulama kodu alıp kaydı tamamla. Bu adımlardan sonra ders demosu için Vercel’in verdiği adres kullanılabilir.
 
 **API girdi ve yük sınırları.** Sunucu metin uzunluklarını, izinli değerleri ve ID aralıklarını doğrular. Yazma gövdeleri 32 KiB, profil ve portföy görselleri 3 MB, istek adresi 8 KiB ile sınırlıdır. Gövdenin 15 saniye içinde tamamlanması gerekir. Bir IP dakikada 60 yazma isteği gönderebilir. Her FastAPI worker’ı en fazla 32 eşzamanlı API isteği alır. Sınır aşımında `413`, `414`, `429` veya geçici yoğunluk için `503` döner. `429` ve yoğunluk `503` yanıtlarında `Retry-After` bulunur.
 

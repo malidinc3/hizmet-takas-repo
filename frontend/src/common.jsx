@@ -1,4 +1,4 @@
-import React, { useContext, createContext, useEffect, useRef } from "react";
+import React, { useContext, createContext, useEffect, useRef, useId } from "react";
 import {
   ArrowLeftRight,
   Star,
@@ -81,6 +81,7 @@ export function Place({ p, set, cityOptions, districtOptions }) {
 }
 export function Modal({ title, children, close, side = false }) {
   const ref = useRef();
+  const headingId = useId();
   useEffect(() => {
     const el = ref.current;
     el.showModal();
@@ -89,6 +90,7 @@ export function Modal({ title, children, close, side = false }) {
   return (
     <dialog
       ref={ref}
+      aria-labelledby={headingId}
       className={side ? "drawer" : ""}
       onCancel={close}
       onClick={(e) => {
@@ -97,7 +99,7 @@ export function Modal({ title, children, close, side = false }) {
     >
       <div className="stack pad">
         <div className="row between">
-          <h2>{title}</h2>
+          <h2 id={headingId}>{title}</h2>
           <button aria-label="Kapat" className="icon" onClick={close}>
             <X />
           </button>

@@ -178,7 +178,9 @@ export default function Portfolio({ item, works, adding, close, onSaved }) {
                 })
               }
             >
-              <img className="cover" src={work.image} alt={work.title} />
+              {work.image
+                ? <img className="cover" src={work.image} alt={work.title} loading="lazy" width={480} height={320} />
+                : <span>Çalışmayı incele</span>}
             </button>
             <h3>{work.title}</h3>
             {work.description && <p>{work.description}</p>}

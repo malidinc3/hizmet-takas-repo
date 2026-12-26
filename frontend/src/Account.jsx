@@ -14,14 +14,16 @@ import ListingFields from "./components/ListingFields";
 import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
 import { useApiData } from "./services/community";
-function Password({ label, value, set }) {
+function Password({ label, value, set, current = false, confirmation = false }) {
   const [visible, toggle] = useState(false);
   return (
     <label>
       {label}
       <div className="password">
         <input
-          autoComplete="off"
+          name={confirmation ? "password-confirmation" : "password"}
+          autoComplete={current ? "current-password" : "new-password"}
+          spellCheck={false}
           type={visible ? "text" : "password"}
           maxLength={128}
           value={value}
@@ -174,6 +176,8 @@ export function Auth({ path, afterLogin = "/" }) {
           Ad soyad
           <input
             value={name}
+            name="name"
+            autoComplete="name"
             pattern=".*\S.*"
             maxLength={80}
             required
@@ -186,6 +190,9 @@ export function Auth({ path, afterLogin = "/" }) {
           E-posta
           <input
             type="email"
+            name="email"
+            autoComplete={signin ? "username" : "email"}
+            spellCheck={false}
             maxLength={254}
             required
             value={email}
@@ -197,6 +204,7 @@ export function Auth({ path, afterLogin = "/" }) {
       {!forgot && (!apiBase || emailCodeAuth) && (
         <Password
           label={reset ? "Yeni şifre" : "Şifre"}
+          current={signin}
           value={pw}
           set={setPw}
         />
@@ -216,7 +224,7 @@ export function Auth({ path, afterLogin = "/" }) {
               Şifre gücü <progress max="3" value={strength} />
             </label>
           )}
-          <Password label="Şifre tekrarı" value={again} set={setAgain} />
+          <Password label="Şifre tekrarı" value={again} set={setAgain} confirmation />
           {again && (
             <small role="status">
               {pw === again ? "Şifreler eşleşiyor" : "Şifreler eşleşmiyor"}
@@ -272,7 +280,7 @@ export function Auth({ path, afterLogin = "/" }) {
           (signup || reset) && (strength < 3 || pw !== again)
         }
       >
-        {actions[path]}
+        {busy ? "İşleniyor…" : actions[path]}
       </button>
       {reset && !emailCodeAuth && (
         <button type="button" onClick={() => setState("expired")}>
@@ -428,6 +436,9 @@ export function Auth({ path, afterLogin = "/" }) {
               E-posta{" "}
               <input
                 type="email"
+                name="email"
+                autoComplete="email"
+                spellCheck={false}
                 maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -483,7 +494,7 @@ export function Auth({ path, afterLogin = "/" }) {
       <b>{email}</b>
       <p>E-postana gönderilen 6 haneli doğrulama kodunu gir.</p>
       <CodeField code={code} setCode={setCode} />
-      <button className="btn" disabled={busy}>Kodu doğrula</button>
+      <button className="btn" disabled={busy}>{busy ? "Doğrulanıyor…" : "Kodu doğrula"}</button>
       <a href="#/uye">Tekrar gönder veya e-posta adresini değiştir</a>
     </form> : (
       <>
@@ -500,7 +511,7 @@ export function Auth({ path, afterLogin = "/" }) {
       {(signin || signup) && (
         <div className={`account-visual round pad stack ${signin ? "lilac" : "mint"}`}>
           <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
-          <img className="fill" src={photo(signup ? 7 : 9)} alt="Topluluk" />
+          <img className="fill" width={800} height={600} src={photo(signup ? 7 : 9)} alt="Topluluk" />
         </div>
       )}
       <div className="paper pad stack">
@@ -529,7 +540,7 @@ export function Auth({ path, afterLogin = "/" }) {
 }
 function CodeField({ code, setCode }) {
   return <label>Doğrulama kodu
-    <input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
+    <input name="code" spellCheck={false} value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required
       onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
   </label>;
 }
@@ -714,9 +725,10 @@ function Listings({ kind, next }) {
   );
 }
 export function Onboarding({ step }) {
-  const { profile: p, setProfile: set, notify, saveProfile } = useApp();
+  const { profile: p, setProfile: set, notify, saveProfile, saveProfilePhoto } = useApp();
   const [busy, setBusy] = useState(false);
   const [readingPhoto, setReadingPhoto] = useState(false);
+  const [photoFailure, setPhotoFailure] = useState(null);
   const catalog = p.cityCatalogue?.length ? p.cityCatalogue : null;
   const cityId = catalog?.find((city) => city.name === p.city)?.id;
   const districtOptions = useApiData(() => cityId ? apiRequest(`/cities/${cityId}/districts`) : Promise.resolve([]), [cityId]);
@@ -724,10 +736,23 @@ export function Onboarding({ step }) {
     return <a href="#/basla">Baştan başla</a>;
   const next = "#/basla/" + (step + 1);
   const cannotSave = busy || readingPhoto || (!!apiBase && !p.name.trim());
-  async function finishIntroduction(destination) {
+  const details = JSON.stringify([p.name.trim(), p.bio, p.city, p.district]);
+  async function finishIntroduction(destination, skipPhoto = false) {
     setBusy(true);
     try {
-      if (apiBase) await saveProfile();
+      if (apiBase && photoFailure?.details !== details) await saveProfile();
+      if (apiBase && p.image?.startsWith("data:image/")) {
+        if (skipPhoto) {
+          set((old) => ({ ...old, image: old.serverAvatar || "" }));
+        } else {
+          try {
+            await saveProfilePhoto();
+          } catch (error) {
+            setPhotoFailure({ details, destination, message: error.message });
+            return;
+          }
+        }
+      }
       go(destination);
     } catch (error) {
       notify(error.message);
@@ -747,6 +772,7 @@ export function Onboarding({ step }) {
             Profil fotoğrafı (isteğe bağlı)
             <input
               type="file"
+              name="avatar"
               accept="image/png,image/jpeg,image/webp"
               disabled={readingPhoto || busy}
               onChange={(event) => {
@@ -761,18 +787,40 @@ export function Onboarding({ step }) {
                 }
                 const reader = new FileReader();
                 setReadingPhoto(true);
-                reader.onload = () =>
+                reader.onload = () => {
+                  setPhotoFailure(null);
                   set((old) => ({ ...old, image: reader.result }));
+                };
                 reader.onerror = () => notify("Fotoğraf okunamadı.");
                 reader.onloadend = () => setReadingPhoto(false);
                 reader.readAsDataURL(file);
               }}
             />
           </label>
+          {photoFailure && (
+            <div className="stack">
+              <p role="alert" className="error">
+                {photoFailure.details === details && "Profilin kaydedildi. "}
+                Fotoğraf yüklenemedi. {photoFailure.message}
+              </p>
+              <div className="row">
+                <button className="btn outline" disabled={cannotSave}
+                  onClick={() => finishIntroduction(photoFailure.destination)}>
+                  Fotoğrafı tekrar yükle
+                </button>
+                <button className="link" disabled={cannotSave}
+                  onClick={() => finishIntroduction(photoFailure.destination, true)}>
+                  Fotoğrafsız devam et
+                </button>
+              </div>
+            </div>
+          )}
           <label>
             Ad soyad
             <input
               maxLength={80}
+              name="name"
+              autoComplete="name"
               value={p.name}
               onChange={(e) => set({ ...p, name: e.target.value })}
             />
@@ -781,6 +829,7 @@ export function Onboarding({ step }) {
             Hakkında
             <textarea
               maxLength={300}
+              name="bio"
               value={p.bio}
               onChange={(e) => set({ ...p, bio: e.target.value })}
             />
@@ -808,7 +857,7 @@ export function Onboarding({ step }) {
             disabled={cannotSave}
             onClick={() => finishIntroduction(next.slice(1))}
           >
-            Kaydet ve devam et
+            {busy ? "Kaydediliyor…" : "Kaydet ve devam et"}
           </button>
         </div>
       ) : (

@@ -15,8 +15,10 @@ test("Kayıt, profil ve örnek teklif", async ({ page: p }) => {
   await click("Kaydet ve devam et");
   await expect(p.locator("main h1")).toHaveText("Hizmet ekle");
   for (const title of ["İngilizce konuşma pratiği", "Logo tasarımı"]) {
+    await expect(p.locator("main h1")).toHaveText(title === "Logo tasarımı" ? "İhtiyaçlarını belirle" : "Hizmet ekle");
+    await p.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("Eğitim");
+    await p.getByLabel("Alt kategori").selectOption("other");
     await p.getByLabel("Hizmet adı").fill(title);
-    await p.locator("select").first().selectOption("Eğitim");
     await p.locator("textarea").fill("Örnek açıklama");
     await click(title === "Logo tasarımı" ? "İhtiyaç ekle" : "Yeni hizmet ekle");
     await click("Kaydet ve devam et");
@@ -68,6 +70,22 @@ test("Şifre yenileme", async ({ page: p }) => {
   await p.locator("form .btn").click();
   await expect(p.locator("main")).toContainText("Şifren yenilendi");
 });
+test("Klavye ile ana içeriğe geçilir ve hareket azaltma tercihi uygulanır", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#/kesfet");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "İçeriğe geç" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page.locator("video")).toHaveJSProperty("paused", true);
+  await expect(page.getByRole("button", { name: "Arka plan videosunu oynat" })).toBeVisible();
+  await page.getByLabel("Hizmet veya kişi ara").fill("Gitar");
+  await page.getByRole("button", { name: "Filtreler" }).click();
+  await expect(page.getByRole("dialog", { name: "Filtreler" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("Küçük ekranlarda taşma ve JS hatası yok", async ({ page: p }) => {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -112,7 +130,9 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
     if (url.pathname === "/services" && route.request().method() === "POST") {
       sent = route.request().postDataJSON();
       expect(route.request().headers()["x-local-demo-user"]).toBe("15");
-      data["/services"] = { ...sent, id: 27, user_id: 15, skill_id: 8, category_id: 9, category_name: "Yeni Alan", category_status: "pending" };
+      data["/services"] = sent.skill_id
+        ? { ...sent, id: 28, user_id: 15 }
+        : { ...sent, id: 27, user_id: 15, skill_id: 8, category_id: 9, category_name: "Yeni Alan", category_status: "pending" };
     }
     return route.fulfill({
       json: data[url.pathname] || {},
@@ -133,12 +153,18 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.goto("http://127.0.0.1:5190/#/profil/ben");
   await p.getByRole("button", { name: "Yerel demo ile giriş yap" }).click();
   await p.getByRole("button", { name: "Hizmet ekle" }).click();
+  await p.getByRole("combobox", { name: "Kategori" }).selectOption("new");
   await p.getByLabel("Hizmet adı", { exact: true }).fill("Serbest hizmet başlığı");
   await p.getByLabel("Açıklama").fill("Örnek");
-  await p.getByRole("combobox", { name: "Kategori" }).selectOption("new");
   await p.getByLabel("Yeni kategori adı").fill("Yeni Alan");
   await p.locator("dialog button[type=submit]").click();
   await expect(p.locator("main")).toContainText("Hizmet eklendi.");
   await expect(p.locator("main")).toContainText("Onay bekliyor");
   expect(sent).toEqual({ title: "Serbest hizmet başlığı", new_category: "Yeni Alan", type: "offered", description: "Örnek" });
+  await p.getByRole("button", { name: "Hizmet ekle" }).click();
+  await p.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("3");
+  await p.getByLabel("Alt kategori").selectOption({ label: "Tasarım" });
+  await p.getByLabel("Açıklama").fill("Katalog ilanı");
+  await p.locator("dialog button[type=submit]").click();
+  await expect.poll(() => sent).toEqual({ skill_id: 7, type: "offered", description: "Katalog ilanı" });
 });

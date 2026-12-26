@@ -66,6 +66,8 @@ main.shell:has(> .discover) {
   outline: none;
 }
 .searchHero .search:focus-within {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
   box-shadow: 0 5px 22px #131b2b30;
 }
 @media (forced-colors: active) {

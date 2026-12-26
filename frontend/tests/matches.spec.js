@@ -54,8 +54,9 @@ test("Tercih, yenileme, gizleme ve doğru hizmetle teklif", async ({ page }) => 
   ]) {
     if (button === "İhtiyaç ekle") await click("İhtiyaçlar (0)");
     await click(button);
-    await page.locator("dialog input").fill(title);
     await page.locator("dialog select").first().selectOption("Eğitim");
+    await page.getByLabel("Alt kategori").selectOption("other");
+    await page.locator("dialog input").fill(title);
     await page.locator("textarea").fill("Örnek");
     await click("Kaydet");
   }
