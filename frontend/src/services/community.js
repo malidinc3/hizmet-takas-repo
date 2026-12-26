@@ -89,20 +89,20 @@ export const levelNames = { beginner: "Başlangıç", intermediate: "Orta", adva
 const priorityNames = { low: "Düşük", normal: "Normal", high: "Yüksek" };
 export const codeFor = (labels, label) => Object.keys(labels).find((key) => labels[key] === label);
 
-async function profileDetails(id, actor) {
+async function profileDetails(id, actor, withPortfolio) {
   const own = id === "me";
   const [info, cities, portfolio] = await Promise.all([
     apiRequest(`/users/${id}/details`, "GET", undefined, actor).catch(() => null),
-    own ? fetchCities().catch(() => []) : [],
-    own ? [] : apiRequest(`/users/${id}/portfolio?limit=100`).catch(() => []),
+    fetchCities().catch(() => []),
+    withPortfolio ? apiRequest(`/users/${id}/portfolio?limit=100`).catch(() => []) : [],
   ]);
-  const city = info?.city_id ? (own ? cities : await fetchCities().catch(() => [])).find((row) => row.id === info.city_id) : null;
+  const city = cities.find((row) => row.id === info?.city_id);
   const districts = city && info?.district_id ? await fetchDistricts(city.id).catch(() => []) : [];
   return {
-    cityCatalogue: cities,
+    ...(own && { cityCatalogue: cities }),
     ...(city && { city: city.name, cityId: city.id, district: districts.find((row) => row.id === info.district_id)?.name || "" }),
     ...(info?.avatar_url && { image: apiBase + info.avatar_url, serverAvatar: apiBase + info.avatar_url }),
-    ...(!own && { portfolio: portfolioView(portfolio) }),
+    ...(withPortfolio && { portfolio: portfolioView(portfolio) }),
   };
 }
 
@@ -146,8 +146,8 @@ export function listingView(row, skills) {
   };
 }
 
-export async function fetchPerson(id, actor, withReviews = false, catalog) {
-  const [user, listings, skills, publicReviews, categories, extras, portfolio] = await Promise.all([
+export async function fetchPerson(id, actor, withReviews = false, catalog, { withAvatar = false, withLocation = false } = {}) {
+  const [user, listings, skills, publicReviews, categories, extras, portfolio, avatar] = await Promise.all([
     apiRequest(
       id === "me" ? "/users/me" : `/users/${id}`,
       "GET",
@@ -158,8 +158,9 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
     catalog ?? fetchSkills(),
     withReviews && id !== "me" ? apiRequest(`/users/${id}/reviews`) : [],
     id === "me" ? fetchCategories() : [],
-    id === "me" || withReviews ? profileDetails(id, actor) : {},
+    id === "me" || withReviews || withLocation ? profileDetails(id, actor, id !== "me" && withReviews) : {},
     id === "me" ? apiRequest("/users/me/portfolio?limit=100", "GET", undefined, actor).catch(() => []) : [],
+    withAvatar && !withLocation && !withReviews ? apiRequest(`/users/${id}/details`).catch(() => null) : null,
   ]);
   const rows = Array.isArray(listings) ? listings : await apiRequest(`/users/${user.id}/services`);
   const reviews = withReviews && id === "me" ? await apiRequest(`/users/${user.id}/reviews`) : publicReviews;
@@ -181,6 +182,7 @@ export async function fetchPerson(id, actor, withReviews = false, catalog) {
     ...emptyProfile,
     ...user,
     ...extras,
+    ...(avatar?.avatar_url && { image: apiBase + avatar.avatar_url }),
     ...(id === "me" && { portfolio: portfolioView(portfolio) }),
     bio: user.bio ?? "",
     remote: true,
@@ -216,16 +218,22 @@ export async function searchCommunity(query = "", { catalog, matches, filters = 
   const visible = found.slice(0, pageSize);
   const rows = matches ? visible.filter(matches) : visible;
   const ids = [...new Set(rows.map((row) => row.user_id))];
-  const people = await Promise.all(
-    ids.map((id) => fetchPerson(id, undefined, false, skills)),
-  );
+  const [people, cities] = await Promise.all([
+    Promise.all(ids.map((id) => fetchPerson(id, undefined, false, skills, { withLocation: true }))),
+    fetchCities().catch(() => []),
+  ]);
   const profiles = new Map(people.map((person) => [person.id, person]));
-  const items = rows.map((row) => ({
-    ...profiles.get(row.user_id),
-    ...listingView(row, skills),
-    id: row.user_id,
-    listingId: row.id,
-  }));
+  const items = rows.map((row) => {
+    const person = profiles.get(row.user_id);
+    const city = cities.find((entry) => entry.id === row.city_id);
+    return {
+      ...person,
+      ...listingView(row, skills),
+      ...(city && city.id !== person.cityId && { city: city.name, cityId: city.id, district: "" }),
+      id: row.user_id,
+      listingId: row.id,
+    };
+  });
   return { items, hasNext: found.length > pageSize };
 }
 
@@ -282,7 +290,7 @@ export async function fetchMatches(profile) {
   const people = new Map(
     [...new Set(matches.map((row) => row.user_id))].map((id) => [
       id,
-      fetchPerson(id, undefined, false, profile.skills),
+      fetchPerson(id, undefined, false, profile.skills, { withAvatar: true }),
     ]),
   );
   const rows = await Promise.all(

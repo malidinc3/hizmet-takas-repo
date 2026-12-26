@@ -1,0 +1,112 @@
+.exchange-list {
+  max-width: 920px;
+  margin: auto;
+  gap: 22px;
+}
+
+.exchange-list h1 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+
+.exchange-card {
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--border);
+  gap: 20px;
+}
+
+.exchange-header a {
+  font-weight: 600;
+  flex-wrap: nowrap;
+}
+
+.exchange-header .avatar {
+  object-fit: cover;
+}
+
+.exchange-header small,
+.exchange-pair small {
+  font-weight: 400;
+}
+
+.exchange-status {
+  padding: 6px 14px;
+  border-radius: 30px;
+  background: var(--page);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.exchange-status[data-status="pending"] {
+  background: var(--soft-blue);
+}
+
+.exchange-status:is([data-status="completed"], [data-status="accepted"]) {
+  background: var(--mint);
+}
+
+.exchange-pair {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  align-items: center;
+  border-radius: 18px;
+  background: var(--mist);
+  padding: 20px;
+}
+
+.exchange-pair strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.exchange-pair svg {
+  color: var(--slate);
+}
+
+.exchange-note {
+  border-left: 3px solid var(--teal);
+  padding-left: 14px;
+  white-space: pre-wrap;
+}
+
+.exchange-message {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.exchange-message summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--slate);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.exchange-message form {
+  margin-top: 12px;
+}
+
+.exchange-message textarea {
+  min-height: 84px;
+  background: var(--page);
+}
+
+@media (max-width: 580px) {
+  .exchange-pair {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .exchange-pair svg {
+    transform: rotate(90deg);
+  }
+
+  .exchange-card .btn {
+    padding: 12px 18px;
+  }
+}

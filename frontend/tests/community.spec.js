@@ -53,6 +53,7 @@ for (const action of ["accept", "reject"]) {
     const receiver = await login(21);
     try {
       await sender.goto(root + "takaslar");
+      await sender.getByText("Mesaj yaz", { exact: true }).click();
       await sender.getByLabel("Takas mesajı").fill("Saat üç uygun mu?");
       await sender.getByRole("button", { name: "Mesaj gönder" }).click();
       await sender.getByText("Konuşmayı aç").click();
@@ -69,7 +70,7 @@ for (const action of ["accept", "reject"]) {
       await expect(dialog).toContainText(action === "accept" ? "Kabul edildi" : "Reddedildi");
       await dialog.getByText("Takaslarımda aç").click();
       await expect(receiver).toHaveURL(root + "takaslar/4");
-      await expect(receiver.getByText("İngilizce ⇄ Gitar")).toBeVisible();
+      await expect(receiver.locator(".exchange-pair strong")).toHaveText(["İngilizce", "Gitar"]);
     } finally {
       await Promise.all([sender.close(), receiver.close()]);
     }

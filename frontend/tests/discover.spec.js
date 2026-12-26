@@ -55,6 +55,65 @@ test("Katalog kimlikleri benzersiz ve eski ilanların tümü eşleşiyor", () =>
     expect(catalog.findByName(alias)?.name).toBe(name);
 });
 
+test("Kategori ve arama kartlarında fotoğraf, il ve uygun ilçe görünür", async ({ page }) => {
+  const requests = [];
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    requests.push(path);
+    const headers = { "Access-Control-Allow-Origin": "*" };
+    const data = {
+      "/categories": [{ id: 7, name: "Eğitim" }],
+      "/skills": [{ id: 1, category_id: 7, name: "Matematik Özel Ders" }],
+      "/cities": [{ id: 1, name: "İzmir" }, { id: 2, name: "Ankara" }],
+      "/cities/1/districts": [{ id: 3, name: "Karşıyaka" }],
+      "/users/20": { id: 20, name: "Elif" },
+      "/users/20/details": { city_id: 1, district_id: 3, avatar_url: "/users/20/avatar" },
+      "/search": [
+        { id: 10, user_id: 20, type: "offered", skill_id: 1, city_id: 1 },
+        { id: 11, user_id: 20, type: "offered", skill_id: 1, city_id: 2 },
+      ],
+    };
+    if (path === "/users/20/avatar") return route.fulfill({ headers, contentType: "image/png",
+      body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64") });
+    return route.fulfill({ json: data[path] ?? [], headers });
+  });
+  for (const query of ["cat=0&sonuclar=1", "q=Matematik"]) {
+    requests.length = 0;
+    await page.goto("http://127.0.0.1:5190/#/kesfet?" + query);
+    const cards = page.locator(".person");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText("İzmir, Karşıyaka");
+    await expect(cards.last()).toContainText("Ankara");
+    await expect(cards.last()).not.toContainText("Karşıyaka");
+    await expect.poll(() => cards.locator("img.avatar").evaluateAll((images) =>
+      images.map((img) => img.naturalWidth))).toEqual([1, 1]);
+    expect(requests.filter((path) => path === "/users/20/details")).toHaveLength(1);
+    expect(requests.some((path) => path.includes("/portfolio"))).toBe(false);
+  }
+});
+
+test("İlanlardan başka kategoriye geçince alt kategoriler açılır", async ({ page }) => {
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const data = {
+      "/categories": [{ id: 7, name: "Eğitim" }, { id: 2, name: "Tasarım" }],
+      "/skills": [{ id: 1, category_id: 7, name: "Matematik Özel Ders" }],
+    };
+    return route.fulfill({ json: data[path] ?? [], headers: { "Access-Control-Allow-Origin": "*" } });
+  });
+  await page.goto("http://127.0.0.1:5190/#/kesfet?cat=0");
+  const listings = page.getByRole("link", { name: "Kategorideki tüm ilanları göster" });
+  await listings.click();
+  await expect(page.getByText("Eğitim ilanları")).toBeVisible();
+  await page.getByRole("button", { name: "Tasarım", exact: true }).click();
+  await expect(page.locator(".service-links")).toContainText("Logo Tasarımı");
+  await expect(page).toHaveURL(/#\/kesfet\?cat=1$/);
+  await page.reload();
+  await listings.click();
+  await page.getByRole("button", { name: "Alt kategorilere dön" }).click();
+  await expect(page.locator(".service-links")).toContainText("Logo Tasarımı");
+});
+
 test("Kategoriler, klavye, sütun düzeni ve boş sonuçlar", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -148,6 +207,7 @@ test("Hizmet, geri dönüş, filtre, sıralama ve öneri", async ({ page }) => {
     .locator(".suggest")
     .getByText("Python Programlama", { exact: true })
     .click();
+  await expect(page.locator(".result-heading h2")).toHaveText("Teknoloji > Python Programlama");
   await expect(page.locator(".person")).toContainText("Deniz Aslan");
   await page.getByText("Hizmeti incele").click();
   await page.getByText("Profili incele").click();

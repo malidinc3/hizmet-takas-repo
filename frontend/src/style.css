@@ -492,6 +492,7 @@ header aside {
   font-size: 13px;
 }
 .avatar {
+  object-fit: cover;
   border-radius: 50%;
   background: var(--mint);
   display: inline-grid;

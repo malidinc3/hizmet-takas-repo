@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Failure, Loading, Modal, useApp } from "../common";
+import { ArrowLeftRight, MessageCircle, RefreshCw, Send } from "lucide-react";
+import { Avatar, Failure, Loading, Modal, useApp } from "../common";
+import "./exchanges.css";
 import { apiRequest } from "../services/api";
 import { deliveryNames, fetchPerson, useApiData, useInboxRefresh } from "../services/community";
 
@@ -111,7 +113,7 @@ function ExchangeActions({ row, profile, update, busy, run }) {
   return (
     <div className="row">
       {actions.map((action) => (
-        <button key={action} className="btn outline" disabled={busy}
+        <button key={action} className={action === "accept" || action === "complete" ? "btn" : "btn outline"} disabled={busy}
           onClick={() => run(async () => {
             const result = await apiRequest(
               `/exchanges/${row.id}/${action}`, "POST", undefined, profile.id,
@@ -194,15 +196,22 @@ function ExchangeCard({ row, profile, person, update }) {
     }
   }
   return (
-    <article className="mint pad round stack">
-      <div className="row between">
-        <a href={`#/profil/${person.id}`}>{person.name}</a>
-        <b>{statusText[row.status]}</b>
+    <article className="exchange-card paper stack">
+      <div className="row between exchange-header">
+        <a className="row" href={`#/profil/${person.id}`}>
+          <Avatar p={person} size={44} />
+          <div>{person.name}<small>{sender ? "Gönderdiğin teklif" : "Gelen teklif"}</small></div>
+        </a>
+        <b className="exchange-status" data-status={row.status}>{statusText[row.status]}</b>
       </div>
-      <p>
-        {title(row.offered_service_id)} ⇄ {title(row.requested_service_id)}
-      </p>
-      {row.message && <p>{row.message}</p>}
+      <div className="exchange-pair">
+        <div><small>{sender ? "Sen sunuyorsun" : "Karşı taraf sunuyor"}</small>
+          <strong>{title(row.offered_service_id)}</strong></div>
+        <ArrowLeftRight aria-hidden="true" />
+        <div><small>{sender ? "Karşı taraf sunuyor" : "Sen sunuyorsun"}</small>
+          <strong>{title(row.requested_service_id)}</strong></div>
+      </div>
+      {row.message && <p className="exchange-note">{row.message}</p>}
       {row.status === "accepted" && confirmed && (
         <p>Diğer kullanıcının onayı bekleniyor.</p>
       )}
@@ -212,6 +221,8 @@ function ExchangeCard({ row, profile, person, update }) {
         </p>
       )}
       <ExchangeActions row={row} profile={profile} update={update} busy={busy} run={run} />
+      <details className="exchange-message">
+        <summary><MessageCircle size={18} /> Mesaj yaz</summary>
       <form className="stack" onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -232,12 +243,13 @@ function ExchangeCard({ row, profile, person, update }) {
             onChange={() => setConversation(null)} />
         </label>
         <div className="row">
-          <button className="btn" disabled={busy}>Mesaj gönder</button>
+          <button className="btn" disabled={busy}>Mesaj gönder <Send size={16} /></button>
           {conversation && <a href={`#/mesajlar/${conversation}`} role="status">
             Mesaj gönderildi · Konuşmayı aç
           </a>}
         </div>
       </form>
+      </details>
       {row.status === "completed" &&
         (reviewed ? (
           <p role="status">Değerlendirmen kaydedildi.</p>
@@ -304,7 +316,7 @@ export function Exchanges({ id }) {
           ),
         ];
         const people = await Promise.all(
-          ids.map((id) => fetchPerson(id, undefined, false, profile.skills)),
+          ids.map((id) => fetchPerson(id, undefined, false, profile.skills, { withAvatar: true })),
         );
         if (current)
           setData({
@@ -320,12 +332,12 @@ export function Exchanges({ id }) {
     };
   }, [profile.id, profile.skills, version]);
   return (
-    <section className="paper pad stack">
+    <section className="exchange-list stack">
       <div className="row between">
         <h1>Takaslarım</h1>
         {id && <a href="#/takaslar">Tüm takaslar</a>}
         <button className="btn outline" onClick={() => refresh(version + 1)}>
-          Yenile
+          <RefreshCw size={16} /> Yenile
         </button>
       </div>
       {error ? (
@@ -335,7 +347,10 @@ export function Exchanges({ id }) {
       ) : id && !data.rows.some((row) => String(row.id) === String(id)) ? (
         <p>Takas bulunamadı.</p>
       ) : !data.rows.length ? (
-        <p>Henüz takas teklifi yok.</p>
+        <div className="paper pad stack">
+          <p>Henüz takas teklifi yok.</p>
+          <a className="btn" href="#/kesfet">Hizmetleri keşfet</a>
+        </div>
       ) : (
         data.rows.filter((row) => !id || String(row.id) === String(id)).map((row) => (
           <ExchangeCard
@@ -356,10 +371,6 @@ export function Exchanges({ id }) {
           />
         ))
       )}
-      <a className="btn" href="#/profil/ben">
-        Hizmetlerimi düzenle
-      </a>
-      <a href="#/kesfet">Keşfet</a>
     </section>
   );
 }

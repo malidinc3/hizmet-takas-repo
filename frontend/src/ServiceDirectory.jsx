@@ -16,6 +16,7 @@ import {
   Layers,
   ChevronLeft,
   ChevronRight,
+  List,
 } from "lucide-react";
 
 const icons = [
@@ -64,8 +65,8 @@ export function CategorySlider({ categories, active, choose }) {
   }
 
   return (
-    <div className="block stack">
-      <h2>Kategorileri keşfet.</h2>
+    <div className="block stack category-browser">
+      <h2>Kategorileri keşfet</h2>
       <div className="category-slider">
         <button
           className="icon"
@@ -108,14 +109,21 @@ export function CategorySlider({ categories, active, choose }) {
   );
 }
 
-export function ServiceDirectory({ categories, active }) {
+export function ServiceDirectory({ categories, active, showListings }) {
   return (
     <div className="service-directory paper">
       {categories
         .filter((c) => active === -1 || c.id === active)
         .map((c) => (
           <section key={c.id}>
-            <h3>{c.name}</h3>
+            <div className="directory-heading row between">
+              <h3>{c.name}</h3>
+              {showListings && (
+                <a className="btn" href={`#/kesfet?cat=${c.id}&sonuclar=1`}>
+                  <List aria-hidden="true" size={20} /> Kategorideki tüm ilanları göster
+                </a>
+              )}
+            </div>
             <div
               className="service-links"
               style={{ "--count": c.services.length }}

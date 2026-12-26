@@ -116,6 +116,7 @@ export default function Discover({ query }) {
       query.has("cat") ? Number(query.get("cat")) : -1,
     ),
     [serviceId, setService] = useState(query.get("service")),
+    [categoryResults, showCategoryResults] = useState(query.has("sonuclar")),
     [filter, apply] = useState(() => Object.fromEntries(
       filterFields.map((key) => [key, query.get(key) || ""]),
     )),
@@ -132,7 +133,7 @@ export default function Discover({ query }) {
   const cat = category?.id ?? -1;
   const term = normalize(q);
   const results = Boolean(
-    service || term || Object.values(filter).some(Boolean) || (apiBase && category && category.backendIds?.length && query.has("sonuclar")),
+    service || term || Object.values(filter).some(Boolean) || (apiBase && category?.backendIds?.length && categoryResults),
   );
   const cityId = cities.data?.find((city) => city.name === filter.city)?.id;
   const draftCityId = cities.data?.find((city) => city.name === (draft ? draft.city : filter.city))?.id;
@@ -157,13 +158,13 @@ export default function Discover({ query }) {
     if (categoryId >= 0) params.set("cat", categoryId);
     if (serviceId) params.set("service", serviceId);
     if (q) params.set("q", q);
-    if (query.has("sonuclar") && categoryId >= 0) params.set("sonuclar", "1");
+    if (categoryResults && categoryId >= 0) params.set("sonuclar", "1");
     for (const key of filterFields) if (filter[key]) params.set(key, filter[key]);
     if (sort !== orders[0]) params.set("sort", sortKeys[orders.indexOf(sort)]);
     if (page > 1) params.set("page", page);
     const hash = "#/kesfet" + (params.size ? "?" + params : "");
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
-  }, [categoryId, serviceId, q, filter, sort, page, query.has("sonuclar")]);
+  }, [categoryId, serviceId, q, filter, sort, page, categoryResults]);
   useEffect(() => {
     if (service) {
       panel.current?.focus({ preventScroll: true });
@@ -229,6 +230,8 @@ export default function Discover({ query }) {
   ];
   if (!apiBase) list.sort(compare[orders.indexOf(sort)]);
   const clear = (id = -1) => {
+    showCategoryResults(false);
+    setSearchText("");
     setService(null);
     apply({});
     setCat(id);
@@ -238,7 +241,6 @@ export default function Discover({ query }) {
   };
   function chooseCategory(id) {
     clear(id);
-    if (query.has("service") || query.has("sonuclar")) location.hash = "/kesfet?cat=" + id;
   }
   function find(s) {
     setService(null);
@@ -383,6 +385,14 @@ export default function Discover({ query }) {
             <p>{service.name} hizmeti sunan kullanıcılar</p>
           </div>
         )}
+        {results && !service && category && (
+          <div className="row between category-results-heading">
+            <h2>{category.name} ilanları</h2>
+            <button className="link" onClick={() => chooseCategory(cat)}>
+              <ChevronLeft /> Alt kategorilere dön
+            </button>
+          </div>
+        )}
         {results && (
           <div className="row" style={{ alignSelf: "flex-end" }}>
             <button className="btn outline" onClick={() => setDraft(filter)}>
@@ -405,10 +415,8 @@ export default function Discover({ query }) {
         {!results ? (
           <>
             {skills.error && <Failure message={skills.error} />}
-            {apiBase && Boolean(category?.backendIds?.length) && (
-              <a className="btn outline" href={`#/kesfet?cat=${cat}&sonuclar=1`}>Kategorideki ilanları göster</a>
-            )}
-            <ServiceDirectory categories={catalog.categories} active={cat} />
+            <ServiceDirectory categories={catalog.categories} active={cat}
+              showListings={apiBase && Boolean(category?.backendIds?.length)} />
           </>
         ) : (
           <>

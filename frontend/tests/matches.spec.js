@@ -20,6 +20,29 @@ test("Karşılıklı hizmet, biçim, konum, engel ve hesap kontrolleri", () => {
   expect(ids({ hiddenMatches: [2] })).toEqual([0, 1]);
 });
 
+test("Eşleşme kartında karşı tarafın profil fotoğrafı gösterilir", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
+  const data = {
+    "/users/me": { id: 15, name: "Ali" },
+    "/users/21": { id: 21, name: "Halil" },
+    "/users/21/details": { avatar_url: "/users/21/avatar" },
+    "/users/me/services": [{ id: 77, type: "offered", title: "Gitar" }],
+    "/users/21/services": [{ id: 78, type: "offered", title: "İngilizce" }],
+    "/matches": { matches: [{ user_id: 21, offered_service_id: 78, suggested_exchange_service_id: 77, match_score: 1 }] },
+  };
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+    if (path === "/users/21/avatar") return route.fulfill({ headers, contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>' });
+    return route.fulfill({ headers, json: data[path] ?? [] });
+  });
+  await page.goto("http://127.0.0.1:5191/#/eslesmeler");
+  const avatar = page.locator(".match-card img.avatar");
+  await expect(avatar).toHaveAttribute("alt", "Halil");
+  await expect.poll(() => avatar.evaluate((img) => img.naturalWidth)).toBe(24);
+});
+
 async function login(page) {
   await page.goto("/#/eslesmeler");
   await page.locator("form input[type=email]").fill("test@example.test");
