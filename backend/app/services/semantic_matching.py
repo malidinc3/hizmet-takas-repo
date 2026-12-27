@@ -156,14 +156,18 @@ def score_candidates(rows, *, for_review=False):
                 _leg(row["b_want"], row["a_offer"], vectors)]
         a, b = (leg["score"] for leg in legs)
         total = 2 * a * b / (a + b) if a + b else 0
-        bucket = "ready" if min(a, b) >= 50 and total >= 60 else "borderline"
+        meets_minimum = min(a, b) >= 45 and total >= 45
+        bucket = "ready" if meets_minimum else "borderline"
         if any(leg["reason"] for leg in legs):
             bucket = "flagged"
-        needs_review = bucket == "flagged" and all(
-            leg["reason"] in (None, "title_review", "specialty_review") for leg in legs
-        ) and min(a, b) >= 50 and total >= 60
-        specialty_review = needs_review and any(leg["reason"] == "specialty_review" for leg in legs)
-        title_review = needs_review and not specialty_review
+        reasons = {leg["reason"] for leg in legs if leg["reason"]}
+        needs_review = meets_minimum and total >= 60
+        specialty_review = needs_review and (
+            reasons == {"specialty"} or reasons in (
+                {"specialty_review"}, {"title_review", "specialty_review"}
+            )
+        )
+        title_review = needs_review and reasons == {"title_review"}
         # Only the viewer's own priorities can move suggestions in their feed.
         wants = ("a_want", "b_want") if for_review else ("a_want",)
         urgency = max({"high": 1, "low": -1}.get(row[key].get("need_priority"), 0)

@@ -31,6 +31,25 @@ from app.routers.profiles import get_current_profile_id
 from app.services import exchanges, semantic_matching
 
 
+@pytest.mark.parametrize("first,second,reason,bucket,review", [
+    (45, 45, None, "ready", False),
+    (100, 44.9, None, "borderline", False),
+    (60, 60, "specialty", "flagged", True),
+    (59, 59, "specialty", "flagged", False),
+    (90, 90, "city", "flagged", False),
+])
+def test_score_thresholds(monkeypatch, first, second, reason, bucket, review):
+    row = {key: dict(id=i, user_id=i, title="Gitar", description="Gitar dersi veriyorum")
+           for i, key in enumerate(("a_want", "b_offer", "b_want", "a_offer"), 1)}
+    monkeypatch.setattr(semantic_matching, "embed", lambda texts: {})
+    legs = iter([dict(score=first, reason=reason, offer_id=2),
+                 dict(score=second, reason=None, offer_id=4)])
+    monkeypatch.setattr(semantic_matching, "_leg", lambda *args: next(legs))
+    card, = semantic_matching.score_candidates([row], for_review=True)
+    assert card["bucket"] == bucket
+    assert card["specialty_review"] is review
+
+
 def test_minimum_applies_in_either_direction_without_changing_score(monkeypatch):
     monkeypatch.setattr(semantic_matching, "embed", lambda texts: dict.fromkeys(texts, UnitVector()))
     def listing(i, level):
