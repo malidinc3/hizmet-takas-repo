@@ -1,11 +1,15 @@
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from starlette.concurrency import run_in_threadpool
 
+from app.routers.profile_details import details, image_body
 from app.routers.profiles import CurrentProfileId
 from app.schemas.input import ValidateText
-from app.services.communication import CommunicationUnavailable
+from app.services.communication import CommunicationForbidden, CommunicationNotFound, CommunicationUnavailable
+from app.services.profile_details import AvatarMissing, SupabaseAvatars
 
 router = APIRouter(tags=["Communication"])
 RecordId = Annotated[int, Field(strict=True, gt=0, lt=2**63)]
@@ -83,6 +87,40 @@ def list_messages(id: IdPath, actor: CurrentProfileId, request: Request, limit: 
 @router.post("/conversations/{id}/messages", status_code=201)
 def send_message(id: IdPath, data: MessageCreate, actor: CurrentProfileId, request: Request):
     return service(request).send(actor, id, data.body)
+
+
+def store_message_image(request, actor, conversation_id, data, media_type):
+    messages = service(request)
+    messages.check_contact(actor, conversation_id)
+    storage = details(request)
+    key = f"messages/{uuid4().hex}"
+    media = storage._storage()
+    if isinstance(media, SupabaseAvatars):
+        media.require_private()
+    media.put(key, data, media_type)
+    try:
+        return messages.send(actor, conversation_id, "Fotoğraf", image_key=key)
+    except (CommunicationNotFound, CommunicationForbidden, CommunicationUnavailable):
+        storage._cleanup(key)
+        raise
+
+
+@router.post("/conversations/{id}/images", status_code=201)
+async def send_image(id: IdPath, actor: CurrentProfileId, request: Request):
+    data, media_type = await image_body(request)
+    return await run_in_threadpool(store_message_image, request, actor, id, data, media_type)
+
+
+@router.get("/conversations/{id}/messages/{message_id}/image", response_class=Response)
+def read_image(id: IdPath, message_id: IdPath, actor: CurrentProfileId, request: Request):
+    key = service(request).image_key(actor, id, message_id)
+    try:
+        image, media_type = details(request)._storage().get(key)
+    except AvatarMissing:
+        raise CommunicationNotFound from None
+    return Response(image, media_type=media_type, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.post("/exchanges/{id}/messages", status_code=201)

@@ -49,6 +49,7 @@ Eski profil ve temel ilan yanıtları aynı biçimi kullanır. Yeni alanlar değ
 | Alan | Uç noktalar |
 |---|---|
 | Mesajlaşma | `POST /conversations` (`user_id`), `GET /conversations`, `GET` ve `POST /conversations/{id}/messages` (`body`) |
+| Mesaj fotoğrafı | `POST /conversations/{id}/images` ham JPEG, PNG veya WebP kabul eder (en fazla 3 MB). `has_image` işaretli mesajın görseli `GET /conversations/{id}/messages/{message_id}/image` ile sadece konuşmanın taraflarına sunulur. Özel Storage bucket ve 017 migration gerekir. |
 | Takas mesajı | `POST /exchanges/{id}/messages` yalnızca `body` alır. Sunucu alıcıyı takas taraflarından belirler ve mesajı aynı konuşmada `exchange_id` ile kaydeder. `GET /exchanges/{id}/details` taraflara teklifin güncel durumunu ve iki ilanı gösterir. Kabul ve ret mevcut uç noktaları kullanır. |
 | Bildirimler | `GET /notifications`, `PATCH /notifications/{id}/read`. Mesaj bildirimleri ilgili konuşmayı `conversation_id` alanında gösterir. Mesaj, teklif ve takas durumu bildirimleri veritabanı işlemiyle birlikte kaydedilir. |
 | Engelleme | `GET /blocks`, `PUT` ve `DELETE /blocks/{id}`. İki taraf arasında yeni mesaj, takas teklifi ve eşleşme engellenir. Geçmiş konuşmalar katılımcılara açık kalır. |

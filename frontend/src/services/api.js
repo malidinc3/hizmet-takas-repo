@@ -22,7 +22,7 @@ export function modeLink(path, useExamples = true) {
   return url.pathname + url.search + url.hash;
 }
 
-export async function apiRequest(path, method = "GET", payload, actor) {
+export async function apiRequest(path, method = "GET", payload, actor, { asBlob = false } = {}) {
   if (!apiBase) throw new Error("API bağlantısı ayarlanmadı.");
   const headers = {};
   const binary = payload instanceof Blob;
@@ -77,5 +77,6 @@ export async function apiRequest(path, method = "GET", payload, actor) {
     error.status = response.status;
     throw error;
   }
-  return response.status === 204 ? undefined : response.json();
+  if (response.status === 204) return;
+  return asBlob ? response.blob() : response.json();
 }

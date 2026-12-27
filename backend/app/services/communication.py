@@ -113,19 +113,36 @@ class Communication:
         with self.connection() as connection:
             self.conversation(connection, actor, conversation_id)
             return connection.execute(
-                """SELECT id, sender_id, recipient_id, body, created_at, exchange_id FROM public.messages
+                """SELECT id, sender_id, recipient_id, body, created_at, exchange_id,
+                          image_key IS NOT NULL AS has_image FROM public.messages
                    WHERE conversation_id = %s AND (%s::bigint IS NULL OR id < %s) ORDER BY id DESC LIMIT %s""",
                 (conversation_id, before, before, limit),
             ).fetchall()
 
-    def send(self, actor, conversation_id, body):
+    def image_key(self, actor, conversation_id, message_id):
+        with self.connection() as connection:
+            row = connection.execute(
+                """SELECT image_key FROM public.messages WHERE id = %s AND conversation_id = %s
+                   AND %s IN (sender_id, recipient_id) AND image_key IS NOT NULL""",
+                (message_id, conversation_id, actor),
+            ).fetchone()
+            if not row:
+                raise CommunicationNotFound
+            return row["image_key"]
+
+    def check_contact(self, actor, conversation_id):
+        with self.connection() as connection:
+            self.require_contact(connection, actor, self.conversation(connection, actor, conversation_id))
+
+    def send(self, actor, conversation_id, body, image_key=None):
         with self.connection() as connection:
             recipient = self.conversation(connection, actor, conversation_id)
             self.require_contact(connection, actor, recipient)
             return connection.execute(
-                """INSERT INTO public.messages (conversation_id, sender_id, recipient_id, body)
-                   VALUES (%s, %s, %s, %s) RETURNING id, sender_id, recipient_id, body, created_at""",
-                (conversation_id, actor, recipient, body),
+                """INSERT INTO public.messages (conversation_id, sender_id, recipient_id, body, image_key)
+                   VALUES (%s, %s, %s, %s, %s)
+                   RETURNING id, sender_id, recipient_id, body, created_at, image_key IS NOT NULL AS has_image""",
+                (conversation_id, actor, recipient, body, image_key),
             ).fetchone()
 
     def unread_counts(self, actor):

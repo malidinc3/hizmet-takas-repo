@@ -60,7 +60,8 @@ class RequestLimits:
         image = method == "PUT" and (
             uploads == "/users/me/avatar" or
             (uploads.startswith("/portfolio/") and uploads.endswith("/image") and uploads.count("/") == 3)
-        )
+        ) or (method == "POST" and uploads.startswith("/conversations/")
+              and uploads.endswith("/images") and uploads.count("/") == 3)
         limit = MAX_AVATAR_BYTES if image else BODY_LIMIT
         lengths = [value for key, value in scope["headers"] if key == b"content-length"]
         if lengths and (len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 19):

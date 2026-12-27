@@ -176,6 +176,7 @@ test("Bildirim yalnızca yayımlanmış yorumu gösterir ve doğru takasa bağla
 test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page }) => {
   const created_at = "2026-01-01T12:00:00Z";
   const messages = [{ id: 1, sender_id: 21, body: "Merhaba Ali", created_at }];
+  const photo = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64");
   const notice = { id: 5, kind: "message", message_id: 1, conversation_id: 12, created_at };
   const token = "b".repeat(43);
   const headers = {
@@ -194,6 +195,13 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
       expect(request.method()).toBe("PATCH");
       notice.read_at = created_at;
       return route.fulfill({ headers, json: notice });
+    }
+    if (path === "/conversations/12/images" || path === "/conversations/12/messages/3/image") {
+      expect(request.headers().authorization).toBe(`Bearer ${token}`);
+      if (request.method() === "GET") return route.fulfill({ headers, body: photo, contentType: "image/png" });
+      expect(request.postDataBuffer()).toEqual(photo);
+      messages.unshift({ id: 3, sender_id: 15, body: "Fotoğraf", created_at, has_image: true });
+      return route.fulfill({ status: 201, headers, json: messages[0] });
     }
     if (path === "/conversations/12/messages" && request.method() === "POST") {
       const { body } = request.postDataJSON();
@@ -228,6 +236,18 @@ test("Bildirim okunur ve ilgili konuşmada yanıt gönderilir", async ({ page })
   await page.getByRole("textbox", { name: "Mesaj" }).fill("Merhaba Halil");
   await page.getByRole("button", { name: "Gönder" }).click();
   await expect(page.getByText("Merhaba Halil")).toBeVisible();
+  const picker = page.locator(".inbox-composer input[type=file]");
+  const file = { name: "foto.png", mimeType: "image/png", buffer: photo };
+  await picker.setInputFiles(file);
+  await expect(page.getByAltText("Seçilen fotoğraf")).toBeVisible();
+  await page.getByRole("button", { name: "Fotoğrafı kaldır" }).click();
+  await expect(page.getByAltText("Seçilen fotoğraf")).toHaveCount(0);
+  await picker.setInputFiles(file);
+  await page.getByRole("button", { name: "Gönder" }).click();
+  await page.getByRole("button", { name: "Fotoğrafı büyüt" }).click();
+  const image = page.getByRole("dialog").getByAltText("Mesaj fotoğrafı");
+  await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBe(1);
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Halil profilini aç" }).click();
   await expect(page).toHaveURL(/#\/profil\/21$/);
   await expect(page.locator(".profile-head h1")).toHaveText("Halil");

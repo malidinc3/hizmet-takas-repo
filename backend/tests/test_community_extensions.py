@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.routers.profiles import get_current_profile_id
-from app.services.profile_details import AvatarMissing
+from app.services.profile_details import AvatarMissing, DetailsUnavailable, SupabaseAvatars
 
 
 class TestStorage:
@@ -107,6 +107,50 @@ def test_participant_permissions_notifications_and_block(community):
     app.dependency_overrides[get_current_profile_id] = lambda: a
     assert client.post(f"/conversations/{conversation}/messages", json={"body": "Tekrar"}).status_code == 403
     assert client.patch(f"/notifications/{notice['id']}/read").status_code == 404
+
+
+def test_message_storage_requires_private_bucket(monkeypatch):
+    import httpx
+
+    storage = SupabaseAvatars("https://example.test", "test-key", "media")
+
+    def response(method, url, **options):
+        assert method == "GET" and url == "https://example.test/storage/v1/bucket/media"
+        return httpx.Response(200, json={"public": True}, request=httpx.Request(method, url))
+
+    monkeypatch.setattr(httpx, "request", response)
+    with pytest.raises(DetailsUnavailable):
+        storage.require_private()
+
+
+def test_message_image_is_private_and_respects_blocks(community):
+    app, client, (a, b, c), storage = community
+    app.dependency_overrides[get_current_profile_id] = lambda: a
+    conversation = client.post("/conversations", json={"user_id": b}).json()["id"]
+    path = f"/conversations/{conversation}"
+    image = b"\x89PNG\r\n\x1a\n" + b"x" * 40000
+    headers = {"Content-Type": "image/png"}
+    assert client.post(path + "/images", content=b"invalid", headers=headers).status_code == 422
+    assert client.post(path + "/images", content=image, headers={"Content-Type": "image/svg+xml"}).status_code == 415
+    assert client.post(path + "/images", content=b"x" * 3000001, headers=headers).status_code == 413
+    sent = client.post(path + "/images", content=image, headers=headers)
+    assert sent.status_code == 201 and sent.json()["has_image"]
+    assert "image_key" not in sent.json()
+    url = f"{path}/messages/{sent.json()['id']}/image"
+    assert client.get(url).content == image
+    app.dependency_overrides[get_current_profile_id] = lambda: c
+    assert client.get(url).status_code == 404
+    assert client.post(path + "/images", content=image, headers=headers).status_code == 404
+    app.dependency_overrides[get_current_profile_id] = lambda: b
+    received = client.get(path + "/messages").json()[0]
+    assert received["has_image"] and "image_key" not in received
+    assert client.get(url).headers["cache-control"] == "private, no-store"
+    assert client.get(url).content == image
+    assert client.get(f"/conversations/{conversation + 1}/messages/{received['id']}/image").status_code == 404
+    assert client.get("/notifications/counts").json()["messages"] == 1
+    assert client.put(f"/blocks/{a}").status_code == 204
+    assert client.post(path + "/images", content=image, headers=headers).status_code == 403
+    assert len(storage.files) == 1
 
 
 def test_profile_location_avatar_and_service_portfolio(community):

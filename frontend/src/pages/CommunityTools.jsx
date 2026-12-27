@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, ImagePlus, RefreshCw, Send, X } from "lucide-react";
 import "./messages.css";
-import { Avatar, Failure, Loading, useApp } from "../common";
+import { Avatar, Failure, Loading, Modal, useApp } from "../common";
 import { apiBase, apiRequest } from "../services/api";
 import { useApiData, useInboxRefresh } from "../services/community";
 import { go } from "../data";
@@ -75,7 +75,41 @@ export function Loaded({ result, children, empty = "Henüz kayıt yok." }) {
 const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 const timeFormat = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short" });
 
-function MessageHistory({ rows, actor, name, openExchange }) {
+function MessagePhoto({ path, actor, file }) {
+  const [url, setUrl] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let current = true;
+    let objectUrl;
+    setFailed(false);
+    setUrl(null);
+    const pending = file ? Promise.resolve(file) : apiRequest(path, "GET", undefined, actor, { asBlob: true });
+    pending.then((blob) => {
+      if (!current) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    }).catch(() => { if (current) setFailed(true); });
+    return () => {
+      current = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [file, path, actor, retry]);
+  if (failed) return <button className="link" onClick={() => setRetry((n) => n + 1)}>Fotoğrafı tekrar yükle</button>;
+  if (!url) return <small>Fotoğraf yükleniyor…</small>;
+  if (file) return <img src={url} alt="Seçilen fotoğraf" />;
+  return <>
+    <button className="inbox-photo" onClick={() => setOpen(true)} aria-label="Fotoğrafı büyüt">
+      <img src={url} alt="Mesaj fotoğrafı" onError={() => setFailed(true)} />
+    </button>
+    {open && <Modal title="Fotoğraf" close={() => setOpen(false)}>
+      <img className="inbox-full-photo" src={url} alt="Mesaj fotoğrafı" />
+    </Modal>}
+  </>;
+}
+
+function MessageHistory({ rows, actor, name, openExchange, conversationId }) {
   return [...rows].reverse().map((row, index, ordered) => {
     const date = new Date(row.created_at);
     const previous = ordered[index - 1];
@@ -90,7 +124,9 @@ function MessageHistory({ rows, actor, name, openExchange }) {
               <span>Teklifi incele</span>
             </button>
           )}
-          <p>{row.body}</p>
+          {row.has_image ? (
+            <MessagePhoto actor={actor} path={`/conversations/${conversationId}/messages/${row.id}/image`} />
+          ) : <p>{row.body}</p>}
           <time dateTime={row.created_at}>{timeFormat.format(date)}</time>
         </article>
       </React.Fragment>
@@ -101,6 +137,9 @@ function MessageHistory({ rows, actor, name, openExchange }) {
 function Thread({ conversation, actor, request, version, busy, error, act }) {
   const [exchangeId, setExchangeId] = useState(null);
   const [message, setMessage] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [photoError, setPhotoError] = useState("");
+  const picker = useRef(null);
   const [before, setBefore] = useState(null);
   const history = useRef(null);
   const id = conversation.id;
@@ -119,12 +158,29 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
     if (messages.data) history.current.scrollTop = before ? 0 : history.current.scrollHeight;
   }, [messages.data, before]);
 
+  function selectPhoto(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 3000000 || !file.size) {
+      setPhotoError("En fazla 3 MB boyutunda bir JPEG, PNG veya WebP fotoğrafı seç.");
+      return;
+    }
+    setPhotoError("");
+    setPhoto(file);
+  }
+
   function send(event) {
     event.preventDefault();
-    if (!message.trim()) return;
+    if (!photo && !message.trim()) return;
     act(async () => {
-      await request(`/conversations/${id}/messages`, "POST", { body: message });
-      setMessage("");
+      if (photo) {
+        await request(`/conversations/${id}/images`, "POST", photo);
+        setPhoto(null);
+      } else {
+        await request(`/conversations/${id}/messages`, "POST", { body: message });
+        setMessage("");
+      }
       setBefore(null);
     });
   }
@@ -143,12 +199,23 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
           {(rows) => <>
             {rows.length === 30 && <button className="link" onClick={() => setBefore(rows.at(-1).id)}>Eski mesajlar</button>}
             {before && <button className="link" onClick={() => setBefore(null)}>Yeni mesajlar</button>}
-            <MessageHistory rows={rows} actor={actor} name={conversation.name} openExchange={setExchangeId} />
+            <MessageHistory rows={rows} actor={actor} name={conversation.name} openExchange={setExchangeId} conversationId={id} />
           </>}
         </Loaded>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      {photoError && <p className="error" role="alert">{photoError}</p>}
       <form className="inbox-composer" onSubmit={send}>
+        <input ref={picker} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={selectPhoto} />
+        {photo ? (
+          <div className="inbox-preview">
+            <MessagePhoto file={photo} />
+            <button type="button" aria-label="Fotoğrafı kaldır" disabled={busy} onClick={() => setPhoto(null)}><X size={18} /></button>
+          </div>
+        ) : <>
+        <button type="button" aria-label="Fotoğraf ekle" disabled={busy} onClick={() => picker.current.click()}>
+          <ImagePlus size={21} />
+        </button>
         <textarea aria-label="Mesaj" placeholder="Mesaj yaz…" rows={1} required maxLength={2000}
           value={message} readOnly={busy} onChange={(event) => setMessage(event.target.value)}
           onKeyDown={(event) => {
@@ -157,7 +224,8 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
               event.currentTarget.form.requestSubmit();
             }
           }} />
-        <button className="btn message-action" aria-label="Gönder" disabled={busy || !message.trim()}><Send size={20} /></button>
+        </>}
+        <button className="btn message-action" aria-label="Gönder" disabled={busy || (!photo && !message.trim())}><Send size={20} /></button>
       </form>
       {exchangeId && <ExchangeMessageDialog id={exchangeId} version={version} close={() => setExchangeId(null)} />}
     </div>

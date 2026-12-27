@@ -29,7 +29,7 @@ class AvatarMissing(Exception):
 
 class SupabaseAvatars:
     def __init__(self, url: str, key: str, bucket: str):
-        self.base = url.rstrip("/") + "/storage/v1/object"
+        self.base = url.rstrip("/") + "/storage/v1"
         self.bucket = quote(bucket, safe="")
         self.headers = {"apikey": key}
         if key.count(".") == 2:
@@ -46,19 +46,27 @@ class SupabaseAvatars:
         except httpx.HTTPError:
             raise DetailsUnavailable from None
 
+    def require_private(self) -> None:
+        try:
+            bucket = self._request("GET", f"/bucket/{self.bucket}").json()
+        except (AvatarMissing, ValueError):
+            raise DetailsUnavailable from None
+        if not isinstance(bucket, dict) or bucket.get("public") is not False:
+            raise DetailsUnavailable
+
     def put(self, key: str, image: bytes, media_type: str) -> None:
-        self._request("POST", f"/{self.bucket}/{quote(key, safe='/')}", content=image,
+        self._request("POST", f"/object/{self.bucket}/{quote(key, safe='/')}", content=image,
                       headers={"Content-Type": media_type})
 
     def get(self, key: str) -> tuple[bytes, str]:
-        response = self._request("GET", f"/authenticated/{self.bucket}/{quote(key, safe='/')}")
+        response = self._request("GET", f"/object/authenticated/{self.bucket}/{quote(key, safe='/')}")
         media_type = response.headers.get("Content-Type", "").split(";", 1)[0]
         if media_type not in IMAGE_TYPES or len(response.content) > MAX_AVATAR_BYTES:
             raise DetailsUnavailable
         return response.content, media_type
 
     def remove(self, key: str) -> None:
-        self._request("DELETE", f"/{self.bucket}", json={"prefixes": [key]})
+        self._request("DELETE", f"/object/{self.bucket}", json={"prefixes": [key]})
 
 
 def configured_avatars(settings: Mapping[str, str | None]) -> SupabaseAvatars | None:

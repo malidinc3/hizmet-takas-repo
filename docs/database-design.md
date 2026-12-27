@@ -51,6 +51,7 @@ Seed tekrar çalıştırılabilir. `DATABASE_URL` ayarlıysa katalog `public.ski
 | 010 | Portföy öğesini sahibinin ilanına bağlayan yabancı anahtar |
 | 014 | [Takas mesajları](../backend/db/migrations/014_exchange_messages.sql) için isteğe bağlı `messages.exchange_id → exchanges.id` bağlantısı. Mevcut mesajlar boş bağlantıyla korunur. |
 | 016 | [Katalog görünürlüğü](../backend/db/migrations/016_catalog_visibility.sql) için `skills.is_catalogued` alanı. Serbest başlıkların ilan ve takas bağlantıları korunur. |
+| 017 | [Mesaj fotoğrafları](../backend/db/migrations/017_message_images.sql) için `messages.image_key` alanı. Fotoğraf özel Supabase Storage bucket’ında tutulur. |
 | 011 | Kategori inceleme durumu, ilan başlığı, discoverable_services görünümü ve takas ilanı denetimi |
 | 015 | [Hesap ayarları](../backend/db/migrations/015_account_settings.sql) profil konumu ve dört bildirim tercihini, `visible_notifications` görünümünü ve RLS etkin `email_changes` tablosunu ekler. |
 
