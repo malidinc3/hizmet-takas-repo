@@ -2,7 +2,10 @@ import { test, expect } from "@playwright/test";
 test("Kayıt, profil ve örnek teklif", async ({ page: p }) => {
   await p.goto("/");
   const click = (t) => p.getByText(t, { exact: true }).first().click();
-  await click("Topluluğa katıl");
+  await click("Nasıl çalışır?");
+  await expect(p.locator(".how-it-works")).toBeFocused();
+  await expect(p.locator(".how-it-works .step")).toHaveCount(4);
+  await click("Üye ol");
   await p.getByLabel("Ad soyad").fill("Test Üye");
   await p.locator("form input[type=email]").fill("test@example.com");
   await p.locator("input[type=password]").first().fill("Demo1234");

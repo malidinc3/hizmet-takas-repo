@@ -496,6 +496,19 @@ header aside {
   aspect-ratio: 16/9;
   height: auto;
 }
+.how-it-works {
+  scroll-margin-top: 16px;
+}
+@media (width > 900px) {
+  .how-it-works .step {
+    flex: 1;
+    min-height: min-content;
+    font-size: clamp(15px, 1.1vw, 18px);
+  }
+  .how-it-works .step h3 {
+    font-size: clamp(20px, 1.6vw, 26px);
+  }
+}
 .step span:not(.avatar) {
   padding: 14px;
   border-radius: 16px;

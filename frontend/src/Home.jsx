@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
   ArrowRight,
+  ArrowDown,
   ArrowUpRight,
   UserRoundPlus,
   Search,
@@ -29,6 +30,15 @@ const steps = [
 
 export default function Home() {
   const { member, profile, hidden, hide } = useApp();
+  const howItWorks = useRef(null);
+  function showSteps() {
+    const section = howItWorks.current;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
+  }
   const incomplete = !(
     profile.offered.some((item) => item.active !== false) &&
     profile.wanted.some((item) => item.active !== false) &&
@@ -47,12 +57,16 @@ export default function Home() {
             bir <em>yeteneği</em> var.
           </h1>
           <p>
-            Yeteneklerini keşfet, paylaş ve karşılıklı takasın gücünü hisset.
+            Yeteneğini paylaş, karşılığında hep öğrenmek istediğin o beceriyi kazan!
           </p>
           <div className="row">
-            <a className="btn" href={member ? "#/basla" : "#/uye"}>
-              {member ? "Profilimi düzenle" : "Topluluğa katıl"} <ArrowRight />
-            </a>
+            {member ? (
+              <a className="btn" href="#/basla">Profilimi düzenle <ArrowRight /></a>
+            ) : (
+              <button className="btn" onClick={showSteps}>
+                Nasıl çalışır? <ArrowDown aria-hidden="true" />
+              </button>
+            )}
             <a className="btn outline" href="#/kesfet">
               Hizmetleri keşfet
             </a>
@@ -90,7 +104,8 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="block two paper pad">
+      <section className="block two paper pad how-it-works" ref={howItWorks} tabIndex={-1}
+        aria-labelledby="how-it-works-title">
         <img
           loading="lazy"
           className="fill"
@@ -98,7 +113,7 @@ export default function Home() {
           alt="Birlikte öğrenen topluluk"
         />
         <div className="stack pad">
-          <h2>Takas yapmak çok kolay!</h2>
+          <h2 id="how-it-works-title">Takas yapmak çok kolay!</h2>
           {steps.map(([t, d, I], i) => (
             <div className="step" key={t}>
               <span className={i % 2 ? "pale-blue" : "soft-blue"}>
