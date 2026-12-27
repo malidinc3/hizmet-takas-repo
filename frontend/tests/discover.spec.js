@@ -104,7 +104,7 @@ test("Kategori ve arama kartlarında fotoğraf, il ve uygun ilçe görünür", a
       "/users/20/details": { city_id: 1, district_id: 3, avatar_url: "/users/20/avatar" },
       "/search": [
         { id: 10, user_id: 20, type: "offered", skill_id: 1, city_id: 1 },
-        { id: 11, user_id: 20, type: "offered", skill_id: 1, city_id: 2 },
+        { id: 11, user_id: 20, type: "offered", skill_id: 99, title: "Matematik desteği", category_id: 7, city_id: 2 },
       ],
     };
     if (path === "/users/20/avatar") return route.fulfill({ headers, contentType: "image/png",
@@ -118,6 +118,7 @@ test("Kategori ve arama kartlarında fotoğraf, il ve uygun ilçe görünür", a
     await expect(cards).toHaveCount(2);
     await expect(cards.first()).toContainText("İzmir, Karşıyaka");
     await expect(cards.last()).toContainText("Ankara");
+    await expect(cards.last()).toContainText("Matematik desteği");
     await expect(cards.last()).not.toContainText("Karşıyaka");
     await expect.poll(() => cards.locator("img.avatar").evaluateAll((images) =>
       images.map((img) => img.naturalWidth))).toEqual([1, 1]);

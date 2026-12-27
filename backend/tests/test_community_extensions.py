@@ -201,6 +201,7 @@ def test_new_category_requires_admin_and_releases_public_listings(community):
     approved = client.get("/categories").json()[0]["id"]
     normal = client.post("/services", json={**base, "category_id": approved})
     assert normal.status_code == 201 and normal.json()["title"] == title
+    assert normal.json()["skill_id"] not in [row["id"] for row in client.get("/skills").json()]
     proposal = client.post("/services", json={**base, "new_category": name})
     assert proposal.status_code == 201
     listing = proposal.json()
@@ -213,14 +214,20 @@ def test_new_category_requires_admin_and_releases_public_listings(community):
     assert client.patch(f"/services/{listing_id}/availability", json={"active": True}).status_code == 200
     assert client.patch(f"/services/{listing_id}", json={"category_id": approved}).status_code == 422
     app.dependency_overrides[get_current_profile_id] = lambda: other
-    assert client.patch(f"/moderation/categories/{category_id}", json={"status": "approved"}).status_code == 403
+    assert client.patch(f"/moderation/categories/{category_id}", json={"status": "approved", "name": name}).status_code == 403
     with psycopg.connect(os.environ["POSTGRES_COMMUNITY_TEST_URL"]) as connection:
         role = connection.execute("INSERT INTO public.roles (code) VALUES ('admin') ON CONFLICT (code) DO UPDATE SET code = EXCLUDED.code RETURNING id").fetchone()[0]
         connection.execute("INSERT INTO public.user_roles (user_id, role_id) VALUES (%s, %s)", (admin, role))
     app.dependency_overrides[get_current_profile_id] = lambda: admin
     pending = next(row for row in client.get("/moderation/categories").json() if row["id"] == category_id)
     assert pending["name"] == name and title in pending["listing_examples"][0]
-    assert client.patch(f"/moderation/categories/{category_id}", json={"status": "approved"}).status_code == 200
+    path = f"/moderation/categories/{category_id}"
+    assert client.patch(path, json={"status": "approved"}).status_code == 422
+    assert client.patch(path, json={"status": "approved", "name": client.get("/categories").json()[0]["name"]}).status_code == 409
+    decision = client.patch(path, json={"status": "approved", "name": "  Yeni   Alan " + name})
+    assert decision.status_code == 200
+    assert decision.json()["name"] == "Yeni Alan " + name
+    assert listing["skill_id"] not in [row["id"] for row in client.get("/skills").json()]
     assert client.patch(f"/moderation/categories/{category_id}", json={"status": "rejected"}).status_code == 409
     assert category_id in [row["id"] for row in client.get("/categories").json()]
     assert listing_id in [row["id"] for row in client.get("/search", params={"q": title, "category_id": category_id}).json()]
@@ -231,3 +238,7 @@ def test_new_category_requires_admin_and_releases_public_listings(community):
     app.dependency_overrides[get_current_profile_id] = lambda: admin
     assert client.patch(f"/moderation/categories/{rejected['category_id']}", json={"status": "rejected"}).status_code == 200
     assert client.get("/search", params={"category_id": rejected["category_id"]}).json() == []
+    app.dependency_overrides[get_current_profile_id] = lambda: seller
+    need = client.post("/services", json={**base, "type": "wanted", "new_category": name + " ihtiyaç"})
+    assert need.status_code == 201 and need.json()["category_status"] == "pending"
+    assert client.get("/search", params={"category_id": need.json()["category_id"]}).json() == []

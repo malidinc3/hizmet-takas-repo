@@ -15,7 +15,8 @@ class PostgresSkillCatalog:
     def list_skills(self) -> tuple[Skill, ...]:
         rows = self._read("""SELECT s.id, s.name, s.category_id FROM public.skills s
                               JOIN public.categories c ON c.id = s.category_id
-                              WHERE s.is_active AND c.is_active AND c.review_status = 'approved' ORDER BY s.id""")
+                              WHERE s.is_active AND s.is_catalogued AND c.is_active
+                                AND c.review_status = 'approved' ORDER BY s.id""")
         return tuple(Skill(*row) for row in rows)
 
     def list_categories(self) -> tuple[Category, ...]:

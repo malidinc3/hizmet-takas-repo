@@ -204,7 +204,7 @@ class PostgresListingRepository:
             ).fetchone()
             if skill is None:
                 skill = cursor.execute(
-                    "INSERT INTO public.skills (category_id, name) VALUES (%s, %s) RETURNING id, is_active",
+                    "INSERT INTO public.skills (category_id, name, is_catalogued) VALUES (%s, %s, false) RETURNING id, is_active",
                     (category["id"], title),
                 ).fetchone()
             if not skill["is_active"]:

@@ -21,6 +21,8 @@ Konum kapatıldığında herkese açık profil ayrıntılarında şehir ve ilçe
 
 `POST /services` mevcut `skill_id` biçimine ek olarak `title` ve `category_id` ya da `title` ve `new_category` kabul eder. `PATCH` aynı alanlarla başlığı ve kategoriyi günceller. Onayı bekleyen ilanın kategorisi değiştirilemez. Yeni kategori önerileri genel katalogda, aramada ve eşleşmede görünmez. İlan sahibi `/users/me/services` yanıtında `category_status` alanını görebilir.
 
+Admin, `PATCH /moderation/categories/{id}` ile onaylarken `status: "approved"` ve düzenlenmiş `name` alanını gönderir. Ret için yalnızca `status: "rejected"` gerekir. Serbest ilan başlıkları `GET /skills` kataloğundan çıkarılır, onaylı kategorideki ilanlar aramada kalır.
+
 `admin` rolü `GET /moderation/categories` ile bekleyen önerileri, `PATCH /moderation/categories/{id}` ve `{"status":"approved"}` ya da `{"status":"rejected"}` ile karar verir. Karar ve karar veren kullanıcı saklanır. Onaylı kategori `/categories` yanıtına katılır. Bu akış 011 migration’ını gerektirir.
 
 Eski profil ve temel ilan yanıtları aynı biçimi kullanır. Yeni alanlar değerleri varsa döner.

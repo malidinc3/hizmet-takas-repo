@@ -199,6 +199,7 @@ export default function Discover({ query }) {
       p.id !== viewerId &&
       (!service || offered === service) &&
       (cat === -1 ||
+        (apiBase && category?.backendIds?.includes(p.categoryId)) ||
         (offered ? offered.categoryIds.includes(cat) : p.cat === cat)) &&
       (apiBase ||
         normalize(
