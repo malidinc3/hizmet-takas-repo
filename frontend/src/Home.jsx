@@ -36,7 +36,7 @@ export default function Home() {
   );
   return (
     <>
-      <section className="hero lilac">
+      <section className="hero soft-blue">
         <HeroVideo src="/hero.mp4" />
         <div>
           <span className="badge">
@@ -59,11 +59,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <div className="ribbon">
-        <span>Yeteneklerini paylaş</span>
-        <span>İhtiyaçlarını karşıla</span>
-        <span>Yeni insanlar tanı</span>
-      </div>
       {member && incomplete && !hidden && (
         <div className="paper reminder row between">
           <a href="#/basla">Profilini tamamla ve takas arkadaşlarını bul →</a>
@@ -106,7 +101,7 @@ export default function Home() {
           <h2>Takas yapmak çok kolay!</h2>
           {steps.map(([t, d, I], i) => (
             <div className="step" key={t}>
-              <span className={i % 2 ? "lilac" : "mint"}>
+              <span className={i % 2 ? "pale-blue" : "soft-blue"}>
                 <I />
               </span>
               <div>
@@ -117,7 +112,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="block lilac center pad round">
+      <section className="block soft-blue center pad round">
         <h2>Yetenekleriniz birbirini tamamlasın.</h2>
         <div className="row pair">
           {people.slice(0, 2).map((p, i) => (
@@ -130,8 +125,8 @@ export default function Home() {
               <article className="paper pad stack">
                 <Avatar p={p} />
                 <h3>{p.name}</h3>
-                <span className="mint">Sunuyor · {p.title}</span>
-                <span className="lilac">Arıyor · {p.wants[0]}</span>
+                <span className="soft-blue">Sunuyor · {p.title}</span>
+                <span className="pale-blue">Arıyor · {p.wants[0]}</span>
               </article>
             </React.Fragment>
           ))}

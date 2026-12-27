@@ -20,7 +20,7 @@
 
 .inbox-list {
   padding: 0 14px;
-  background: var(--mist);
+  background: var(--pale-blue);
   color: var(--navy);
   border-right: 1px solid color-mix(in srgb, var(--teal) 20%, transparent);
 }
@@ -79,7 +79,7 @@
 }
 
 .inbox-links a:hover {
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 
 .inbox-links a[aria-current] {
@@ -88,16 +88,16 @@
 }
 
 .inbox-links a[aria-current] small {
-  color: var(--mint);
+  color: var(--soft-blue);
 }
 
 .inbox .avatar {
   object-fit: cover;
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 
 .inbox-links a[aria-current] .avatar {
-  background: var(--soft-blue);
+  background: var(--pale-blue);
 }
 
 .inbox-summary strong,
@@ -149,7 +149,7 @@
 .inbox-bubble {
   align-self: flex-start;
   max-width: min(78%, 600px);
-  background: var(--soft-blue);
+  background: var(--pale-blue);
   padding: 11px 16px 8px;
   border-radius: 18px 18px 18px 5px;
   white-space: pre-wrap;
@@ -157,7 +157,7 @@
 
 .inbox-bubble.sent {
   align-self: flex-end;
-  background: var(--mint);
+  background: var(--soft-blue);
   border-radius: 18px 18px 5px 18px;
 }
 
@@ -200,7 +200,7 @@
   field-sizing: content;
   resize: none;
   border-radius: 23px;
-  background: var(--mist);
+  background: var(--pale-blue);
   border-color: transparent;
   padding: 11px 18px;
 }
@@ -216,24 +216,13 @@
   border-radius: 50%;
 }
 
-.inbox-composer button {
-  background: var(--slate);
-  color: var(--page);
-}
-
-.inbox-composer button:hover:not(:disabled) {
-  background: var(--navy);
-}
-
-.inbox-composer button:disabled {
-  opacity: 1;
-  color: var(--slate);
-  background: var(--soft-blue);
+.inbox-composer .btn {
+  padding: 0;
 }
 
 .inbox-heading button:hover,
 .inbox-back:hover {
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 
 .inbox-back {

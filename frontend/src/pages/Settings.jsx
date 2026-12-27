@@ -44,7 +44,7 @@ function Status({ active, children }) {
   </span>;
 }
 
-function ActionDialog({ title, close, submit, action, disabled, children }) {
+function ActionDialog({ title, close, submit, action, disabled, danger = false, children }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function run(event) {
@@ -65,8 +65,8 @@ function ActionDialog({ title, close, submit, action, disabled, children }) {
       <fieldset className="stack" disabled={busy}>{children}</fieldset>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="settings-actions">
-        <button type="button" disabled={busy} onClick={close}>Vazgeç</button>
-        <button className="btn" disabled={busy || disabled}>{busy ? "İşleniyor…" : submit}</button>
+        <button className="btn white" type="button" disabled={busy} onClick={close}>Vazgeç</button>
+        <button type="submit" className={danger ? "btn danger-btn" : "btn"} disabled={busy || disabled}>{busy ? "İşleniyor…" : submit}</button>
       </div>
     </form>
   </Modal>;
@@ -122,7 +122,7 @@ function CloseDialog({ close, onReset }) {
     onReset("Hesabın kapatıldı. Tüm oturumların sonlandırıldı.");
   }
   return <ActionDialog title="Hesabını kapat" action={submit} close={close}
-    submit="Hesabımı kapat" disabled={!confirmed || !password}>
+    submit="Hesabımı kapat" danger disabled={!confirmed || !password}>
     <p>Profil bilgilerin ve portföyün kaldırılır. İlanların arşivlenir. Geçmiş takasların, mesajların ve yorumların “Kapalı hesap” adıyla kalır.</p>
     <Password label="Mevcut şifre" current value={password} set={setPassword} />
     <label className="row"><input type="checkbox" checked={confirmed} onChange={e => confirm(e.target.checked)} />

@@ -9,7 +9,7 @@ import {
   Pencil,
   Plus,
 } from "lucide-react";
-import { go, photo, locationText } from "./data";
+import { go, locationText } from "./data";
 import ListingFields from "./components/ListingFields";
 import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
@@ -495,9 +495,26 @@ export function Auth({ path, afterLogin = "/" }) {
   return (
     <section className={signin || signup ? "two account" : "narrow"}>
       {(signin || signup) && (
-        <div className={`account-visual round pad stack ${signin ? "lilac" : "mint"}`}>
-          <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
-          <img className="fill" width={800} height={600} src={photo(signup ? 7 : 9)} alt="Topluluk" />
+        <div className={`account-visual stack${signin ? " signin-visual" : ""}`}>
+          {signup ? (
+            <div className="signup-intro">
+              <h2>Hizmet Takası nedir?</h2>
+              <p>
+                Sen ihtiyaçlarını ve paylaşabileceğin yeteneklerini yaz.
+                Biz de seni para ödemeden hizmet alışverişi yapabileceğin
+                takas arkadaşlarıyla buluşturalım.
+              </p>
+            </div>
+          ) : (
+            <h2>Yetenekler buluşur, hayat kolaylaşır.</h2>
+          )}
+          <img
+            className="fill"
+            width={signin ? 1671 : 900}
+            height={signin ? 941 : 600}
+            src={signin ? "/photos/skill-network.png" : "/photos/pexels-pnw-prod-7625042.jpg"}
+            alt={signin ? "Bir masa etrafında farklı becerilerini paylaşan beş kişi" : "Göl manzarasına karşı omuz omuza duran arkadaşlar"}
+          />
         </div>
       )}
       <div className="paper pad stack">
@@ -622,13 +639,13 @@ function Listings({ kind, next }) {
             >
               Evet, sil
             </button>
-            <button onClick={() => setDeleting(null)}>Vazgeç</button>
+            <button className="btn white" onClick={() => setDeleting(null)}>Vazgeç</button>
           </div>
         </Modal>
       )}
       {list.map((item, i) => (
         <div
-          className={"round pad row between " + (wanted ? "lilac" : "mint")}
+          className={"service-item round pad row between " + (wanted ? "pale-blue" : "soft-blue")}
           key={i}
         >
           <div>
@@ -875,7 +892,7 @@ export function Onboarding({ step }) {
       ) : (
         step === 4 && (
           <>
-            <div className="lilac round pad center">
+            <div className="soft-blue round pad center">
               <PartyPopper className="large" />
               <h2>{p.name}</h2>
               {locationText(p)}

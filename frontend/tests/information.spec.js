@@ -34,11 +34,12 @@ test("Mobil bilgi sayfaları, adımlar, iletişim ve klavyeyle SSS", async ({ pa
       await page.locator(`footer a[href="/#/${path}"]`).innerText()
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    if (["hakkimizda", "nasil-calisir"].includes(path)) {
+      await expect(page.locator(".info-copy").getByRole("link", { name: /Topluluğa katıl|Hizmetleri keşfet/ })).toHaveCount(0);
+    }
   }
   await page.goto("/#/nasil-calisir");
   await expect(page.locator(".info-step")).toHaveCount(5);
-  await expect(page.locator(".info-actions a").first()).toHaveAttribute("href", "#/uye");
-  await expect(page.locator(".info-actions a").last()).toHaveAttribute("href", "#/kesfet");
   await page.goto("/#/iletisim");
   await expect(page.getByRole("link", { name: "E-posta gönder" })).toHaveAttribute("href", "mailto:hizmettakasi@gmail.com");
   await page.goto("/#/sss");

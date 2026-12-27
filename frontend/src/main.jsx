@@ -530,10 +530,10 @@ function App() {
               required={!swap && !report}
             />
           )}
-          <button className="btn">
+          <button className={block ? "btn danger-btn" : swap || report ? "btn" : "btn message-action"}>
             {block ? "Engelle" : swap ? "Teklifi onayla" : "Gönder"}
           </button>
-          <button type="button" onClick={close}>
+          <button className="btn white" type="button" onClick={close}>
             Vazgeç
           </button>
         </form>
@@ -610,7 +610,7 @@ function App() {
         {offers.length ? (
           offers.map((m, i) => (
             <a
-              className="mint pad round"
+              className="soft-blue pad round"
               key={i}
               href={
                 "#/hizmet/" +

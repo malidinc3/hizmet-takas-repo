@@ -77,7 +77,7 @@ export function SwapForm({ profile, person, want, close, done }) {
       >
         {busy ? "Teklif gönderiliyor…" : "Teklifi onayla"}
       </button>
-      <button type="button" onClick={close}>
+      <button className="btn white" type="button" onClick={close}>
         Vazgeç
       </button>
     </form>
@@ -113,7 +113,7 @@ function ExchangeActions({ row, profile, update, busy, run }) {
   return (
     <div className="row">
       {actions.map((action) => (
-        <button key={action} className={action === "accept" || action === "complete" ? "btn" : "btn outline"} disabled={busy}
+        <button key={action} className={action === "accept" || action === "complete" ? "btn" : "btn white"} disabled={busy}
           onClick={() => run(async () => {
             const result = await apiRequest(
               `/exchanges/${row.id}/${action}`, "POST", undefined, profile.id,
@@ -154,7 +154,7 @@ export function ExchangeMessageDialog({ id, close, version }) {
       {details.error ? <Failure message={details.error} /> : !row ? <Loading /> : <>
         <p role="status">{statusText[row.status]}</p>
         {[row.offered, row.requested].map((listing, index) => (
-          <section key={listing.id} className="mint pad round">
+          <section key={listing.id} className="soft-blue pad round">
             <small>{listing.owner} · {index === 0 ? "Teklif edilen" : "İstenen"}</small>
             <h3>{listing.title}</h3>
             <p>{listing.description}</p>
@@ -243,7 +243,7 @@ function ExchangeCard({ row, profile, person, update }) {
             onChange={() => setConversation(null)} />
         </label>
         <div className="row">
-          <button className="btn" disabled={busy}>Mesaj gönder <Send size={16} /></button>
+          <button className="btn message-action" disabled={busy}>Mesaj gönder <Send size={16} /></button>
           {conversation && <a href={`#/mesajlar/${conversation}`} role="status">
             Mesaj gönderildi · Konuşmayı aç
           </a>}
@@ -349,7 +349,7 @@ export function Exchanges({ id }) {
       ) : !data.rows.length ? (
         <div className="paper pad stack">
           <p>Henüz takas teklifi yok.</p>
-          <a className="btn" href="#/kesfet">Hizmetleri keşfet</a>
+          <a className="btn outline" href="#/kesfet">Hizmetleri keşfet</a>
         </div>
       ) : (
         data.rows.filter((row) => !id || String(row.id) === String(id)).map((row) => (

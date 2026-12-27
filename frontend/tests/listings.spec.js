@@ -16,7 +16,7 @@ test("Alt kategori ana kategoriyle değişir ve ihtiyaç düzenlenirken korunur"
   await subcategory.selectOption({ label: "Gitar Eğitimi" });
   await page.getByLabel("Açıklama").fill("Başlangıç seviyesinde ders arıyorum.");
   await page.getByRole("button", { name: "İhtiyaç ekle" }).click();
-  await expect(page.locator("main .lilac h3")).toHaveText("Gitar Eğitimi");
+  await expect(page.locator("main .service-item h3")).toHaveText("Gitar Eğitimi");
   await page.reload();
   await page.getByRole("button", { name: "Düzenle" }).click();
   await expect(subcategory.locator("option:checked")).toHaveText("Gitar Eğitimi");
@@ -66,7 +66,7 @@ test("Üyelikte yalnızca sunulan hizmetler numaralanır", async ({ page }) => {
     await page.locator("textarea").fill("Ders veriyorum.");
     await page.getByRole("button", { name: "Yeni hizmet ekle" }).click();
   }
-  const services = page.locator("main .mint h3");
+  const services = page.locator("main .service-item h3");
   const numbers = page.locator("main .service-number");
   await expect(numbers).toHaveText(["1. Hizmet", "2. Hizmet", "3. Hizmet"]);
   await expect(numbers.first()).toHaveCSS("font-size", "12px");
@@ -81,7 +81,7 @@ test("Üyelikte yalnızca sunulan hizmetler numaralanır", async ({ page }) => {
   await page.getByLabel("Hizmet adı").fill("Resim");
   await page.locator("textarea").fill("Ders almak istiyorum.");
   await page.getByRole("button", { name: "İhtiyaç ekle" }).click();
-  await expect(page.locator("main .lilac h3")).toHaveText("Resim");
+  await expect(page.locator("main .service-item h3")).toHaveText("Resim");
 });
 
 test("Kaydet ve devam et son hizmeti ve ihtiyacı bir kez kaydeder", async ({

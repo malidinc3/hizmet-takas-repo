@@ -80,10 +80,6 @@ export default function Information({ path, section }) {
               </h2>
               <Blocks items={body} />
             </section>)}
-        {["hakkimizda", "nasil-calisir"].includes(path) && <div className="row info-actions">
-          <a className="btn" href="#/uye">Topluluğa katıl <ArrowRight size={17} /></a>
-          <a className="btn outline" href="#/kesfet">Hizmetleri keşfet</a>
-        </div>}
         {path === "iletisim" && <a className="btn info-actions" href={"mailto:" + projectEmail}>
           <Mail size={18} /> E-posta gönder
         </a>}

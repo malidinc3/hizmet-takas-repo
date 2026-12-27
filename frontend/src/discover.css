@@ -1,6 +1,4 @@
 ﻿.discover {
-  --green: #244d36;
-  --lavender: #c4a0f5;
   color: var(--navy);
 }
 main.shell:has(> .discover) {
@@ -56,11 +54,14 @@ main.shell:has(> .discover) {
   color: var(--navy);
 }
 .discover .active {
-  border-color: var(--green);
+  border-color: var(--navy);
 }
 .discover :focus-visible {
-  outline: 3px solid var(--lavender);
+  outline: 3px solid var(--teal);
   outline-offset: 2px;
+}
+.discover .category-browser :focus-visible {
+  outline-color: var(--soft-blue);
 }
 .searchHero .search input:focus {
   outline: none;
@@ -123,13 +124,13 @@ main.shell:has(> .discover) {
   color: var(--navy);
 }
 .category-slider .btn[aria-pressed="true"] {
-  background: var(--mint);
+  background: white;
   color: var(--navy);
-  border-color: var(--mint);
-  box-shadow: inset 0 0 0 2px var(--teal);
+  border-color: white;
+  box-shadow: none;
 }
 .discover .suggest :is(a, button):hover {
-  background: #fff4df;
+  background: var(--pale-blue);
 }
 .discover .suggest {
   gap: 4px;
@@ -168,7 +169,7 @@ main.shell:has(> .discover) {
   text-align: center;
 }
 .directory-heading .btn svg {
-  color: var(--mint);
+  color: var(--soft-blue);
   flex: none;
 }
 .directory-heading .btn:focus-visible {
@@ -195,7 +196,7 @@ main.shell:has(> .discover) {
   font-weight: 400;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--mist);
+  background: var(--soft-blue);
   width: 100%;
   max-width: 100%;
   overflow-wrap: anywhere;

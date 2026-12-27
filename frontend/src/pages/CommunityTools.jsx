@@ -39,7 +39,7 @@ export function CommunityAction({ person, title }) {
     {report && <label>Şikâyet nedeni<select name="reason" required defaultValue=""><option value="" disabled>Seçiniz</option><option value="spam">Spam</option><option value="fraud">Dolandırıcılık</option><option value="harassment">Uygunsuz davranış</option><option value="other">Diğer</option></select></label>}
     {!block && <label>{report ? "Açıklama" : "Mesaj"}<textarea name="body" maxLength={2000} required={!report} /></label>}
     {error && <p role="alert" className="error">{error}</p>}
-    <button className="btn" disabled={busy}>{block ? "Engelle" : "Gönder"}</button>
+    <button className={block ? "btn danger-btn" : report ? "btn" : "btn message-action"} disabled={busy}>{block ? "Engelle" : "Gönder"}</button>
   </form>;
 }
 
@@ -157,7 +157,7 @@ function Thread({ conversation, actor, request, version, busy, error, act }) {
               event.currentTarget.form.requestSubmit();
             }
           }} />
-        <button aria-label="Gönder" disabled={busy || !message.trim()}><Send size={20} /></button>
+        <button className="btn message-action" aria-label="Gönder" disabled={busy || !message.trim()}><Send size={20} /></button>
       </form>
       {exchangeId && <ExchangeMessageDialog id={exchangeId} version={version} close={() => setExchangeId(null)} />}
     </div>
@@ -222,7 +222,7 @@ export function ModerationReports() {
   const [before, setBefore] = useState(null);
   const rows = useApiData(() => request(`/moderation/reports${before ? `?before_id=${before}` : ""}`), [actor, version, before]);
   return <section className="paper pad stack"><h1>Şikâyet yönetimi</h1>{error && <p role="alert">{error}</p>}
-    <Loaded result={rows}>{(data) => <>{data.map((row) => <article className="mint pad round stack" key={row.id}>
+    <Loaded result={rows}>{(data) => <>{data.map((row) => <article className="soft-blue pad round stack" key={row.id}>
       <h3>Şikâyet #{row.id}</h3><b>{row.reason_code}</b><p>{row.details}</p>
       <small>{row.target_user_id ? `Kullanıcı #${row.target_user_id}` : row.target_service_id ? `İlan #${row.target_service_id}` : `Mesaj #${row.target_message_id}`}</small>
       {row.status === "open" ? <div className="row">

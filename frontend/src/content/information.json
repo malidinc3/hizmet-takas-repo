@@ -230,9 +230,9 @@
         ]
       },
       {
-        "heading": "Çerezler ve tarayıcı depolaması",
+        "heading": "Tarayıcıda saklanan bilgiler",
         "body": [
-          "Oturumunun açık kalması, giriş doğrulama işlemleri ve kullanıcı tercihlerinin hatırlanması için tarayıcıdaki gerekli oturum ve yerel depolama mekanizmaları kullanılır. Varsa zorunlu olmayan çerezler ve takip araçları için ilgili bilgilendirme ve mevzuata uygun tercih seçenekleri sunulur.&#x20;"
+          "Oturumunu açık tutmak, doğrulama adımlarını tamamlamanı sağlamak ve bildirim tercihlerini hatırlamak için tarayıcının oturum ve yerel depolama alanlarını kullanıyoruz."
         ]
       },
       {
@@ -257,7 +257,7 @@
         "heading": "İletişim ve hakların",
         "body": [
           "Gizlilikle ilgili sorularınız için hizmettakasi@gmail.com üzerinden bize ulaşabilirsiniz. Kişisel verilerinizle ilgili haklarınızı ve başvuru yöntemlerini KVKK Aydınlatma Metni'nde inceleyebilirsiniz.",
-          "Son güncelleme: [YAYIN VEYA GÜNCELLEME TARİHİ]"
+          "Son güncelleme: 27.12.2026"
         ]
       }
     ]
@@ -266,7 +266,6 @@
     "title": "Kullanım koşulları",
     "intro": [
       "Bu kullanım koşulları, Hizmet Takası web platformunda üyelik ve kullanım sırasında geçerli hakları, yükümlülükleri ve topluluk kurallarını düzenler. Üye olmadan önce koşulları inceleyiniz.",
-      "Platform işletmecisi: [İŞLETMECİNİN TAM ADI VEYA UNVANI]",
       "İletişim: hizmettakasi@gmail.com"
     ],
     "sections": [
@@ -354,7 +353,7 @@
         "heading": "11. İletişim ve uyuşmazlıklar",
         "body": [
           "Platform kullanımıyla ilgili talep veya sorunlar için hizmettakasi@gmail.com üzerinden iletişim kurulabilir. Türkiye Cumhuriyeti mevzuatından doğan haklar ve görevli/yetkili başvuru mercilerine başvurma hakkı saklıdır.",
-          "Yürürlük / son güncelleme:27.12.2026"
+          "Yürürlük / son güncelleme: 27.12.2026"
         ]
       }
     ]
@@ -419,7 +418,7 @@
             "Üyelik ve hesap bilgileri: ad-soyad, e-posta adresi, hesap kimliği, üyelik ve doğrulama bilgileri; giriş, e-posta doğrulama ve şifre değiştirme işlemlerine ait kayıtlar. Şifreler açık metin olarak saklanmaz; doğrulamaya elverişli özet (hash) değerleri işlenir.",
             "Profil ve hizmet bilgileri: eklemeyi tercih ettiğiniz profil fotoğrafı, hakkınızda bilgisi, il ve ilçe, sunulan ve aranan hizmetler, hizmet açıklamaları, kategoriler, deneyim düzeyi, hizmetin sunum biçimi, eşleşme tercihleri ve portföy içerikleri.",
             "Platform işlemleri: arama ve eşleşme tercihleri, eşleşme önerileri ve puanları, mesajlar, takas teklifleri ve durumları, tamamlanma onayları, değerlendirmeler, bildirimler, engelleme ve şikâyet kayıtları.",
-            "İşlem güvenliği ve teknik veriler: oturum kimlikleri, doğrulama ve erişim kayıtları ile kullanılan altyapıda kaydedilen teknik istek ve hata bilgileri [gerçekte tutulan IP, cihaz/tarayıcı ve günlük verilerini kesinleştirin]."
+            "İşlem güvenliği ve teknik veriler: Oturum kimliklerini, oturumların başlangıç, geçerlilik ve iptal zamanlarını ve doğrulama kodu deneme sayılarını kaydediyoruz. Kısa sürede çok sayıda istek gönderilmesini önlemek için sunucuya bağlanan IP adresini geçici olarak bellekte tutuyoruz. Sunucu ayarlarına bağlı olarak erişim ve hata günlüklerinde IP adresi, istek yapılan adres, yanıt kodu ve teknik hata bilgileri yer alabilir."
           ],
           "Platformun rutin üyelik sürecinde T.C. kimlik numarası, açık ikamet adresi, ödeme kartı bilgisi veya KVKK m. 6 kapsamındaki özel nitelikli veriler istenmez. Profil, portföy ve mesaj alanlarında gereksiz kişisel bilgilerinizi veya başkalarına ait izinsiz verileri paylaşmamanızı öneririz."
         ]
@@ -468,7 +467,7 @@
         ]
       },
       {
-        "heading": "8 Tarayıcıda saklanan bilgiler ve çerezler",
+        "heading": "8 Tarayıcıda saklanan bilgiler",
         "body": [
           "Giriş durumunun sürdürülmesi, doğrulama adımlarının yönetilmesi ve kullanıcı tercihlerinin hatırlanması için gerekli oturum bilgileri tarayıcının oturum ve yerel depolama alanlarında saklanır. Bunlar üyelik hizmetinin yürütülmesi ve güvenliği amacıyla kullanılır."
         ]

@@ -78,7 +78,7 @@ function Preferences({ close, save }) {
           <button className="btn" disabled={saving}>
             Kaydet ve yenile
           </button>
-          <button type="button" onClick={close}>
+          <button className="btn white" type="button" onClick={close}>
             Vazgeç
           </button>
         </div>
@@ -255,7 +255,7 @@ export default function Matches() {
         )}
       </div>
       {preview ? (
-        <div className="lilac round row between reminder">
+        <div className="soft-blue round row between reminder">
           <span>
             Örnek profil · Kendi kayıtların değişmedi. Teklif göndermek için
             kendi eşleşmelerine dön.

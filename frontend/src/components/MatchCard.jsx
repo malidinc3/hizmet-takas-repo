@@ -17,10 +17,10 @@ function ExchangeSide({ title, giver, receiver }) {
     <div className="match-side">
       <h3>{title}</h3>
       <div className="row">
-        <span className="mint">
+        <span className="soft-blue">
           {giver} sunuyor{giver === "Sen" ? "sun" : ""}
         </span>
-        <span className="lilac">
+        <span className="pale-blue">
           {receiver} arıyor{receiver === "Sen" ? "sun" : ""}
         </span>
       </div>

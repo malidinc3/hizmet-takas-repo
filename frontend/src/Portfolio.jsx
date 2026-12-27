@@ -287,10 +287,10 @@ export default function Portfolio({ item, works, adding, close, onSaved }) {
           </p>
         )}
         <div className="row">
-          <button className="btn" disabled={busy}>
+          <button className={remove ? "btn danger-btn" : "btn"} disabled={busy}>
             {remove ? "Evet, sil" : "Kaydet"}
           </button>
-          <button type="button" disabled={busy} onClick={cancel}>
+          <button className="btn white" type="button" disabled={busy} onClick={cancel}>
             Vazgeç
           </button>
         </div>

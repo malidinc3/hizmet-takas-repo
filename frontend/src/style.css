@@ -5,12 +5,14 @@
 :root {
   --gutter: 4%;
   --page: #f9f7f7;
-  --mint: #cfeae0;
   --teal: #5b91a3;
   --navy: #131b2b;
   --slate: #2f4a63;
+  --disabled-bg: #e4e8eb;
+  --danger: #b42318;
+  --danger-bg: #fff0ee;
   --soft-blue: color-mix(in srgb, var(--teal) 28%, white);
-  --mist: color-mix(in srgb, var(--mint) 48%, white);
+  --pale-blue: color-mix(in srgb, var(--soft-blue) 48%, white);
   --border: color-mix(in srgb, var(--navy) 18%, transparent);
   color: var(--navy);
   background: var(--page);
@@ -34,6 +36,7 @@ button {
   cursor: pointer;
   transition:
     background 0.18s,
+    box-shadow 0.18s,
     transform 0.18s;
 }
 button,
@@ -128,7 +131,7 @@ small svg {
   width: 16px;
 }
 .shell,
-.home > .block:not(.lilac, .paper) {
+.home > .block:not(.soft-blue, .paper) {
   margin-inline: var(--gutter);
 }
 main {
@@ -145,11 +148,11 @@ main {
 .white {
   background: #fff;
 }
-.lilac {
+.soft-blue {
   background: var(--soft-blue);
 }
-.mint {
-  background: var(--mint);
+.pale-blue {
+  background: var(--pale-blue);
 }
 .row,
 header,
@@ -160,7 +163,6 @@ nav,
 .icon,
 .step,
 .badge,
-.ribbon,
 .scroll,
 .search {
   display: flex;
@@ -207,21 +209,62 @@ header {
   padding: 14px 24px;
 }
 .btn {
-  background: var(--navy);
+  background: var(--slate);
   color: white;
-  border: 1.5px solid var(--navy);
+  border: 1.5px solid var(--slate);
   font-size: 14px;
 }
-.btn.outline,
-.btn.white {
-  color: var(--navy);
+.btn.outline {
+  color: var(--slate);
+  border-color: var(--slate);
   background: transparent;
 }
-.btn.white {
+.hero .btn.outline {
   background: white;
   border-color: transparent;
 }
-.btn:hover:not(:disabled),
+.btn.white {
+  background: white;
+  color: var(--slate);
+  border-color: var(--border);
+}
+.btn.message-action {
+  background: var(--soft-blue);
+  color: var(--navy);
+  border-color: transparent;
+}
+.btn.danger-btn {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.btn:hover:where(:not(:disabled)) {
+  background: var(--navy);
+  border-color: var(--navy);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 9px #131b2b17;
+}
+.btn.outline:hover:not(:disabled) {
+  background: var(--pale-blue);
+}
+.btn.white:hover:not(:disabled) {
+  background: var(--pale-blue);
+  border-color: var(--slate);
+}
+.btn.message-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--soft-blue) 85%, var(--teal));
+  border-color: transparent;
+}
+.btn.danger-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 85%, black);
+  border-color: transparent;
+}
+.btn:disabled {
+  opacity: 1;
+  background: var(--disabled-bg);
+  border-color: transparent;
+  color: var(--slate);
+  cursor: not-allowed;
+}
 .category:hover {
   transform: translateY(-3px);
   box-shadow: 0 6px 15px #131b2b17;
@@ -241,7 +284,7 @@ footer button:hover {
 }
 .icon:hover,
 .current {
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 header {
   position: relative;
@@ -283,7 +326,7 @@ nav .icon {
   min-width: 18px;
   padding: 0 4px;
   border-radius: 12px;
-  background: #b42336;
+  background: var(--danger);
   color: white;
   font-size: 11px;
   line-height: 18px;
@@ -314,15 +357,12 @@ aside,
   min-width: 210px;
 }
 header:has(+ .home, + main > .discover) {
-  position: absolute;
-  inset: 0 0 auto;
-  margin: 0;
-  background: linear-gradient(#ffffffad, #ffffff50 65%, transparent);
+  margin-bottom: 0;
 }
 header aside {
   right: var(--gutter);
 }
-.home > .block:is(.lilac, .paper) {
+.home > .block:is(.soft-blue, .paper) {
   border-radius: 0;
   padding-inline: var(--gutter);
 }
@@ -351,6 +391,7 @@ header aside {
 :is(.hero, .search-video) video {
   z-index: -2;
   object-fit: cover;
+  mix-blend-mode: luminosity;
   filter: blur(2px);
   transform: scale(1.04);
 }
@@ -361,7 +402,7 @@ header aside {
     ellipse at center,
     color-mix(in srgb, var(--soft-blue) 90%, transparent),
     color-mix(in srgb, var(--soft-blue) 75%, transparent) 42%,
-    color-mix(in srgb, var(--soft-blue) 22%, transparent) 90%
+    color-mix(in srgb, var(--soft-blue) 38%, transparent) 90%
   );
 }
 .hero .row {
@@ -403,19 +444,6 @@ header aside {
 }
 .badge svg {
   width: 17px;
-}
-.ribbon {
-  background: var(--slate);
-  padding: 20px 16px;
-  justify-content: center;
-  gap: min(6%, 96px);
-  font-size: 17px;
-  font-weight: 500;
-  color: white;
-}
-.ribbon span {
-  text-align: center;
-  text-wrap: balance;
 }
 .block {
   margin-top: clamp(40px, 5vw, 74px);
@@ -499,7 +527,7 @@ header aside {
 .avatar {
   object-fit: cover;
   border-radius: 50%;
-  background: var(--mint);
+  background: var(--soft-blue);
   display: inline-grid;
   place-items: center;
   font-weight: 600;
@@ -535,7 +563,7 @@ footer .shell,
   gap: 24px;
 }
 footer h3 {
-  color: var(--mint);
+  color: var(--soft-blue);
   margin: 20px 0;
 }
 footer a,
@@ -612,13 +640,49 @@ form.stack > .btn,
   font-weight: 600;
   margin-bottom: 4px;
 }
-.account-visual {
-  overflow: hidden;
+:root:has(.account-visual) {
+  background: var(--soft-blue);
 }
-.account img {
-  height: 0;
-  flex: 1;
-  min-height: 240px;
+@media (width > 900px) {
+  .account {
+    grid-template-columns: 52fr 48fr;
+    column-gap: 2vw;
+  }
+  .account > .paper {
+    padding-inline: clamp(22px, 2.2vw, 46px);
+  }
+}
+.account-visual {
+  justify-content: center;
+  container-type: inline-size;
+}
+.account-visual h2 {
+  text-align: center;
+  font-size: min(5.5cqi, 38px);
+}
+.signup-intro {
+  max-width: 60ch;
+  margin: 0 auto;
+  font-size: clamp(15px, 2.5cqi, 18px);
+  text-align: center;
+  text-wrap: balance;
+}
+.signup-intro h2 {
+  font-size: clamp(20px, 5.5cqi, 38px);
+}
+.signup-intro p {
+  margin: 12px 0 0;
+  color: var(--slate);
+}
+.account-visual img {
+  flex: none;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border-radius: 26px;
+}
+.signin-visual img {
+  aspect-ratio: 5 / 3;
+  translate: 0 20px;
 }
 .account h1,
 .narrow h1 {
@@ -633,8 +697,8 @@ form.stack > .btn,
   font-weight: 600;
 }
 .error {
-  background: #fff0ee;
-  color: #b42318;
+  background: var(--danger-bg);
+  color: var(--danger);
   padding: 12px;
 }
 dialog {
@@ -763,15 +827,10 @@ details p {
 .profile-actions .btn {
   padding: 12px 17px;
 }
-.btn.message-action {
-  background: var(--soft-blue);
-  color: var(--navy);
-  border-color: transparent;
-}
 .stats > div {
   padding: 20px;
   justify-content: center;
-  border: 1px solid var(--teal);
+  border: 1px solid var(--border);
 }
 .stats svg {
   width: 30px;
@@ -888,7 +947,7 @@ dialog:has(.portfolio-full) {
   height: 17px;
 }
 .safety-links button {
-  color: #b42318;
+  color: var(--danger);
   font-size: 13px;
   padding: 8px 0;
 }
@@ -997,16 +1056,12 @@ dialog:has(.portfolio-full) {
   .hero p {
     margin: 0 auto 20px;
   }
-  .ribbon {
-    font-size: 14px;
-    gap: 2%;
-  }
   .block.two,
   .account,
   .detail .two {
     grid-template-columns: 1fr;
   }
-  .account-visual {
+  .account-visual img {
     display: none;
   }
   .block.two img {
@@ -1057,15 +1112,6 @@ dialog:has(.portfolio-full) {
   }
   .hero .btn svg {
     display: none;
-  }
-  .ribbon {
-    font-size: 11px;
-    text-align: center;
-    line-height: 1.4;
-    padding: 12px 8px;
-  }
-  .ribbon span {
-    flex: 1;
   }
   .grid,
   .two,
@@ -1144,7 +1190,7 @@ dialog:has(.portfolio-full) {
   margin-bottom: 8px;
 }
 .match-heading h1 svg {
-  background: var(--mint);
+  background: var(--soft-blue);
   padding: 9px;
   width: 44px;
   height: 44px;
@@ -1154,7 +1200,9 @@ dialog:has(.portfolio-full) {
   padding: 12px 18px;
 }
 .match-note {
-  padding: 0 2px;
+  background: var(--pale-blue);
+  border-radius: 16px;
+  padding: 13px 18px;
 }
 .match-card {
   padding: clamp(18px, 3vw, 32px);
@@ -1177,7 +1225,7 @@ dialog:has(.portfolio-full) {
   gap: 2px 7px;
   justify-items: center;
   align-items: center;
-  background: var(--mist);
+  background: var(--soft-blue);
   border-radius: 18px;
   padding: 10px 19px;
   color: var(--slate);
@@ -1202,6 +1250,7 @@ dialog:has(.portfolio-full) {
   gap: 16px;
 }
 .match-side {
+  background: var(--pale-blue);
   height: 100%;
   border: 1px solid var(--border);
   padding: 20px;
@@ -1212,6 +1261,7 @@ dialog:has(.portfolio-full) {
   margin-top: 14px;
 }
 .match-side span {
+  box-shadow: inset 0 0 0 1px var(--border);
   font-size: 13px;
   font-weight: 500;
   padding: 5px 12px;
@@ -1227,7 +1277,7 @@ dialog:has(.portfolio-full) {
   color: white;
 }
 .match-reason {
-  background: var(--mist);
+  background: var(--pale-blue);
   border-radius: 16px;
   padding: 13px 18px;
 }
@@ -1253,6 +1303,9 @@ dialog:has(.portfolio-full) {
 .hide-suggestion {
   margin-left: auto;
   font-weight: 500;
+}
+.match-empty {
+  background: var(--pale-blue);
 }
 .match-empty h2 {
   font-size: 24px;
@@ -1366,7 +1419,7 @@ dialog:has(.portfolio-full) {
   height: 40px;
 }
 .work-actions .icon[aria-expanded="true"] {
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 .work-options {
   position: absolute;
@@ -1387,14 +1440,14 @@ dialog:has(.portfolio-full) {
   border-radius: 12px;
 }
 .work-options .link:hover {
-  background: var(--mint);
+  background: var(--soft-blue);
   text-decoration: none;
 }
 .work-options .link:last-child {
-  color: #b42318;
+  color: var(--danger);
 }
 .work-options .link:last-child:hover {
-  background: #fff0ee;
+  background: var(--danger-bg);
 }
 .listing {
   position: relative;
@@ -1430,15 +1483,11 @@ dialog:has(.portfolio-full) {
   color: var(--slate);
 }
 .field-error {
-  color: #b42318;
-}
-.btn.danger-btn {
-  background: #b42318;
-  border-color: #b42318;
+  color: var(--danger);
 }
 .save-notice {
   color: var(--navy);
-  background: var(--mint);
+  background: var(--soft-blue);
   border-radius: 14px;
   padding: 12px 18px;
   font-weight: 500;

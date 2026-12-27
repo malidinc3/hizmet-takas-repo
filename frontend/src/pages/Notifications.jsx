@@ -9,12 +9,12 @@ import "./notifications.css";
 
 const types = {
   message: ["Yeni mesaj", MessageCircle, "blue"],
-  exchange_pending: ["Yeni takas teklifi", ArrowLeftRight, "mint"],
-  exchange_accepted: ["Takas teklifi kabul edildi", CircleCheck, "mint"],
-  exchange_completed: ["Takas tamamlandı", CheckCheck, "mint"],
-  exchange_rejected: ["Takas teklifi reddedildi", CircleX, "rose"],
-  exchange_cancelled: ["Takas teklifi iptal edildi", CircleX, "rose"],
-  review_received: ["Yeni değerlendirme aldın", Star, "gold"],
+  exchange_pending: ["Yeni takas teklifi", ArrowLeftRight, "soft-blue"],
+  exchange_accepted: ["Takas teklifi kabul edildi", CircleCheck, "soft-blue"],
+  exchange_completed: ["Takas tamamlandı", CheckCheck, "soft-blue"],
+  exchange_rejected: ["Takas teklifi reddedildi", CircleX, "blue"],
+  exchange_cancelled: ["Takas teklifi iptal edildi", CircleX, "blue"],
+  review_received: ["Yeni değerlendirme aldın", Star, "blue"],
 };
 
 export function sampleNotifications() {

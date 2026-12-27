@@ -269,7 +269,7 @@ export default function Discover({ query }) {
   return (
     <div className="discover">
       <section className="searchHero">
-        <div className="search-video lilac">
+        <div className="search-video soft-blue">
           <HeroVideo src="/discover-hero.mp4" />
         </div>
         <div className="stack">

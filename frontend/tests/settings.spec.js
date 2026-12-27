@@ -30,7 +30,7 @@ for (const action of ["password", "email", "close", "preferences"]) {
     await expect(page.getByText("Doğrulandı", { exact: true })).toBeVisible();
     const dialog = page.getByRole("dialog");
     const current = dialog.locator('[autocomplete="current-password"]');
-    const submit = dialog.locator("form .btn");
+    const submit = dialog.locator('button[type="submit"]');
     if (action === "preferences") {
       await page.getByRole("tab", { name: "Gizlilik" }).click();
       await page.getByRole("switch").click();

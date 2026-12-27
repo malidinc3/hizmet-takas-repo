@@ -36,7 +36,7 @@ export default function CategoryModeration() {
     {error && <Failure message={error} />}
     {!rows && !error && <Loading />}
     {rows?.length === 0 && <p>Bekleyen kategori yok.</p>}
-    {rows?.map((row) => <article key={row.id} className="row between mint pad round">
+    {rows?.map((row) => <article key={row.id} className="row between soft-blue pad round">
       <div className="stack">
         <h3>{row.name}</h3>
         {row.listing_examples?.length > 0 && <ul>{row.listing_examples.map((example, index) => <li key={index}>{example}</li>)}</ul>}

@@ -51,7 +51,7 @@ export function Detail({ id, service }) {
 
   return (
     <div className="detail stack">
-      <section className="detail-overview mint pad round">
+      <section className="detail-overview soft-blue pad round">
         <div className="stack">
           <button className="link" onClick={share}>
             <Share2 size={18} /> Paylaş
@@ -84,7 +84,7 @@ export function Detail({ id, service }) {
             <a className="btn" href={"#/profil/" + p.id}>
               <UserRound size={18} /> Profili incele
             </a>
-            <button className="btn outline" onClick={() => action("Mesaj gönder", p)}>
+            <button className="btn message-action" onClick={() => action("Mesaj gönder", p)}>
               <MessageCircle size={18} /> Mesaj gönder
             </button>
           </div>
@@ -94,13 +94,13 @@ export function Detail({ id, service }) {
       <section className="paper pad stack center">
         <h2>Birlikte takas yapalım!</h2>
         <div className="exchange">
-          <div className="mint round detail-side">
+          <div className="soft-blue round detail-side">
             <small>Alacağın hizmet</small>
             <h3>{p.title}</h3>
             {categoryName(p) && <small>{categoryName(p)}</small>}
           </div>
           <ArrowLeftRight aria-hidden="true" />
-          <div className="lilac round detail-side">
+          <div className="pale-blue round detail-side">
             <small>Sunabileceğin hizmet</small>
             {selectedNeed ? (
               <>
@@ -134,7 +134,7 @@ export function Detail({ id, service }) {
           Takas teklifi gönder
         </button>
         {!member && (
-          <p className="mint round reminder">
+          <p className="soft-blue round reminder">
             Teklif ve mesaj göndermek için <a href="#/giris" className="link">giriş yap</a>.
           </p>
         )}

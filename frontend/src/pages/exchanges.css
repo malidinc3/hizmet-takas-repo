@@ -37,11 +37,11 @@
 }
 
 .exchange-status[data-status="pending"] {
-  background: var(--soft-blue);
+  background: var(--pale-blue);
 }
 
 .exchange-status:is([data-status="completed"], [data-status="accepted"]) {
-  background: var(--mint);
+  background: var(--soft-blue);
 }
 
 .exchange-pair {
@@ -50,7 +50,7 @@
   gap: 16px;
   align-items: center;
   border-radius: 18px;
-  background: var(--mist);
+  background: var(--pale-blue);
   padding: 20px;
 }
 

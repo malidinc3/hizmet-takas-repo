@@ -8,7 +8,7 @@ export default function ListingCard({
   return (
     <article className="paper stack listing">
       <div className="row between listing-labels">
-        <span className={wanted ? "lilac" : "mint"}>
+        <span className={wanted ? "pale-blue" : "soft-blue"}>
           {item.category || (wanted ? "İhtiyaç" : "Hizmet")}
         </span>
         {management && (

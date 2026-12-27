@@ -281,7 +281,7 @@ export default function OwnListings({ wanted }) {
               >
                 {editor.remove ? "Evet, sil" : "Kaydet"}
               </button>
-              <button type="button" onClick={close}>
+              <button className="btn white" type="button" onClick={close}>
                 Vazgeç
               </button>
             </div>

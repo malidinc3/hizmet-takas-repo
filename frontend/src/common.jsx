@@ -159,8 +159,8 @@ export function PersonCard({ p, service = false, compact = false }) {
       </div>
       {!compact && <p>{service ? p.description : p.bio}</p>}
       <div className="tags">
-        <span className="mint">Sunuyor · {p.title}</span>
-        {p.wants[0] && <span className="lilac">Arıyor · {p.wants[0]}</span>}
+        <span className="soft-blue">Sunuyor · {p.title}</span>
+        {p.wants[0] && <span className="pale-blue">Arıyor · {p.wants[0]}</span>}
       </div>
       {!p.remote && (
         <small>
@@ -173,7 +173,7 @@ export function PersonCard({ p, service = false, compact = false }) {
           {service ? "Hizmeti incele" : "Profili incele"}
         </a>
         {!compact && !service && (
-          <button className="link" onClick={() => example ? location.assign(href) : action("Mesaj gönder", p)}>
+          <button className="btn message-action" onClick={() => example ? location.assign(href) : action("Mesaj gönder", p)}>
             Mesaj gönder
           </button>
         )}
