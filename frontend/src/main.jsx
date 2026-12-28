@@ -284,7 +284,7 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const close = () => setDialog(null);
-  const notify = (text, title = "hizmatch") =>
+  const notify = (text, title = "Hizmatch") =>
     setDialog({ title, body: <p>{text}</p> });
   async function login(remember = false, actor, token) {
     if (apiBase) {
@@ -665,7 +665,7 @@ function App() {
           </div>
           <FooterLinks />
           <small>
-            © 2026 hizmatch{!apiBase && " · Örnek verilerle çalışan demo"}
+            © 2026 Hizmatch{!apiBase && " · Örnek verilerle çalışan demo"}
           </small>
           {apiBase && (
             <a className="link" href={modeLink("/")}>

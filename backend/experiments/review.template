@@ -19,7 +19,7 @@ h2{font-size:18px;margin:4px 0 14px}p{margin:3px 0 14px}aside{margin-top:auto;pa
 #status{margin-top:14px}#note{margin-top:10px}footer{margin:16px 0}#hint{display:block;margin-bottom:24px}
 @media(max-width:680px){#legs{grid-template-columns:1fr}button,select{padding:10px}}
 </style>
-<header><div class="row"><b>hizmatch &nbsp; / &nbsp; Yönetim</b><small>Yerel demo · Sentetik ilanlar</small></div></header>
+<header><div class="row"><b>Hizmatch &nbsp; / &nbsp; Yönetim</b><small>Yerel demo · Sentetik ilanlar</small></div></header>
 <main>
 <div class="row"><h1>Takas inceleme</h1><button id="undo">↶ Geri al</button></div>
 <nav id="tabs"></nav>

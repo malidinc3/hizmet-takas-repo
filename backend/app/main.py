@@ -58,7 +58,7 @@ def create_app(
     frontend_origins: tuple[str, ...] = (),
     matching_mode: str = "exact",
 ) -> FastAPI:
-    app = FastAPI(title="hizmatch", version="0.1.0")
+    app = FastAPI(title="Hizmatch", version="0.1.0")
     app.add_middleware(RequestLimits)
     if frontend_origins:
         app.add_middleware(

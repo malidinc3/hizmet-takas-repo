@@ -499,7 +499,7 @@ export function Auth({ path, afterLogin = "/" }) {
         <div className={`account-visual stack${signin ? " signin-visual" : ""}`}>
           {signup ? (
             <div className="signup-intro">
-              <h2>hizmatch nedir?</h2>
+              <h2>Hizmatch nedir?</h2>
               <p>
                 Sen ihtiyaçlarını ve paylaşabileceğin yeteneklerini yaz.
                 Biz de seni para ödemeden hizmet alışverişi yapabileceğin

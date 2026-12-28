@@ -45,7 +45,7 @@ export default function Information({ path, section }) {
   const hasContents = legal.includes(path);
   useLayoutEffect(() => {
     const previous = document.title;
-    document.title = path === "kvkk" ? title : title + " · hizmatch";
+    document.title = path === "kvkk" ? title : title + " · Hizmatch";
     const target = document.getElementById("info-" + section);
     if (target) {
       target.focus({ preventScroll: true });
