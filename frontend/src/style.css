@@ -1027,11 +1027,33 @@ dialog:has(.portfolio-full) {
 @media (max-width: 900px) {
   .hamburger {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    height: 48px;
+    border-radius: 10px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hamburger svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+  header nav :is(a, button) {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    touch-action: manipulation;
+  }
+  header nav .icon {
+    min-width: 44px;
+    justify-content: center;
   }
   nav {
     display: none;
     position: absolute;
-    top: 105%;
+    top: 100%;
     right: var(--gutter);
     padding: 22px;
     background: white;
@@ -1041,6 +1063,8 @@ dialog:has(.portfolio-full) {
   }
   nav.show {
     display: flex;
+    gap: 6px;
+    max-width: calc(100vw - 2 * var(--gutter));
     max-height: calc(100dvh - 90px);
     overflow-y: auto;
     overscroll-behavior: contain;

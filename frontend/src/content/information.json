@@ -6,8 +6,8 @@
       {
         "heading": "Yetenekler buluşur, hayat kolaylaşır.",
         "body": [
-          "Hizmet Takası, insanların sahip oldukları yetenekleri paylaşarak ihtiyaç duydukları hizmetlere karşılıklı destek yoluyla ulaşmalarını kolaylaştırmak amacıyla geliştirilmiş bir dijital platformdur.",
-          "Herkesin paylaşabileceği bir yeteneği olduğuna inanıyoruz. Bir kişi İngilizce konuşma pratiği sunarken fotoğraf çekimi desteğine ihtiyaç duyabilir. Başka biri tasarım konusunda yardımcı olabilir ve bir bilgisayar programını öğrenmek isteyebilir. Hizmet Takası, bu farklı ihtiyaçları ve yetenekleri bir araya getirerek kullanıcıların birbirlerine yardımcı olabilecekleri kişilerle tanışmasını destekler."
+          "hizmatch, insanların sahip oldukları yetenekleri paylaşarak ihtiyaç duydukları hizmetlere karşılıklı destek yoluyla ulaşmalarını kolaylaştırmak amacıyla geliştirilmiş bir dijital platformdur.",
+          "Herkesin paylaşabileceği bir yeteneği olduğuna inanıyoruz. Bir kişi İngilizce konuşma pratiği sunarken fotoğraf çekimi desteğine ihtiyaç duyabilir. Başka biri tasarım konusunda yardımcı olabilir ve bir bilgisayar programını öğrenmek isteyebilir. hizmatch, bu farklı ihtiyaçları ve yetenekleri bir araya getirerek kullanıcıların birbirlerine yardımcı olabilecekleri kişilerle tanışmasını destekler."
         ]
       },
       {
@@ -25,7 +25,7 @@
       {
         "heading": "Akademik proje",
         "body": [
-          "Hizmet Takası, hizmet takasının uygulanabilirliğini ve kullanıcı deneyimini inceleyen bir akademik proje kapsamında geliştirilmiştir. Platform üyeliği araştırmaya katılma zorunluluğu oluşturmaz. Araştırma faaliyetleri için ayrıca bilgilendirme ve gerekli onay süreçleri yürütülür."
+          "hizmatch, hizmet takasının uygulanabilirliğini ve kullanıcı deneyimini inceleyen bir akademik proje kapsamında geliştirilmiştir. Platform üyeliği araştırmaya katılma zorunluluğu oluşturmaz. Araştırma faaliyetleri için ayrıca bilgilendirme ve gerekli onay süreçleri yürütülür."
         ]
       },
       {
@@ -49,7 +49,7 @@
       {
         "heading": "Karşılıklı hizmet takasına birkaç adımda başla",
         "body": [
-          "Hizmet Takası'nda para yerine yeteneklerini paylaşarak ihtiyaç duyduğun hizmetleri bulabilirsin. Takasın kapsamını ve koşullarını karşılıklı olarak belirlersiniz."
+          "hizmatch'te para yerine yeteneklerini paylaşarak ihtiyaç duyduğun hizmetleri bulabilirsin. Takasın kapsamını ve koşullarını karşılıklı olarak belirlersiniz."
         ]
       },
       {
@@ -101,7 +101,7 @@
     "intro": [],
     "sections": [
       {
-        "heading": "Hizmet Takası nedir?",
+        "heading": "hizmatch nedir?",
         "body": [
           "Bir hizmeti para ödemeden, başka bir hizmet karşılığında almanı ve kendi yeteneğini paylaşmanı sağlayan karşılıklı hizmet değişimi platformudur."
         ]
@@ -195,7 +195,7 @@
   "gizlilik-politikasi": {
     "title": "Gizlilik politikası",
     "intro": [
-      "Hizmet Takası, kullanıcılarımızın kişisel bilgilerini ve ikili iletişimlerini korumaya önem verir. Bu politika, platformdaki bilgi paylaşımı, gizlilik tercihleri ve veri güvenliği konusunda kullanıcıların bilgilendirilmesi amacıyla hazırlanmıştır. Kişisel verilerin işlenmesine ilişkin KVKK kapsamındaki ayrıntılar ayrıca KVKK Aydınlatma Metni'nde yer alır."
+      "hizmatch, kullanıcılarımızın kişisel bilgilerini ve ikili iletişimlerini korumaya önem verir. Bu politika, platformdaki bilgi paylaşımı, gizlilik tercihleri ve veri güvenliği konusunda kullanıcıların bilgilendirilmesi amacıyla hazırlanmıştır. Kişisel verilerin işlenmesine ilişkin KVKK kapsamındaki ayrıntılar ayrıca KVKK Aydınlatma Metni'nde yer alır."
     ],
     "sections": [
       {
@@ -207,7 +207,7 @@
       {
         "heading": "Profil ve diğer kullanıcılara görünür bilgiler",
         "body": [
-          "Hizmet Takası'nın çalışabilmesi için profilinde paylaşmayı seçtiğin bilgiler, hizmet ve ihtiyaç ilanların, portföy içeriklerin ve yayımlanan değerlendirmelerin ilgili profil ve keşfet ekranlarında görüntülenebilir. Profilde herkese görünmesini istemediğin özel bilgilerini, açık adresini veya hassas bilgilerini paylaşmamalısın."
+          "hizmatch'in çalışabilmesi için profilinde paylaşmayı seçtiğin bilgiler, hizmet ve ihtiyaç ilanların, portföy içeriklerin ve yayımlanan değerlendirmelerin ilgili profil ve keşfet ekranlarında görüntülenebilir. Profilde herkese görünmesini istemediğin özel bilgilerini, açık adresini veya hassas bilgilerini paylaşmamalısın."
         ]
       },
       {
@@ -265,14 +265,14 @@
   "kullanim-kosullari": {
     "title": "Kullanım koşulları",
     "intro": [
-      "Bu kullanım koşulları, Hizmet Takası web platformunda üyelik ve kullanım sırasında geçerli hakları, yükümlülükleri ve topluluk kurallarını düzenler. Üye olmadan önce koşulları inceleyiniz.",
+      "Bu kullanım koşulları, hizmatch web platformunda üyelik ve kullanım sırasında geçerli hakları, yükümlülükleri ve topluluk kurallarını düzenler. Üye olmadan önce koşulları inceleyiniz.",
       "İletişim: hizmettakasi@gmail.com"
     ],
     "sections": [
       {
         "heading": "1. Platformun amacı ve kapsamı",
         "body": [
-          "Hizmet Takası, kullanıcıların sunabildikleri hizmetleri ve ihtiyaç duydukları hizmetleri belirterek uygun kişileri bulmalarını, karşılıklı teklif oluşturabilmelerini ve takas sürecini yönetmelerini sağlayan bir dijital platformdur.",
+          "hizmatch, kullanıcıların sunabildikleri hizmetleri ve ihtiyaç duydukları hizmetleri belirterek uygun kişileri bulmalarını, karşılıklı teklif oluşturabilmelerini ve takas sürecini yönetmelerini sağlayan bir dijital platformdur.",
           "Platformun mevcut sürümünde para, coin, bakiye ve platform üzerinden ödeme işlevi bulunmaz. Kullanıcılar takasın konusu, kapsamı, biçimi ve süresi üzerinde kendi aralarında anlaşırlar."
         ]
       },
@@ -332,7 +332,7 @@
       {
         "heading": "8. Platformun rolü ve sorumluluk",
         "body": [
-          "Hizmet Takası, kullanıcıların birbirlerini bulmalarını ve takas sürecini yönetmelerini destekleyen teknik bir aracıdır. Kullanıcılar karşılıklı hizmet koşullarını belirler. Platform, her kullanıcı veya hizmetin her durumda güvenilir, uygun ya da kusursuz olacağını garanti etmez.",
+          "hizmatch, kullanıcıların birbirlerini bulmalarını ve takas sürecini yönetmelerini destekleyen teknik bir aracıdır. Kullanıcılar karşılıklı hizmet koşullarını belirler. Platform, her kullanıcı veya hizmetin her durumda güvenilir, uygun ya da kusursuz olacağını garanti etmez.",
           "Platform işletmecisinin kanundan kaynaklanan sorumlulukları saklıdır. Bu koşullar hiçbir kullanıcının emredici mevzuattan doğan haklarını ortadan kaldırmaz, platform işletmecisini hukuken kaldırılamayacak sorumluluklarından muaf tutmaz."
         ]
       },
@@ -365,7 +365,7 @@
       {
         "heading": "Sana nasıl yardımcı olabiliriz?",
         "body": [
-          "Hizmet Takası ile ilgili sorularını, önerilerini veya yaşadığın sorunları bizimle paylaşabilirsin. Geri bildirimlerin platformu geliştirmemize yardımcı olur."
+          "hizmatch ile ilgili sorularını, önerilerini veya yaşadığın sorunları bizimle paylaşabilirsin. Geri bildirimlerin platformu geliştirmemize yardımcı olur."
         ]
       },
       {
@@ -398,9 +398,9 @@
     ]
   },
   "kvkk": {
-    "title": "Hizmet Takası KVKK Aydınlatma Metni",
+    "title": "hizmatch KVKK Aydınlatma Metni",
     "intro": [
-      "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca bu metin, Hizmet Takası web platformuna üye olurken ve platformu kullanırken kişisel verilerinizin nasıl ve hangi amaçlarla işlendiğini, kimlere aktarılabileceğini ve haklarınızı açıklamak amacıyla hazırlanmıştır."
+      "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca bu metin, hizmatch web platformuna üye olurken ve platformu kullanırken kişisel verilerinizin nasıl ve hangi amaçlarla işlendiğini, kimlere aktarılabileceğini ve haklarınızı açıklamak amacıyla hazırlanmıştır."
     ],
     "sections": [
       {
@@ -443,7 +443,7 @@
       {
         "heading": "5 Yapay zekâ destekli eşleştirme",
         "body": [
-          "Hizmet Takası platformunda, kullanıcıların sundukları ve aradıkları hizmetlerin başlıkları, açıklamaları, kategorileri, konum bilgileri, hizmet sunum biçimleri, deneyim düzeyleri ve ihtiyaç öncelikleri değerlendirilerek karşılıklı takas adayları belirlenir.",
+          "hizmatch platformunda, kullanıcıların sundukları ve aradıkları hizmetlerin başlıkları, açıklamaları, kategorileri, konum bilgileri, hizmet sunum biçimleri, deneyim düzeyleri ve ihtiyaç öncelikleri değerlendirilerek karşılıklı takas adayları belirlenir.",
           "Yapay zekâ destekli eşleştirme özelliğinde, Türkçe dahil birden fazla dili destekleyen paraphrase-multilingual-MiniLM-L12-v2 modeli kullanılır. Model, hizmet başlıkları ve açıklamaları arasındaki anlamsal benzerliği analiz eder. Elde edilen sonuçlar, kural tabanlı uygunluk kontrolleriyle birleştirilerek çift yönlü eşleşme puanı oluşturulur.",
           "Yapay zekâ destekli eşleştirme etkinleştirildiğinde model, ONNX Runtime aracılığıyla uygulama sunucusunda çalıştırılır. Eşleştirme amacıyla kullanılan hizmet metinleri harici yapay zekâ servislerine gönderilmez. Kullanıcıların e-posta adresleri, şifreleri ve özel mesaj içerikleri eşleştirme analizinde kullanılmaz.",
           "Eşleşme sonuçları öneri niteliğindedir ve kullanıcılar açısından bağlayıcı değildir. Takas teklifinin oluşturulması, kabul edilmesi veya reddedilmesine ilişkin nihai karar kullanıcılara aittir."
@@ -498,7 +498,7 @@
       {
         "heading": "11 Araştırmaya katılım ve açık rıza",
         "body": [
-          "Hizmet Takası, akademik bir proje kapsamında geliştirilmiş olsa da platform üyeliği bilimsel araştırmaya katılım onayı veya araştırma amacıyla kişisel verilerin işlenmesine ilişkin açık rıza değildir. İhtiyaç anketi, kullanıcı testi veya görüşme gibi araştırma faaliyetlerinde ayrı aydınlatma metni ve gerekli katılım onayı ile uygulanacak hukuki şartlar doğrultusunda ayrı açık rıza süreçleri kullanılır. Üyelik, isteğe bağlı araştırmaya katılma koşuluna bağlanmaz.",
+          "hizmatch, akademik bir proje kapsamında geliştirilmiş olsa da platform üyeliği bilimsel araştırmaya katılım onayı veya araştırma amacıyla kişisel verilerin işlenmesine ilişkin açık rıza değildir. İhtiyaç anketi, kullanıcı testi veya görüşme gibi araştırma faaliyetlerinde ayrı aydınlatma metni ve gerekli katılım onayı ile uygulanacak hukuki şartlar doğrultusunda ayrı açık rıza süreçleri kullanılır. Üyelik, isteğe bağlı araştırmaya katılma koşuluna bağlanmaz.",
           "Açık rızaya dayalı işlemlerde rızanızı her zaman geri alabilirsiniz. Bu işlem, geri alma sonrasındaki rızaya dayalı veri işleme faaliyetlerini durdurur; daha önce hukuka uygun şekilde yapılmış işlemleri ve geçerli diğer hukuki sebepleri ortadan kaldırmaz."
         ]
       }

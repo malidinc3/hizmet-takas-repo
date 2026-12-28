@@ -91,14 +91,14 @@ function Header({ member, logout, path, notify, capabilities, actor, sampleCount
     function dismiss(e) {
       if (
         e.key === "Escape" ||
-        (e.type === "click" && !e.target.closest("header"))
+        (e.type === "pointerdown" && !e.target.closest("header"))
       )
         set("");
     }
-    document.addEventListener("click", dismiss);
+    document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", dismiss);
     return () => {
-      document.removeEventListener("click", dismiss);
+      document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", dismiss);
     };
   }, []);
@@ -111,7 +111,10 @@ function Header({ member, logout, path, notify, capabilities, actor, sampleCount
       {text}
     </a>
   );
-  const toggle = (v) => set(open === v ? "" : v);
+  function toggleProfile() {
+    if (open !== "user") return set("user");
+    set(matchMedia("(max-width: 900px)").matches ? "nav" : "");
+  }
   return (
     <header>
       <Brand />
@@ -120,7 +123,7 @@ function Header({ member, logout, path, notify, capabilities, actor, sampleCount
         aria-label="Menü"
         aria-expanded={Boolean(open)}
         aria-controls="main-nav"
-        onClick={() => toggle("nav")}
+        onClick={() => set((current) => current ? "" : "nav")}
       >
         {open ? <X /> : <Menu />}
       </button>
@@ -159,7 +162,7 @@ function Header({ member, logout, path, notify, capabilities, actor, sampleCount
               className="icon"
               aria-label="Profil menüsü"
               aria-expanded={open === "user"}
-              onClick={() => toggle("user")}
+              onClick={toggleProfile}
             >
               <CircleUserRound />
             </button>
@@ -281,7 +284,7 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const close = () => setDialog(null);
-  const notify = (text, title = "Hizmet Takası") =>
+  const notify = (text, title = "hizmatch") =>
     setDialog({ title, body: <p>{text}</p> });
   async function login(remember = false, actor, token) {
     if (apiBase) {
@@ -662,7 +665,7 @@ function App() {
           </div>
           <FooterLinks />
           <small>
-            © 2026 Hizmet Takası{!apiBase && " · Örnek verilerle çalışan demo"}
+            © 2026 hizmatch{!apiBase && " · Örnek verilerle çalışan demo"}
           </small>
           {apiBase && (
             <a className="link" href={modeLink("/")}>

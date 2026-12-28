@@ -14,6 +14,7 @@ import ListingFields from "./components/ListingFields";
 import { emptyListing } from "./services/listingService";
 import { useApp, Place, Avatar, Modal } from "./common";
 import { fetchDistricts, useApiData } from "./services/community";
+import { avatarPreview } from "./services/imagePreview";
 export function passwordChecks(pw) {
   return [
     ["8 karakter", [...pw].length >= 8 && [...pw].length <= 128],
@@ -498,7 +499,7 @@ export function Auth({ path, afterLogin = "/" }) {
         <div className={`account-visual stack${signin ? " signin-visual" : ""}`}>
           {signup ? (
             <div className="signup-intro">
-              <h2>Hizmet Takası nedir?</h2>
+              <h2>hizmatch nedir?</h2>
               <p>
                 Sen ihtiyaçlarını ve paylaşabileceğin yeteneklerini yaz.
                 Biz de seni para ödemeden hizmet alışverişi yapabileceğin
@@ -798,25 +799,26 @@ export function Onboarding({ step }) {
               name="avatar"
               accept="image/png,image/jpeg,image/webp"
               disabled={readingPhoto || busy}
-              onChange={(event) => {
+              onChange={async (event) => {
                 const file = event.target.files[0];
                 if (!file) return;
+                event.target.value = "";
                 if (
-                  file.size > 3000000 ||
+                  !file.size || file.size > 20000000 ||
                   !["image/png", "image/jpeg", "image/webp"].includes(file.type)
                 ) {
-                  event.target.value = "";
-                  return notify("3 MB altında JPG, PNG veya WebP seç.");
+                  return notify("En fazla 20 MB boyutunda JPG, PNG veya WebP seç.");
                 }
-                const reader = new FileReader();
                 setReadingPhoto(true);
-                reader.onload = () => {
+                try {
+                  const image = await avatarPreview(file);
                   setPhotoFailure(null);
-                  set((old) => ({ ...old, image: reader.result }));
-                };
-                reader.onerror = () => notify("Fotoğraf okunamadı.");
-                reader.onloadend = () => setReadingPhoto(false);
-                reader.readAsDataURL(file);
+                  set((old) => ({ ...old, image }));
+                } catch {
+                  notify("Fotoğraf okunamadı. Başka bir dosya seç veya fotoğrafsız devam et.");
+                } finally {
+                  setReadingPhoto(false);
+                }
               }}
             />
           </label>
@@ -830,10 +832,6 @@ export function Onboarding({ step }) {
                 <button className="btn outline" disabled={cannotSave}
                   onClick={() => finishIntroduction(photoFailure.destination)}>
                   Fotoğrafı tekrar yükle
-                </button>
-                <button className="link" disabled={cannotSave}
-                  onClick={() => finishIntroduction(photoFailure.destination, true)}>
-                  Fotoğrafsız devam et
                 </button>
               </div>
             </div>
@@ -878,15 +876,21 @@ export function Onboarding({ step }) {
       )}
       {step === 1 ? (
         <div className="row between">
-          <button disabled={cannotSave} onClick={() => finishIntroduction("/")}>
+          <button disabled={cannotSave} onClick={() => finishIntroduction("/", true)}>
             Daha sonra tamamla
           </button>
+          {apiBase && !photoFailure && p.image?.startsWith("data:image/") && (
+            <button className="link" disabled={cannotSave}
+              onClick={() => finishIntroduction(next.slice(1), true)}>
+              Fotoğrafsız devam et
+            </button>
+          )}
           <button
             className="btn"
             disabled={cannotSave}
-            onClick={() => finishIntroduction(next.slice(1))}
+            onClick={() => finishIntroduction(next.slice(1), Boolean(photoFailure))}
           >
-            {busy ? "Kaydediliyor…" : "Kaydet ve devam et"}
+            {busy ? "Kaydediliyor…" : photoFailure ? "Fotoğrafsız devam et" : "Kaydet ve devam et"}
           </button>
         </div>
       ) : (

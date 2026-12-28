@@ -1,4 +1,4 @@
-# Hizmet Takas — MIS 411
+# hizmatch — MIS 411
 
 AI-assisted peer-to-peer service exchange platform.
 
@@ -73,7 +73,7 @@ Veritabanı ve servis değişikliklerinin ekibe etkisini bu bölümde kaydedin. 
 | Keşfet’te seçili kategori beyaz, diğer kategoriler ve hizmet bağlantıları açık mavi oldu. | API, şema, migration, demo verisi ve kurulum değişmedi. | Seçili kategori stili `discover.css` içinde `aria-pressed` ile uygulanıyor. |
 | Ana işlem düğmeleri koyu maviye geçti. Mesaj, iptal, silme ve pasif durumların renkleri korundu. | API, şema, migration, demo verisi ve kurulum değişmedi. | Ana düğmeler `frontend/src/style.css` içindeki `--slate` rengini kullanıyor. |
 | Site genelinde mint yeşilinin yerini açık mavi aldı. Giriş ve üyelik aynı zemini kullanıyor. | API, şema, migration, demo verisi ve kurulum değişmedi. | Mesajlar ve ilan etiketleri `--soft-blue` ve `--pale-blue` ile ayrılıyor. Site simgesi de güncellendi. |
-| Üyelik ekranında “Hizmet Takası nedir?” başlığı altında kısa bir açıklama yer alıyor. | API, şema, migration, demo verisi ve kurulum değişmedi. | Giriş görseli `skill-network.png` 20 piksel aşağı alındı. Üyelik görseli `pexels-pnw-prod-7625042.jpg`. 900 piksel ve altında görseller gizlenir, açıklama formun üstünde kalır. |
+| Üyelik ekranında “hizmatch nedir?” başlığı altında kısa bir açıklama yer alıyor. | API, şema, migration, demo verisi ve kurulum değişmedi. | Giriş görseli `skill-network.png` 20 piksel aşağı alındı. Üyelik görseli `pexels-pnw-prod-7625042.jpg`. 900 piksel ve altında görseller gizlenir, açıklama formun üstünde kalır. |
 | Ana sayfa, Keşfet, profil, eşleşmeler, ayarlar, bildirimler ve bilgi sayfalarında renkler ortak palete bağlandı. | API, şema, migration, demo verisi ve kurulum değişmedi. | Ortak yüzey ve hata renkleri `frontend/src/style.css` içinde tanımlı. İki tanıtım videosuna aynı renk katmanı uygulanıyor. |
 | KVKK metninde oturum kayıtları, doğrulama denemeleri ve IP adresinin kullanımı açıklandı. | API, şema, migration, demo verisi ve kurulum değişmedi. Yayından önce sunucu günlüklerinin içeriği ve saklama süreleri doğrulanmalı. | İşlenen kişisel veriler bölümündeki taslak notu kaldırıldı. |
 | Gizlilik Politikası ve KVKK başlığı tarayıcıda kullanılan depolama yöntemlerine göre güncellendi. | API, şema, migration, demo verisi ve kurulum değişmedi. | Çerez ve takip aracı ifadeleri ile metinde görünen boşluk kodu kaldırıldı. |

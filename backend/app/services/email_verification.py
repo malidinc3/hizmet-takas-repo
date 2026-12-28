@@ -35,7 +35,7 @@ class SMTPVerificationMailer:
         message = EmailMessage()
         message["From"] = self.sender
         message["To"] = recipient
-        message["Subject"] = "Hizmet Takası e-posta doğrulaması"
+        message["Subject"] = "hizmatch e-posta doğrulaması"
         message.set_content(
             f"E-posta adresini doğrulamak için şu bağlantıyı aç:\n{link}\n\n"
             "Bağlantı 30 dakika geçerlidir. Bu isteği sen yapmadıysan e-postayı yok sayabilirsin."
@@ -46,10 +46,10 @@ class SMTPVerificationMailer:
         message = EmailMessage()
         message["From"] = self.sender
         message["To"] = recipient
-        message["Subject"] = "Hizmet Takası doğrulama kodu"
+        message["Subject"] = "hizmatch doğrulama kodu"
         message.set_content(
             f"Doğrulama kodun: {code}\n\n"
-            "Kodu Hizmet Takası ekranına gir. Kod 10 dakika geçerlidir. "
+            "Kodu hizmatch ekranına gir. Kod 10 dakika geçerlidir. "
             "Bu işlemi sen başlatmadıysan e-postayı yok sayabilirsin."
         )
         self._send_message(message)

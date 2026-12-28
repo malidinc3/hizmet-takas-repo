@@ -5,6 +5,7 @@ import { Modal, useApp } from "./common";
 import { persistProfile } from "./services/listingService";
 import { apiBase, apiRequest } from "./services/api";
 import { saveProfileDetails } from "./services/localProfileDetails";
+import { resizedPreview } from "./services/imagePreview";
 
 async function preview(file) {
   if (
@@ -12,21 +13,7 @@ async function preview(file) {
     file.size > 5 * 1024 * 1024
   )
     throw Error("En fazla 5 MB boyutunda JPG, PNG veya WebP görseli seç.");
-  const bitmap = await createImageBitmap(file).catch(() => {
-    throw Error("Görsel okunamadı. Başka bir dosya seç.");
-  });
-  try {
-    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas
-      .getContext("2d")
-      .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/webp", 0.85);
-  } finally {
-    bitmap.close();
-  }
+  return resizedPreview(file, 1200);
 }
 
 export default function Portfolio({ item, works, adding, close, onSaved }) {

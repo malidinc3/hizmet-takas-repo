@@ -33,7 +33,7 @@ export function Avatar({ p, size = 72 }) {
 export function Brand() {
   return (
     <a className="brand" href="#/">
-      <ArrowLeftRight strokeWidth={2.6} /> Hizmet Takası
+      <ArrowLeftRight strokeWidth={2.6} /> hizmatch
     </a>
   );
 }

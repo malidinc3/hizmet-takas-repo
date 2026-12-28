@@ -72,6 +72,10 @@ for (const retry of [true, false]) {
       const path = new URL(request.url()).pathname;
       if (request.method() !== "GET") writes.push(path);
       if (path === "/users/me/avatar") {
+        if (retry) {
+          expect(request.postDataBuffer().length).toBeLessThan(3000000);
+          expect(request.headers()["content-type"]).toMatch(/^image\/(webp|png)$/);
+        }
         if (!uploaded) {
           uploaded = true;
           return route.fulfill({ status: 503, headers, json: { detail: "Storage unavailable" } });
@@ -86,11 +90,28 @@ for (const retry of [true, false]) {
       return route.fulfill({ headers, json: responses[path] || [] });
     });
     await page.goto("http://127.0.0.1:5191/#/basla");
+    const photo = await page.evaluate((large) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = large ? 1200 : 1;
+      const ctx = canvas.getContext("2d");
+      const pixels = ctx.createImageData(canvas.width, canvas.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        pixels.data[i] = Math.random() * 255;
+        pixels.data[i + 1] = Math.random() * 255;
+        pixels.data[i + 2] = Math.random() * 255;
+        pixels.data[i + 3] = 255;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return canvas.toDataURL().split(",")[1];
+    }, retry);
+    const buffer = Buffer.from(photo, "base64");
+    if (retry) expect(buffer.length).toBeGreaterThan(3000000);
     await page.getByLabel("Profil fotoğrafı (isteğe bağlı)").setInputFiles({
       name: "profil.png", mimeType: "image/png",
-      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64"),
+      buffer,
     });
     await expect(page.locator("main img.avatar")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fotoğrafsız devam et" })).toBeEnabled();
     await page.getByRole("button", { name: "Kaydet ve devam et" }).click();
     await expect(page.getByRole("alert")).toContainText("Profilin kaydedildi. Fotoğraf yüklenemedi.");
     await page.getByRole("button", { name: retry ? "Fotoğrafı tekrar yükle" : "Fotoğrafsız devam et" }).click();

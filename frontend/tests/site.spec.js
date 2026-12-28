@@ -172,3 +172,20 @@ test("Keşfet, hizmet detayı ve Profilim mevcut API'leri kullanır", async ({
   await p.locator("dialog button[type=submit]").click();
   await expect.poll(() => sent).toEqual({ skill_id: 7, type: "offered", description: "Katalog ilanı" });
 });
+test.describe("Mobil menü", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("İlk dokunuşta açılır, dışarıya dokununca kapanır", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menü", exact: true });
+    const nav = page.locator("#main-nav");
+    await expect(menu).toBeVisible();
+    await menu.tap({ position: { x: 4, y: 4 } });
+    await expect(nav).toBeVisible();
+    await page.touchscreen.tap(15, 700);
+    await expect(nav).toBeHidden();
+    await menu.tap();
+    await nav.getByRole("link", { name: "Keşfet" }).tap();
+    await expect(page).toHaveURL(/#\/kesfet$/);
+    await expect(nav).toBeHidden();
+  });
+});
