@@ -49,9 +49,6 @@ export default function Home() {
       <section className="hero soft-blue">
         <HeroVideo src="/hero.mp4" />
         <div>
-          <span className="badge">
-            Birlikte daha güzel!
-          </span>
           <h1>
             Herkesin paylaşacak <br />
             bir <em>yeteneği</em> var.

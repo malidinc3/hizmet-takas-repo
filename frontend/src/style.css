@@ -412,7 +412,7 @@ header aside {
   font-size: clamp(42px, 4.35vw, 82px);
   letter-spacing: -0.052em;
   line-height: 1.12;
-  margin: 21px 0;
+  margin: 0 0 21px;
 }
 .hero em {
   position: relative;
