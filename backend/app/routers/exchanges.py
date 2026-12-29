@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 
 from app.routers.profiles import CurrentProfileId, ProfileServiceDep
 from app.schemas.exchange import ExchangeCreate, ExchangeRead, MatchResults, ReviewCreate, ReviewRead
@@ -77,5 +77,9 @@ def list_reviews(id: PositiveId, profiles: ProfileServiceDep, service: ExchangeD
 
 
 @router.get("/matches", tags=["Matching"], response_model_exclude_none=True)
-def list_matches(actor: CurrentProfileId, service: ExchangeDep) -> MatchResults:
-    return MatchResults(matches=service.matches(actor))
+def list_matches(actor: CurrentProfileId, service: ExchangeDep, response: Response) -> MatchResults:
+    diagnostics = {}
+    matches = service.matches(actor, diagnostics=diagnostics)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Match-Status"] = "; ".join(f"{k}={v}" for k, v in diagnostics.items())
+    return MatchResults(matches=matches)

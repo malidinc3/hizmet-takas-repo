@@ -168,7 +168,9 @@ class ExchangeService:
             )
             return [ReviewRead.model_validate(row) for row in rows]
 
-    def matches(self, actor: int) -> list[Match]:
+    def matches(self, actor: int, *, diagnostics: dict[str, str] | None = None) -> list[Match]:
+        if diagnostics is not None:
+            diagnostics["mode"] = self._matching_mode
         if self._matching_mode in {"hybrid", "reviewed"}:
             with self._connect() as connection:
                 connection.execute("SET TRANSACTION READ ONLY")
@@ -182,7 +184,15 @@ class ExchangeService:
                 else:
                     rows = connection.execute(USER_CANDIDATES, (actor, 500)).fetchall()
             # Release the connection before CPU inference.
-            cards = [c for c in score_candidates(rows) if c["bucket"] == "ready"]
+            scored = score_candidates(rows)
+            cards = [c for c in scored if c["bucket"] == "ready"]
+            if diagnostics is not None:
+                diagnostics["candidates"] = str(len(rows))
+                diagnostics["ready"] = str(len(cards))
+                reasons = sorted({
+                    leg["reason"] for card in scored for leg in card["legs"] if leg["reason"]
+                })
+                diagnostics["reasons"] = ",".join(reasons) or "none"
             return [
                 Match(user_id=card["user_id"], offered_service_id=card["offers"][0],
                       suggested_exchange_service_id=card["offers"][1],

@@ -226,7 +226,10 @@ def test_live_route_requires_identity_and_empty_results_skip_model(monkeypatch):
         assert client.get("/matches").status_code == 401
         db.execute.assert_not_called()
         app.dependency_overrides[get_current_profile_id] = lambda: 99
-        assert client.get("/matches").json() == {"matches": []}
+        response = client.get("/matches")
+        assert response.json() == {"matches": []}
+        assert response.headers["X-Match-Status"] == "mode=hybrid; candidates=0; ready=0; reasons=none"
+        assert response.headers["Cache-Control"] == "private, no-store"
         db.execute.assert_called_with(exchanges.USER_CANDIDATES, (99, 500))
         runtime.assert_not_called()
 
