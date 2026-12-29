@@ -127,7 +127,7 @@ def _leg(want, offer, vectors):
     if want.get("skill_id") != offer.get("skill_id"):
         # A general request can be short on details even with a precise title.
         # Keep the actual score and all delivery, experience and conflict checks.
-        general_request = not requested and topic >= .80 and similarity >= .60
+        general_request = not requested and topic >= .75 and similarity >= .60
         if similarity < .75 and not general_request:
             reason = reason or "semantic_similarity"
         elif topic < .70 and similarity < .85 and not (requested & supplied):

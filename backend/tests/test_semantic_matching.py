@@ -175,6 +175,7 @@ def test_description_can_outweigh_different_subcategory_titles(similarity, descr
 
 @pytest.mark.parametrize("title_score,description_score,detail,reason", [
     (.81, .65, "", None),
+    (.789, .643, "", None),
     (.72, .65, "", "semantic_similarity"),
     (.81, .55, "", "semantic_similarity"),
     (.81, .65, "Ürün çekimi", "specialty"),
