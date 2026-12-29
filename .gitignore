@@ -1,4 +1,5 @@
 # Byte-compiled / optimized / DLL files
+backend/matching-model/
 __pycache__/
 *.py[codz]
 *$py.class

@@ -25,7 +25,9 @@ def _runtime():
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
-    root = Path(sys.prefix) / "matching-model"
+    root = Path(__file__).resolve().parents[2] / "matching-model"
+    if not root.is_dir():
+        root = Path(sys.prefix) / "matching-model"
     tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
     tokenizer.enable_padding(pad_id=tokenizer.token_to_id("<pad>"), pad_token="<pad>")
     tokenizer.enable_truncation(max_length=128)

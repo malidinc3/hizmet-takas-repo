@@ -42,7 +42,7 @@ from app.services.communication import Communication, CommunicationForbidden, Co
 from app.services.service_repository import CustomCatalogUnavailable, InMemoryServiceRepository
 from app.services.services import CityNotFound, ServiceListingService
 from app.services.skill_catalog import SkillCatalogUnavailable
-from app.services.semantic_matching import ModelUnavailable
+from app.services.semantic_matching import ModelUnavailable, embed
 from app.routers.match_reviews import router as match_reviews_router
 
 
@@ -189,6 +189,18 @@ def create_app(
             app.state.resolve_demo_profile_id = resolve_postgres_demo_id
 
     app.add_api_route("/health", health, methods=["GET"], tags=["Health"])
+
+    @app.get("/health/matching", tags=["Health"])
+    def matching_health():
+        if app.state.exchange_service is None:
+            return JSONResponse(status_code=503, content={"status": "unavailable"})
+        if matching_mode != "exact":
+            try:
+                embed(["Hizmatch"])
+            except ModelUnavailable:
+                return JSONResponse(status_code=503, content={"mode": matching_mode, "status": "unavailable"})
+        return {"mode": matching_mode, "status": "ok"}
+
     app.include_router(profiles_router)
     app.include_router(profile_details_router)
     app.include_router(communication_router)
@@ -210,7 +222,7 @@ settings = dotenv_values(Path(__file__).resolve().parents[1] / ".env", interpola
 environment = {**settings, **os.environ}
 app = create_app(
     database_url=environment.get("DATABASE_URL"),
-    matching_mode=environment.get("MATCHING_MODE") or "exact",
+    matching_mode="hybrid" if environment.get("VERCEL_ENV") == "production" else environment.get("MATCHING_MODE") or "exact",
     verification_settings=environment,
     frontend_origins=tuple(
         origin.strip() for origin in (environment.get("FRONTEND_ORIGINS") or "").split(",")

@@ -1,0 +1,9 @@
+{
+  "buildCommand": "python3 prepare_matching_model.py",
+  "functions": {
+    "app/main.py": {
+      "includeFiles": "matching-model/**",
+      "excludeFiles": "{tests,experiments,db}/**"
+    }
+  }
+}
