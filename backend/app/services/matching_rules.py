@@ -122,7 +122,7 @@ GENERAL_TERMS = terms(normalize(
     "destek veriyorum yaparak yapıyorum almak istiyorum ders eğitim öğrenmek hizmet gerekiyor "
     "sadece online yalnızca yüz yüze çalışıyorum daha sunuyorum yaparım kanka acil olur "
     "nasıl acaba sonra bakarız detayları biraz başlangıç kişi istek deneyim bilmiyorum "
-    "olmak lazım lazm bna yprm"
+    "olmak lazım lazm bna yprm birini ederek geliştirmek"
 ))
 
 

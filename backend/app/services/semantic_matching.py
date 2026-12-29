@@ -99,8 +99,10 @@ def _leg(want, offer, vectors):
     )
     if len(positive.split()) < 3 or ambiguous:
         positive = text
-    requested = specialty_terms(need, want["title"])
-    supplied = specialty_terms(positive, offer["title"])
+    # A term already described by either title is not an extra specialization.
+    titles = f'{want["title"]} {offer["title"]}'
+    requested = specialty_terms(need, titles)
+    supplied = specialty_terms(positive, titles)
     if min(len(text.split()), len(need.split())) < 3:
         reason = reason or "unclear"
     if not requested and not supplied and need.strip().casefold() == text.strip().casefold() and (
@@ -123,7 +125,8 @@ def _leg(want, offer, vectors):
     if want.get("skill_id") != offer.get("skill_id"):
         if similarity < .75:
             reason = reason or "semantic_similarity"
-        elif topic < .70:
+        elif topic < .70 and similarity < .85 and not (requested & supplied):
+            # Strong descriptions or shared service details can outweigh a broad title.
             reason = reason or "title_review"
     score = 100 * min(1.0, max(0.0, float((2 * similarity + topic) / 3)))
     experience = compare_experience(want.get("experience_level"), offer.get("experience_level"))
