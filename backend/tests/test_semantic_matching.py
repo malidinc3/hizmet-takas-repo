@@ -173,6 +173,29 @@ def test_description_can_outweigh_different_subcategory_titles(similarity, descr
     assert semantic_matching._leg(need, offer, vectors)["reason"] == reason
 
 
+@pytest.mark.parametrize("title_score,description_score,detail,reason", [
+    (.81, .65, "", None),
+    (.72, .65, "", "semantic_similarity"),
+    (.81, .55, "", "semantic_similarity"),
+    (.81, .65, "Ürün çekimi", "specialty"),
+])
+def test_scheduling_is_not_a_service_specialty(title_score, description_score, detail, reason):
+    class Vector:
+        def __init__(self, score):
+            self.score = score
+
+        def __matmul__(self, other):
+            return self.score
+
+    want = dict(id=1, skill_id=1, title="YouTube Video Düzenleme", delivery_mode="online",
+                description=f"YouTube Video Düzenleme konusunda destek arıyorum. {detail} Uygun zamanı birlikte belirleyelim.")
+    offer = dict(id=2, skill_id=2, title="Video Düzenleme", delivery_mode="online",
+                 description="Her türlü video edit yapabilirim.")
+    vectors = {item["description"]: Vector(description_score) for item in (want, offer)}
+    vectors.update({item["title"]: Vector(title_score) for item in (want, offer)})
+    assert semantic_matching._leg(want, offer, vectors)["reason"] == reason
+
+
 def test_experience_matrix():
     offered = ("beginner", "intermediate", "advanced", None)
     expected = {

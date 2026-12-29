@@ -125,7 +125,10 @@ def _leg(want, offer, vectors):
         # İki taraf aynı ayrıntıyı veriyorsa genel cümle kalıpları puanı bastırmasın.
         similarity = max(similarity, .80)
     if want.get("skill_id") != offer.get("skill_id"):
-        if similarity < .75:
+        # A general request can be short on details even with a precise title.
+        # Keep the actual score and all delivery, experience and conflict checks.
+        general_request = not requested and topic >= .80 and similarity >= .60
+        if similarity < .75 and not general_request:
             reason = reason or "semantic_similarity"
         elif topic < .70 and similarity < .85 and not (requested & supplied):
             # Strong descriptions or shared service details can outweigh a broad title.
