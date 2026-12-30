@@ -34,9 +34,8 @@ function Preferences({ close, save }) {
         }}
       >
         <small>
-          {apiBase
-            ? "Bu tercihler tarayıcıda saklanır. Sunucu eşleşmeleri karşılıklı becerilere göre hesaplar."
-            : "Konum ve hizmet biçimi değişiklikleri profilindeki kayıtlara da uygulanır. Yüz yüze öneriler için aynı ilde olman gerekir."}
+          Yüz yüze eşleşmek için aynı ilde olmanız gerekir. Hem çevrim içi hem yüz yüze
+          görüşebiliyorsan ilgili ilanda “Her ikisi de” seçeneğini kullan.
         </small>
         <Place p={draft} set={set} />
         {["offered", "wanted"].map((kind, i) => (
@@ -140,8 +139,7 @@ function EmptyMatches({ profile, preview, showPreview }) {
 }
 
 import { apiBase } from "../services/api";
-import { fetchMatches } from "../services/community";
-import { saveProfileDetails } from "../services/localProfileDetails";
+import { fetchMatches, saveMatchPreferences } from "../services/community";
 
 export default function Matches() {
   const { profile, setProfile, blocked } = useApp();
@@ -309,6 +307,8 @@ export default function Matches() {
       ) : apiBase && !preview ? (
         <div className="paper pad stack">
           <h2>Henüz karşılıklı eşleşme yok</h2>
+          <p>Her iki ilanın da görüşme biçimi uyumlu olmalı. Yüz yüze de görüşebiliyorsan
+            Tercihleri düzenle bölümünde ilgili ilan için “Her ikisi de” seçeneğini kullan.</p>
           <a className="link" href="#/profil/ben">
             Hizmet ve ihtiyaç ilanlarını düzenle
           </a>
@@ -330,20 +330,7 @@ export default function Matches() {
           close={() => edit(false)}
           save={async (draft) => {
             if (apiBase) {
-              const { city, district } = draft;
-              const listingDetails = { ...profile.listingDetails };
-              for (const item of [...draft.offered, ...draft.wanted]) {
-                listingDetails[item.id] = {
-                  ...listingDetails[item.id],
-                  mode: item.mode,
-                };
-              }
-              await saveProfileDetails(profile, {
-                city,
-                district,
-                listingDetails,
-              });
-              setProfile({ ...draft, listingDetails });
+              await saveMatchPreferences(profile, draft, setProfile);
             } else {
               persistProfile(draft);
               setProfile(draft);

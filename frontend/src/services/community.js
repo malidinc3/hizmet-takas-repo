@@ -139,7 +139,7 @@ export function listingView(row, skills) {
     cover: photo(7),
     category: row.category_name,
     categoryId: row.category_id ?? skill?.category_id,
-    ...(row.delivery_mode && { mode: deliveryNames[row.delivery_mode] }),
+    mode: deliveryNames[row.delivery_mode ?? "online"],
     ...(row.experience_level && { level: levelNames[row.experience_level] }),
     ...(row.need_priority && { priority: priorityNames[row.need_priority] }),
     active: !row.paused && (!row.category_status || row.category_status === "approved"),
@@ -280,6 +280,37 @@ export async function changeListing(profile, kind, index, draft) {
     ),
     profile.skills,
   );
+}
+
+export async function saveMatchPreferences(profile, draft, setProfile) {
+  const locationChanged = draft.city !== profile.city || draft.district !== profile.district;
+  const city = draft.cityCatalogue?.find((row) => row.name === draft.city);
+  const changes = [];
+  for (const kind of ["offered", "wanted"]) {
+    for (const item of draft[kind]) {
+      const previous = profile[kind].find((row) => row.id === item.id);
+      if (!previous || item.active === false) continue;
+      const delivery_mode = codeFor(deliveryNames, item.mode);
+      if (!delivery_mode) throw new Error("Hizmet biçimini seç.");
+      if (previous.mode === item.mode && draft.city === profile.city) continue;
+      const city_id = city?.id ?? (draft.city === profile.city ? item.city_id : null);
+      if (delivery_mode !== "online" && !city_id) throw new Error("Yüz yüze hizmet için il seç.");
+      changes.push({ kind, id: item.id, payload: { delivery_mode, city_id: city_id ?? null } });
+    }
+  }
+  if (locationChanged) {
+    if (!draft.cityCatalogue?.length) throw new Error("İl listesi yüklenemedi. Tekrar dene.");
+    await updateProfileLocation(draft);
+    setProfile((old) => ({ ...old, city: draft.city, district: draft.district, cityId: city?.id }));
+  }
+  for (const { kind, id, payload } of changes) {
+    const row = await apiRequest(`/services/${id}`, "PATCH", payload, profile.id);
+    const saved = listingView(row, profile.skills);
+    setProfile((old) => ({
+      ...old,
+      [kind]: old[kind].map((item) => item.id === id ? { ...item, ...saved } : item),
+    }));
+  }
 }
 
 export async function fetchMatches(profile) {

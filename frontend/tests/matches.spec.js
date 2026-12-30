@@ -43,6 +43,55 @@ test("Eşleşme kartında karşı tarafın profil fotoğrafı gösterilir", asyn
   await expect.poll(() => avatar.evaluate((img) => img.naturalWidth)).toBe(24);
 });
 
+test("Canlı eşleşme tercihi ilanın görüşme biçimini günceller ve yenilemede korunur", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
+  const wanted = { id: 974, type: "wanted", title: "YKS Hazırlık", city_id: 2 };
+  const data = {
+    "/users/me": { id: 12, name: "Ali" },
+    "/users/me/details": { city_id: 2 },
+    "/cities": [{ id: 2, name: "İzmir" }],
+    "/users/me/services": [{ id: 973, type: "offered", title: "Video Düzenleme", delivery_mode: "hybrid" }, wanted],
+    "/users/474": { id: 474, name: "Demo" },
+    "/users/474/services": [{ id: 959, type: "offered", title: "YKS Hazırlık" }],
+  };
+  const writes = [];
+  await page.route("http://127.0.0.1:8199/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Allow-Methods": "GET, PATCH, OPTIONS",
+    };
+    if (request.method() === "OPTIONS") return route.fulfill({ headers, status: 204 });
+    if (request.method() === "PATCH") {
+      writes.push([path, request.postDataJSON()]);
+      Object.assign(wanted, request.postDataJSON());
+      return route.fulfill({ headers, json: wanted });
+    }
+    if (path === "/matches") {
+      const matches = wanted.delivery_mode === "hybrid"
+        ? [{ user_id: 474, offered_service_id: 959, suggested_exchange_service_id: 973, match_score: .688 }]
+        : [];
+      return route.fulfill({ headers, json: { matches } });
+    }
+    return route.fulfill({ headers, json: data[path] ?? [] });
+  });
+  await page.goto("http://127.0.0.1:5191/#/eslesmeler");
+  const preferences = page.getByRole("button", { name: "Tercihleri düzenle" });
+  const mode = page.getByLabel("YKS Hazırlık");
+  await preferences.click();
+  await expect(mode).toHaveValue("Çevrim içi");
+  await mode.selectOption("Her ikisi de");
+  await page.getByRole("button", { name: "Kaydet ve yenile" }).click();
+  await expect(page.locator(".match-card")).toContainText("YKS Hazırlık");
+  expect(writes).toEqual([["/services/974", { delivery_mode: "hybrid", city_id: 2 }]]);
+  await page.reload();
+  await expect(page.locator(".match-card")).toBeVisible();
+  await preferences.click();
+  await expect(mode).toHaveValue("Her ikisi de");
+});
+
 async function login(page) {
   await page.goto("/#/eslesmeler");
   await page.locator("form input[type=email]").fill("test@example.test");

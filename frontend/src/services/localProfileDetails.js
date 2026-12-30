@@ -37,7 +37,7 @@ export function removeProfileDetails(profile) {
 export async function restoreProfileDetails(profile) {
   const details = await accessDetails(profile).catch(() => undefined);
   const applyListingDetails = (rows) =>
-    rows.map((row) => ({ ...row, ...details?.listingDetails?.[row.id] }));
+    rows.map((row) => ({ ...row, ...details?.listingDetails?.[row.id], mode: row.mode }));
   return {
     ...profile,
     ...details,
