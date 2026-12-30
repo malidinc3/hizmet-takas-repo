@@ -341,7 +341,9 @@ export async function fetchMatches(profile) {
           person: { ...person, listingId: requested.id },
           offer,
           requested: requested.title,
-          score: row.match_source === "catalog" ? null : Math.round(row.match_score * 100),
+          score: row.match_source !== "catalog" && Number.isFinite(row.match_score)
+            ? Math.round(row.match_score * 100)
+            : null,
           catalogMatch: row.match_source === "catalog",
           reason: row.reason ?? "Aradığın hizmeti sunuyor ve sunduğun hizmeti arıyor.",
         }

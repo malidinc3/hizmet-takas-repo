@@ -12,35 +12,18 @@ import { Avatar, useApp } from "../common";
 import { locationText } from "../data";
 import { apiBase, modeLink } from "../services/api";
 
-function ExchangeSide({ title, giver, receiver }) {
-  return (
-    <div className="match-side">
-      <h3>{title}</h3>
-      <div className="row">
-        <span className="soft-blue">
-          {giver} sunuyor{giver === "Sen" ? "sun" : ""}
-        </span>
-        <span className="pale-blue">
-          {receiver} arıyor{receiver === "Sen" ? "sun" : ""}
-        </span>
-      </div>
-    </div>
-  );
-}
 export default function MatchCard({ match, hide, preview }) {
   const { action } = useApp();
   const { person, offer, requested, reason, score } = match;
-  const first = person.name.split(" ")[0];
+  const hasScore = Number.isFinite(score) && score >= 0 && score <= 100;
+  const location = [locationText(person), person.mode].filter(Boolean).join(" · ");
   return (
     <article className="paper match-card stack">
       <div className="match-identity">
         <Avatar p={person} size={70} />
         <div>
           <h2>{person.name}</h2>
-          <small>
-            <MapPin />
-            {locationText(person)} · {person.mode}
-          </small>
+          {location && <small><MapPin /> {location}</small>}
         </div>
         {match.catalogMatch ? (
           <div className="match-score">
@@ -49,11 +32,12 @@ export default function MatchCard({ match, hide, preview }) {
           </div>
         ) : (
           <div className="match-score">
-            <Sparkles />
-            <b>
-              {score}
-              <span>/100</span>
-            </b>
+            {hasScore && (
+              <>
+                <Sparkles />
+                <b>{score}<span>/100</span></b>
+              </>
+            )}
             <small>
               {person.remote ? "Karşılıklı eşleşme" : "Örnek uyum puanı"}
             </small>
@@ -61,11 +45,14 @@ export default function MatchCard({ match, hide, preview }) {
         )}
       </div>
       <div className="match-exchange">
-        <ExchangeSide title={offer.title} giver="Sen" receiver={first} />
-        <span className="match-arrows">
-          <ArrowLeftRight />
-        </span>
-        <ExchangeSide title={requested} giver={first} receiver="Sen" />
+        <div className="match-side">
+          <small>Sunacağın hizmet</small>
+          <h3>{offer.title}</h3>
+        </div>
+        <div className="match-side">
+          <small>Alacağın hizmet</small>
+          <h3>{requested}</h3>
+        </div>
       </div>
       <details className="match-reason">
         <summary>
