@@ -67,7 +67,7 @@ def delivery_issue(want: dict, offer: dict) -> str | None:
 
 
 def best_per_pair(cards: Iterable[dict]) -> list[dict]:
-    priority = {"ready": 2, "borderline": 1, "flagged": 0}
+    priority = {"ready": 3, "catalog": 2, "borderline": 1, "flagged": 0}
     selected = {}
     for card in cards:
         key = tuple(sorted(card["offers"]))

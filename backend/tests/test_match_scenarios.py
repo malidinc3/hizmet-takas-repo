@@ -88,7 +88,7 @@ def test_reciprocal_profiles():
                             [row[key]["id"] for key in ("a_offer", "a_want", "b_offer", "b_want")]))
     expected = {
         "exact": {"online", "districts", "old-city", "different-city", "mode", "level", "short", "paraphrase"},
-        "hybrid": {"online", "districts", "paraphrase"},
+        "hybrid": {"online", "districts", "short", "paraphrase"},
         "reviewed": {"districts"},
     }
     failures = []
@@ -101,6 +101,9 @@ def test_reciprocal_profiles():
                     response = client.get("/matches")
                     assert response.status_code == 200
                     matches = response.json()["matches"]
+                    if mode == "hybrid" and scenario == "short":
+                        assert matches[0]["match_source"] == "catalog"
+                        assert "match_score" not in matches[0]
                     actual = [match["user_id"] for match in matches]
                     if actual != ([other] if scenario in allowed else []):
                         failures.append((mode, scenario, actor, actual))

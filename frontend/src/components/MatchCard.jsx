@@ -42,16 +42,23 @@ export default function MatchCard({ match, hide, preview }) {
             {locationText(person)} · {person.mode}
           </small>
         </div>
-        <div className="match-score">
-          <Sparkles />
-          <b>
-            {score}
-            <span>/100</span>
-          </b>
-          <small>
-            {person.remote ? "Karşılıklı eşleşme" : "Örnek uyum puanı"}
-          </small>
-        </div>
+        {match.catalogMatch ? (
+          <div className="match-score">
+            <small>Katalog eşleşmesi</small>
+            <small>Hizmet detaylarını doğrula</small>
+          </div>
+        ) : (
+          <div className="match-score">
+            <Sparkles />
+            <b>
+              {score}
+              <span>/100</span>
+            </b>
+            <small>
+              {person.remote ? "Karşılıklı eşleşme" : "Örnek uyum puanı"}
+            </small>
+          </div>
+        )}
       </div>
       <div className="match-exchange">
         <ExchangeSide title={offer.title} giver="Sen" receiver={first} />

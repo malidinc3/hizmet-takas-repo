@@ -147,6 +147,34 @@ class UnitVector:
         return 1.0
 
 
+@pytest.mark.parametrize("description,city,expected,bucket", [
+    ("Kuaför arıyorum", 2, "unclear", "catalog"),
+    ("Saç kesimi yapabilirim.", 2, None, "ready"),
+    ("Saç kesimi yapabilirim.", 10, "city", "flagged"),
+    ("Saç kesimi yapmıyorum.", 2, "exclusion", "flagged"),
+    ("Sadece makyaj hizmeti veriyorum.", 2, "specialty_review", "flagged"),
+])
+def test_mobile_app_and_haircut_exchange(monkeypatch, description, city, expected, bucket):
+    monkeypatch.setattr(semantic_matching, "embed", lambda texts: dict.fromkeys(texts, UnitVector()))
+    hair = dict(title="Kuaför", skill_id=177, experience_level="intermediate")
+    mobile = dict(title="Mobil Uygulama Geliştirme", skill_id=56, experience_level="intermediate")
+    row = dict(
+        a_want=dict(hair, id=1, user_id=1, city_id=2, delivery_mode="hybrid",
+                    description="Saçımı kesebilecek birine ihtiyacım var"),
+        b_offer=dict(hair, id=2, user_id=2, city_id=city, delivery_mode="in_person",
+                     description=description),
+        b_want=dict(mobile, id=3, user_id=2, city_id=city, delivery_mode="hybrid",
+                    description="Mobil app yapabilecek birini arıyom"),
+        a_offer=dict(mobile, id=4, user_id=1, city_id=2, delivery_mode="online",
+                     description="Mobil oyun ve uygulama geliştirebiliyorum. Flutter hakkında bilgi sahibiyim."),
+    )
+    card, = semantic_matching.score_candidates([row])
+    assert [leg["reason"] for leg in card["legs"]] == [expected, None]
+    assert (card["bucket"] == "ready") == (expected is None)
+    catalog_card, = semantic_matching.score_candidates([row], include_catalog=True)
+    assert catalog_card["bucket"] == bucket
+
+
 def test_experience_matrix():
     offered = ("beginner", "intermediate", "advanced", None)
     expected = {

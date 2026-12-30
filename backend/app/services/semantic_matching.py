@@ -140,7 +140,7 @@ def snapshot_key(row):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
-def score_candidates(rows, *, for_review=False):
+def score_candidates(rows, *, for_review=False, include_catalog=False):
     texts = {}
     normalized = []
     for row in rows:
@@ -163,6 +163,15 @@ def score_candidates(rows, *, for_review=False):
         if any(leg["reason"] for leg in legs):
             bucket = "flagged"
         reasons = {leg["reason"] for leg in legs if leg["reason"]}
+        # Only ambiguous wording can fall back to a reciprocal catalog match.
+        # Explicit conflicts and delivery, city and experience checks still apply.
+        if include_catalog and not for_review and bucket != "ready" and reasons <= {"unclear"}:
+            same_skills = (
+                original["a_want"]["skill_id"] == original["b_offer"]["skill_id"]
+                and original["b_want"]["skill_id"] == original["a_offer"]["skill_id"]
+            )
+            if same_skills:
+                bucket = "catalog"
         needs_review = meets_minimum and total >= 60
         specialty_review = needs_review and (
             reasons == {"specialty"} or reasons in (

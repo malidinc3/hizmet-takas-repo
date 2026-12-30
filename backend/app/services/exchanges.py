@@ -184,11 +184,13 @@ class ExchangeService:
                 else:
                     rows = connection.execute(USER_CANDIDATES, (actor, 500)).fetchall()
             # Release the connection before CPU inference.
-            scored = score_candidates(rows)
-            cards = [c for c in scored if c["bucket"] == "ready"]
+            scored = score_candidates(rows, include_catalog=self._matching_mode == "hybrid")
+            cards = [c for c in scored if c["bucket"] in {"ready", "catalog"}]
             if diagnostics is not None:
                 diagnostics["candidates"] = str(len(rows))
-                diagnostics["ready"] = str(len(cards))
+                diagnostics["ready"] = str(sum(c["bucket"] == "ready" for c in cards))
+                if any(c["bucket"] == "catalog" for c in cards):
+                    diagnostics["catalog"] = str(sum(c["bucket"] == "catalog" for c in cards))
                 reasons = sorted({
                     leg["reason"] for card in scored for leg in card["legs"] if leg["reason"]
                 })
@@ -196,7 +198,11 @@ class ExchangeService:
             return [
                 Match(user_id=card["user_id"], offered_service_id=card["offers"][0],
                       suggested_exchange_service_id=card["offers"][1],
-                      match_score=round(card["total"] / 100, 6), reason=card["reason"])
+                      match_score=None if card["bucket"] == "catalog" else round(card["total"] / 100, 6),
+                      match_source="catalog" if card["bucket"] == "catalog" else None,
+                      reason=("İki tarafın seçtiği hizmetler karşılıklı olarak örtüşüyor. "
+                              "Açıklamalar belirsiz olabilir. Tekliften önce hizmetin kapsamını mesajla doğrula."
+                              if card["bucket"] == "catalog" else card["reason"]))
                 for card in cards
             ][:100]
         with self._connect() as connection:

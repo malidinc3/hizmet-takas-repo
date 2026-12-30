@@ -43,6 +43,29 @@ test("Eşleşme kartında karşı tarafın profil fotoğrafı gösterilir", asyn
   await expect.poll(() => avatar.evaluate((img) => img.naturalWidth)).toBe(24);
 });
 
+test("Katalog eşleşmesi puansız ve açıklama uyarısıyla görünür", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
+  const data = {
+    "/users/me": { id: 12, name: "Ali" },
+    "/users/15": { id: 15, name: "Örnek" },
+    "/users/me/services": [{ id: 986, type: "offered", title: "Mobil Uygulama Geliştirme" }],
+    "/users/15/services": [{ id: 993, type: "offered", title: "Kuaför" }],
+    "/matches": { matches: [{ user_id: 15, offered_service_id: 993,
+      suggested_exchange_service_id: 986, match_source: "catalog", reason: "Kapsamı mesajla doğrula." }] },
+  };
+  await page.route("http://127.0.0.1:8199/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+    return route.fulfill({ headers, json: data[path] ?? [] });
+  });
+  await page.goto("http://127.0.0.1:5191/#/eslesmeler");
+  const card = page.locator(".match-card");
+  await expect(card).toContainText("Katalog eşleşmesi");
+  await expect(card).toContainText("Hizmet detaylarını doğrula");
+  await expect(card).not.toContainText("/100");
+  await expect(card).toContainText("Kuaför");
+});
+
 test("Canlı eşleşme tercihi ilanın görüşme biçimini günceller ve yenilemede korunur", async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("emailCodeSession", "a".repeat(43)));
   const wanted = { id: 974, type: "wanted", title: "YKS Hazırlık", city_id: 2 };

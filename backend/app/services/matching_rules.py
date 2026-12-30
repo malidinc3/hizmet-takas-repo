@@ -100,6 +100,10 @@ MATCHING_WORDS = {
     "aksan": "telaffuz", "sohbet": "konuşma", "nikah cekimi": "düğün çekimi",
     "yuz fotografi": "portre fotoğrafı", "metin anlama": "okuma",
     "doga cekimi": "manzara çekimi", "bina cekimi": "mimari çekim",
+    "mobil app": "mobil uygulama", "ariyom": "arıyorum",
+    "sacimi kesebilecek": "saç kesimi", "sacimi kestirmek": "saç kesimi",
+    "sac kesebilecek": "saç kesimi", "sac kesmek": "saç kesimi",
+    "yapabiliorum": "yapabiliyorum",
 }
 MATCHING_PATTERN = re.compile(r"\b(?:" + "|".join(map(re.escape, MATCHING_WORDS)) + r")\b")
 
@@ -122,7 +126,7 @@ GENERAL_TERMS = terms(normalize(
     "destek veriyorum yaparak yapıyorum almak istiyorum ders eğitim öğrenmek hizmet gerekiyor "
     "sadece online yalnızca yüz yüze çalışıyorum daha sunuyorum yaparım kanka acil olur "
     "nasıl acaba sonra bakarız detayları biraz başlangıç kişi istek deneyim bilmiyorum "
-    "olmak lazım lazm bna yprm"
+    "olmak lazım lazm bna yprm birini yapabilecek ihtiyacım var ederek geliştirmek"
 ))
 
 

@@ -52,7 +52,8 @@ class Match(BaseModel):
     user_id: int
     offered_service_id: int
     suggested_exchange_service_id: int
-    match_score: float = 1.0
+    match_score: float | None = 1.0
+    match_source: Literal["catalog"] | None = None
     reason: str | None = None
 
 
