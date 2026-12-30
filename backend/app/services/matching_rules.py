@@ -122,19 +122,13 @@ GENERAL_TERMS = terms(normalize(
     "destek veriyorum yaparak yapıyorum almak istiyorum ders eğitim öğrenmek hizmet gerekiyor "
     "sadece online yalnızca yüz yüze çalışıyorum daha sunuyorum yaparım kanka acil olur "
     "nasıl acaba sonra bakarız detayları biraz başlangıç kişi istek deneyim bilmiyorum "
-    "olmak lazım lazm bna yprm birini ederek geliştirmek"
+    "olmak lazım lazm bna yprm"
 ))
 
 
 def specialty_terms(text, title):
     """Başlık ve genel yardım ifadeleri dışında kalan hizmet ayrıntılarını bul."""
-    content = re.sub(
-        r"\b(?:uygun zamani birlikte belirleyelim|birlikte bir plan hazirlayalim|"
-        r"detaylari mesajla netlestirelim|mesajla plan yapabiliriz|"
-        r"ilk gorusmede ayrintilari konusalim|once beklentilerimi paylasmak isterim)\b",
-        "", normalize(text),
-    )
-    return terms(content) - terms(normalize(title)) - GENERAL_TERMS
+    return terms(normalize(text)) - terms(normalize(title)) - GENERAL_TERMS
 
 
 def languages(text):

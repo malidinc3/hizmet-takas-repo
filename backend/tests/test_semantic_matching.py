@@ -147,56 +147,6 @@ class UnitVector:
         return 1.0
 
 
-@pytest.mark.parametrize("similarity,description,reason", [
-    (.88, "Python ile veri analizi yapabilirim", None),
-    (.76, "Python ile veri analizi yapabilirim", None),
-    (.52, "Python konusunda yardımcı olabilirim", "semantic_similarity"),
-    (.88, "Python ile veri analizi yapmıyorum", "exclusion"),
-])
-def test_description_can_outweigh_different_subcategory_titles(similarity, description, reason):
-    class Vector:
-        def __init__(self, score):
-            self.score = score
-
-        def __matmul__(self, other):
-            return self.score
-
-    need = dict(id=1, skill_id=1, title="Excel Otomasyonu",
-                description="Python ile veri analizi istiyorum", delivery_mode="online")
-    offer = dict(id=2, skill_id=2, title="Python Programlama", description=description,
-                 delivery_mode="online")
-    vectors = {key: Vector(similarity) for key in (
-        need["description"], description, semantic_matching.part(description),
-        semantic_matching.part(description, True),
-    )}
-    vectors[need["title"]] = vectors[offer["title"]] = Vector(.4)
-    assert semantic_matching._leg(need, offer, vectors)["reason"] == reason
-
-
-@pytest.mark.parametrize("title_score,description_score,detail,reason", [
-    (.81, .65, "", None),
-    (.789, .643, "", None),
-    (.72, .65, "", "semantic_similarity"),
-    (.81, .55, "", "semantic_similarity"),
-    (.81, .65, "Ürün çekimi", "specialty"),
-])
-def test_scheduling_is_not_a_service_specialty(title_score, description_score, detail, reason):
-    class Vector:
-        def __init__(self, score):
-            self.score = score
-
-        def __matmul__(self, other):
-            return self.score
-
-    want = dict(id=1, skill_id=1, title="YouTube Video Düzenleme", delivery_mode="online",
-                description=f"YouTube Video Düzenleme konusunda destek arıyorum. {detail} Uygun zamanı birlikte belirleyelim.")
-    offer = dict(id=2, skill_id=2, title="Video Düzenleme", delivery_mode="online",
-                 description="Her türlü video edit yapabilirim.")
-    vectors = {item["description"]: Vector(description_score) for item in (want, offer)}
-    vectors.update({item["title"]: Vector(title_score) for item in (want, offer)})
-    assert semantic_matching._leg(want, offer, vectors)["reason"] == reason
-
-
 def test_experience_matrix():
     offered = ("beginner", "intermediate", "advanced", None)
     expected = {
